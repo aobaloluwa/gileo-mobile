@@ -37,6 +37,23 @@ type LiveProduct = {
   images?: string[];
 };
 
+type OrderItem = {
+  id: string;
+  reference: string;
+  status: string;
+  totalKobo: number;
+  createdAt: string;
+};
+
+type ServiceRequestItem = {
+  id: string;
+  reference: string;
+  status: string;
+  amountKobo?: number;
+  createdAt: string;
+  service?: { title: string };
+};
+
 function extractProductMedia(p: any): string[] {
   let urls: string[] = [];
   if (Array.isArray(p.images)) {
@@ -176,10 +193,11 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Live Data States
+  // Live Backend Data States (No Demo Values)
   const [allProducts, setAllProducts] = useState<LiveProduct[]>([]);
   const [randomProducts, setRandomProducts] = useState<LiveProduct[]>([]);
-  const [activeOrder, setActiveOrder] = useState<any | null>(null);
+  const [myOrders, setMyOrders] = useState<OrderItem[]>([]);
+  const [myServiceRequests, setMyServiceRequests] = useState<ServiceRequestItem[]>([]);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(18)).current;
@@ -191,9 +209,10 @@ export default function HomeScreen() {
     }
 
     try {
-      const [profileRes, myOrdersRes, prodsRes] = await Promise.allSettled([
+      const [profileRes, myOrdersRes, myRequestsRes, prodsRes] = await Promise.allSettled([
         apiRequest<any>('/profile/me'),
         apiRequest<any[]>('/shop/orders/mine'),
+        apiRequest<any[]>('/service-requests/mine'),
         apiRequest<any[]>('/shop/products'),
       ]);
 
@@ -213,10 +232,12 @@ export default function HomeScreen() {
         }
       }
 
-      if (myOrdersRes.status === 'fulfilled' && Array.isArray(myOrdersRes.value) && myOrdersRes.value.length > 0) {
-        setActiveOrder(myOrdersRes.value[0]);
-      } else if (myOrdersRes.status === 'fulfilled') {
-        setActiveOrder(null);
+      if (myOrdersRes.status === 'fulfilled' && Array.isArray(myOrdersRes.value)) {
+        setMyOrders(myOrdersRes.value);
+      }
+
+      if (myRequestsRes.status === 'fulfilled' && Array.isArray(myRequestsRes.value)) {
+        setMyServiceRequests(myRequestsRes.value);
       }
 
       if (prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value)) {
@@ -416,7 +437,63 @@ export default function HomeScreen() {
                   </Pressable>
                 </View>
 
-                {/* Customer Core Sections (Healthcare Services & Marketplace ONLY) */}
+                {/* REAL BACKEND ORDERS & BOOKINGS TRACKER SECTION */}
+                <View style={styles.sectionHeaderRow}>
+                  <Text style={styles.sectionTitle}>My Orders & Healthcare Bookings</Text>
+                  <Pressable onPress={() => router.push('/(tabs)/services')}>
+                    <Text style={styles.seeAllText}>View History</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.trackerSectionCard}>
+                  {myOrders.length === 0 && myServiceRequests.length === 0 ? (
+                    <View style={styles.emptyTrackerBox}>
+                      <Ionicons name="receipt-outline" size={32} color="#94A3B8" />
+                      <Text style={styles.emptyTrackerTitle}>No active orders or bookings</Text>
+                      <Text style={styles.emptyTrackerSub}>Your live marketplace orders and healthcare booking tracking will appear here.</Text>
+                    </View>
+                  ) : (
+                    <View style={{ gap: 12 }}>
+                      {/* Marketplace Orders from Backend */}
+                      {myOrders.slice(0, 2).map((ord) => (
+                        <Pressable
+                          key={ord.id}
+                          style={styles.trackerItemRow}
+                          onPress={() => router.push('/(tabs)/profile')}
+                        >
+                          <View style={styles.trackerIconBox}>
+                            <Ionicons name="bag-check-outline" size={18} color={colors.primary} />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.trackerItemTitle} numberOfLines={1}>Marketplace Order #{ord.reference}</Text>
+                            <Text style={styles.trackerItemSub}>Status: {ord.status} • {new Date(ord.createdAt).toLocaleDateString()}</Text>
+                          </View>
+                          <Text style={styles.trackerItemAmount}>{formatKobo(ord.totalKobo)}</Text>
+                        </Pressable>
+                      ))}
+
+                      {/* Healthcare Service Requests from Backend */}
+                      {myServiceRequests.slice(0, 2).map((req) => (
+                        <Pressable
+                          key={req.id}
+                          style={styles.trackerItemRow}
+                          onPress={() => router.push('/(tabs)/services')}
+                        >
+                          <View style={styles.trackerIconBox}>
+                            <Ionicons name="medical-outline" size={18} color={colors.primary} />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.trackerItemTitle} numberOfLines={1}>{req.service?.title || 'Care Booking'}</Text>
+                            <Text style={styles.trackerItemSub}>Status: {req.status} • #{req.reference}</Text>
+                          </View>
+                          <Text style={styles.trackerItemAmount}>{req.amountKobo ? formatKobo(req.amountKobo) : 'Pending'}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </View>
+
+                {/* Customer Core Sections */}
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>Customer Services</Text>
                 </View>
@@ -520,23 +597,6 @@ export default function HomeScreen() {
                     </Pressable>
                   ))}
                 </ScrollView>
-
-                {/* Active Order Banner */}
-                {activeOrder && (
-                  <Pressable
-                    style={styles.trackerBanner}
-                    onPress={() => router.push('/(tabs)/profile')}
-                  >
-                    <View style={styles.txIconBox}>
-                      <Ionicons name="receipt-outline" size={18} color={colors.primary} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.txTitleText}>Order #{activeOrder.reference}</Text>
-                      <Text style={styles.txSubText}>Status: {activeOrder.status} • Total: {formatKobo(activeOrder.totalKobo)}</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-                  </Pressable>
-                )}
 
                 {/* Direct Support Banner */}
                 <Pressable
@@ -716,6 +776,64 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  trackerSectionCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  emptyTrackerBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    gap: 6,
+  },
+  emptyTrackerTitle: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  emptyTrackerSub: {
+    color: '#64748B',
+    fontSize: 12,
+    textAlign: 'center',
+    paddingHorizontal: 12,
+  },
+  trackerItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+  },
+  trackerIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trackerItemTitle: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  trackerItemSub: {
+    color: '#64748B',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  trackerItemAmount: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   pillarsGrid: {
     gap: 10,
   },
@@ -865,38 +983,6 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontSize: 13,
     fontWeight: '800',
-  },
-  trackerBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 16,
-    gap: 14,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  txIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  txTitleText: {
-    color: '#0F172A',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  txSubText: {
-    color: '#64748B',
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: 2,
   },
   supportBannerCard: {
     flexDirection: 'row',
