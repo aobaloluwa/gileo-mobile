@@ -20,6 +20,8 @@ export default function TabsLayout() {
     const mem = getInMemoryUserSync();
     return Boolean(mem?.role === 'ADMIN');
   });
+  const [isVerifiedProfessional, setIsVerifiedProfessional] = useState<boolean>(false);
+  const [isHealthcareProvider, setIsHealthcareProvider] = useState<boolean>(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -33,8 +35,14 @@ export default function TabsLayout() {
         const profile = await apiRequest<any>('/profile/me');
         const role = profile?.role || u?.role || 'CUSTOMER';
         currentAdmin = role === 'ADMIN';
+        const verifiedProf = Boolean(profile?.isVerifiedProfessional);
+        const provider = Boolean(profile?.isHealthcareProvider);
 
-        if (isMounted) setIsAdmin(currentAdmin);
+        if (isMounted) {
+          setIsAdmin(currentAdmin);
+          setIsVerifiedProfessional(verifiedProf);
+          setIsHealthcareProvider(provider);
+        }
 
         const updated = {
           id: profile?.id || u?.id || '',
@@ -66,6 +74,8 @@ export default function TabsLayout() {
       </View>
     );
   }
+
+  const hasCommunityAccess = isAdmin || isVerifiedProfessional || isHealthcareProvider;
 
   return (
     <Tabs
@@ -140,6 +150,7 @@ export default function TabsLayout() {
         name="community"
         options={{
           title: isAdmin ? 'Orders' : 'Community',
+          href: hasCommunityAccess ? undefined : null, // Hide from general public customers per policy
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
               name={isAdmin ? (focused ? 'bag-handle' : 'bag-handle-outline') : (focused ? 'people' : 'people-outline')}

@@ -69,6 +69,13 @@ type AdminEbook = {
   createdAt?: string;
 };
 
+type ElevateSubView =
+  | 'LIST'
+  | 'COHORT_FORM'
+  | 'EBOOK_FORM'
+  | 'COHORT_DETAIL'
+  | 'EBOOK_DETAIL';
+
 export function AdminHubView() {
   const insets = useSafeAreaInsets();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -93,12 +100,11 @@ export function AdminHubView() {
   // Community Moderation State
   const [postSearch, setPostSearch] = useState('');
 
-  // Elevate & E-Books Modal State
+  // Elevate & E-Books Internal View State
   const [elevateTab, setElevateTab] = useState<'COHORTS' | 'EBOOKS'>('COHORTS');
+  const [elevateSubView, setElevateSubView] = useState<ElevateSubView>('LIST');
 
   // Cohort Form & View State
-  const [showCohortFormModal, setShowCohortFormModal] = useState(false);
-  const [showCohortDetailModal, setShowCohortDetailModal] = useState(false);
   const [editingCohort, setEditingCohort] = useState<AdminCohort | null>(null);
   const [viewingCohort, setViewingCohort] = useState<AdminCohort | null>(null);
 
@@ -114,8 +120,6 @@ export function AdminHubView() {
   const [deletingCohortId, setDeletingCohortId] = useState<string | null>(null);
 
   // E-Book Form & View State
-  const [showEbookFormModal, setShowEbookFormModal] = useState(false);
-  const [showEbookDetailModal, setShowEbookDetailModal] = useState(false);
   const [editingEbook, setEditingEbook] = useState<AdminEbook | null>(null);
   const [viewingEbook, setViewingEbook] = useState<AdminEbook | null>(null);
 
@@ -255,7 +259,7 @@ export function AdminHubView() {
     setCohortPriceNaira('50000');
     setCohortCapacity('50');
     setCohortStatus('PUBLISHED');
-    setShowCohortFormModal(true);
+    setElevateSubView('COHORT_FORM');
   };
 
   const handleOpenEditCohort = (c: AdminCohort) => {
@@ -268,7 +272,12 @@ export function AdminHubView() {
     setCohortPriceNaira(String(Math.floor((c.priceKobo || 0) / 100)));
     setCohortCapacity(String(c.capacity || 50));
     setCohortStatus(c.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT');
-    setShowCohortFormModal(true);
+    setElevateSubView('COHORT_FORM');
+  };
+
+  const handleViewCohortDetail = (c: AdminCohort) => {
+    setViewingCohort(c);
+    setElevateSubView('COHORT_DETAIL');
   };
 
   const handleSaveCohort = async () => {
@@ -305,7 +314,7 @@ export function AdminHubView() {
         });
         showToast('New Elevate Cohort created successfully!');
       }
-      setShowCohortFormModal(false);
+      setElevateSubView('LIST');
       await loadData();
     } catch (err: any) {
       showToast(err?.message || 'Could not save cohort');
@@ -348,7 +357,7 @@ export function AdminHubView() {
     setEbookCoverImage('');
     setEbookFileKey('');
     setEbookStatus('PUBLISHED');
-    setShowEbookFormModal(true);
+    setElevateSubView('EBOOK_FORM');
   };
 
   const handleOpenEditEbook = (e: AdminEbook) => {
@@ -360,7 +369,12 @@ export function AdminHubView() {
     setEbookCoverImage(e.coverImage || '');
     setEbookFileKey(e.fileKey || '');
     setEbookStatus(e.status === 'PUBLISHED' ? 'PUBLISHED' : 'DRAFT');
-    setShowEbookFormModal(true);
+    setElevateSubView('EBOOK_FORM');
+  };
+
+  const handleViewEbookDetail = (e: AdminEbook) => {
+    setViewingEbook(e);
+    setElevateSubView('EBOOK_DETAIL');
   };
 
   const handlePickEbookCoverPhoto = async (source: 'gallery' | 'camera') => {
@@ -436,7 +450,7 @@ export function AdminHubView() {
         });
         showToast('New E-Book added to library!');
       }
-      setShowEbookFormModal(false);
+      setElevateSubView('LIST');
       await loadData();
     } catch (err: any) {
       showToast(err?.message || 'Could not save e-book');
@@ -484,7 +498,6 @@ export function AdminHubView() {
 
   const totalUsersCount = users.length;
   const adminCount = users.filter((u) => u.role === 'ADMIN').length;
-  const totalPostsCount = posts.length;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -633,6 +646,7 @@ export function AdminHubView() {
               style={({ pressed }) => [styles.moduleCard, pressed && styles.pressed]}
               onPress={() => {
                 setElevateTab('COHORTS');
+                setElevateSubView('LIST');
                 setShowElevateModal(true);
               }}
             >
@@ -667,8 +681,6 @@ export function AdminHubView() {
       <Modal
         visible={showUsersModal}
         animationType="slide"
-        presentationStyle="fullScreen"
-        statusBarTranslucent
         onRequestClose={() => setShowUsersModal(false)}
       >
         <SafeAreaView style={styles.modalSafeArea} edges={['top', 'bottom', 'left', 'right']}>
@@ -784,8 +796,6 @@ export function AdminHubView() {
       <Modal
         visible={showPostsModal}
         animationType="slide"
-        presentationStyle="fullScreen"
-        statusBarTranslucent
         onRequestClose={() => setShowPostsModal(false)}
       >
         <SafeAreaView style={styles.modalSafeArea} edges={['top', 'bottom', 'left', 'right']}>
@@ -858,728 +868,644 @@ export function AdminHubView() {
       <Modal
         visible={showElevateModal}
         animationType="slide"
-        presentationStyle="fullScreen"
-        statusBarTranslucent
         onRequestClose={() => setShowElevateModal(false)}
       >
         <SafeAreaView style={styles.modalSafeArea} edges={['top', 'bottom', 'left', 'right']}>
           <View style={[styles.modalHeader, { paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 16) : 12 }]}>
             <Pressable
-              onPress={() => setShowElevateModal(false)}
+              onPress={() => {
+                if (elevateSubView !== 'LIST') {
+                  setElevateSubView('LIST');
+                } else {
+                  setShowElevateModal(false);
+                }
+              }}
               style={styles.modalCloseCircle}
               hitSlop={12}
             >
-              <Ionicons name="close" size={20} color="#0F172A" />
+              <Ionicons name={elevateSubView === 'LIST' ? 'close' : 'arrow-back'} size={20} color="#0F172A" />
             </Pressable>
             <Text style={styles.modalHeaderTitle} numberOfLines={1}>
-              Gileo Elevate & E-Books Management
+              {elevateSubView === 'COHORT_FORM'
+                ? editingCohort
+                  ? 'Edit Elevate Cohort'
+                  : 'Create Elevate Cohort'
+                : elevateSubView === 'EBOOK_FORM'
+                  ? editingEbook
+                    ? 'Edit E-Book'
+                    : 'Create E-Book'
+                  : elevateSubView === 'COHORT_DETAIL'
+                    ? 'Cohort Details'
+                    : elevateSubView === 'EBOOK_DETAIL'
+                      ? 'E-Book Details'
+                      : 'Gileo Elevate & E-Books Management'}
             </Text>
             <View style={{ width: 36 }} />
           </View>
 
-          {/* Sub Nav Tabs inside Modal */}
-          <View style={styles.modalTabRow}>
-            <Pressable
-              style={[styles.modalTabBtn, elevateTab === 'COHORTS' && styles.modalTabBtnActive]}
-              onPress={() => setElevateTab('COHORTS')}
-            >
-              <Ionicons
-                name="school"
-                size={16}
-                color={elevateTab === 'COHORTS' ? '#FFFFFF' : '#64748B'}
-              />
-              <Text
-                style={[styles.modalTabText, elevateTab === 'COHORTS' && styles.modalTabTextActive]}
-                numberOfLines={1}
+          {/* Sub Nav Tabs inside Modal (when in LIST view) */}
+          {elevateSubView === 'LIST' && (
+            <View style={styles.modalTabRow}>
+              <Pressable
+                style={[styles.modalTabBtn, elevateTab === 'COHORTS' && styles.modalTabBtnActive]}
+                onPress={() => setElevateTab('COHORTS')}
               >
-                Elevate Cohorts ({cohorts.length})
-              </Text>
-            </Pressable>
+                <Ionicons
+                  name="school"
+                  size={16}
+                  color={elevateTab === 'COHORTS' ? '#FFFFFF' : '#64748B'}
+                />
+                <Text
+                  style={[styles.modalTabText, elevateTab === 'COHORTS' && styles.modalTabTextActive]}
+                  numberOfLines={1}
+                >
+                  Elevate Cohorts ({cohorts.length})
+                </Text>
+              </Pressable>
 
-            <Pressable
-              style={[styles.modalTabBtn, elevateTab === 'EBOOKS' && styles.modalTabBtnActive]}
-              onPress={() => setElevateTab('EBOOKS')}
-            >
-              <Ionicons
-                name="book"
-                size={16}
-                color={elevateTab === 'EBOOKS' ? '#FFFFFF' : '#64748B'}
-              />
-              <Text
-                style={[styles.modalTabText, elevateTab === 'EBOOKS' && styles.modalTabTextActive]}
-                numberOfLines={1}
+              <Pressable
+                style={[styles.modalTabBtn, elevateTab === 'EBOOKS' && styles.modalTabBtnActive]}
+                onPress={() => setElevateTab('EBOOKS')}
               >
-                E-Books Library ({ebooks.length})
-              </Text>
-            </Pressable>
-          </View>
+                <Ionicons
+                  name="book"
+                  size={16}
+                  color={elevateTab === 'EBOOKS' ? '#FFFFFF' : '#64748B'}
+                />
+                <Text
+                  style={[styles.modalTabText, elevateTab === 'EBOOKS' && styles.modalTabTextActive]}
+                  numberOfLines={1}
+                >
+                  E-Books Library ({ebooks.length})
+                </Text>
+              </Pressable>
+            </View>
+          )}
 
-          <ScrollView
-            contentContainerStyle={[
-              styles.modalScrollContent,
-              { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom + 30, 48) : 24 },
-            ]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {elevateTab === 'COHORTS' ? (
-              /* ELEVATE COHORTS SECTION */
-              <View style={{ gap: 16 }}>
-                <Pressable style={styles.createItemBtn} onPress={handleOpenAddCohort}>
-                  <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.createItemBtnText}>+ Create New Elevate Cohort</Text>
-                </Pressable>
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <ScrollView
+              contentContainerStyle={[
+                styles.modalScrollContent,
+                { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom + 30, 48) : 24 },
+              ]}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {elevateSubView === 'LIST' ? (
+                elevateTab === 'COHORTS' ? (
+                  /* ELEVATE COHORTS LIST SECTION */
+                  <View style={{ gap: 16 }}>
+                    <Pressable style={styles.createItemBtn} onPress={handleOpenAddCohort}>
+                      <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+                      <Text style={styles.createItemBtnText}>+ Create New Elevate Cohort</Text>
+                    </Pressable>
 
-                {cohorts.length === 0 ? (
-                  <Text style={styles.emptyModalText}>No Elevate Cohorts created yet.</Text>
-                ) : (
-                  cohorts.map((c) => (
-                    <View key={c.id} style={styles.itemManageCard}>
-                      <View style={styles.itemCardHeaderRow}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.itemCardTitle} numberOfLines={2}>
-                            {c.title}
-                          </Text>
-                          <Text style={styles.itemCardSub}>
-                            {formatKobo(c.priceKobo)} • {c.enrolledCount || 0} Enrolled
-                          </Text>
-                        </View>
-                        <View
-                          style={
-                            c.status === 'PUBLISHED'
-                              ? styles.statusTagPublished
-                              : styles.statusTagDraft
-                          }
-                        >
-                          <Text
-                            style={
-                              c.status === 'PUBLISHED'
-                                ? styles.statusTagTextPublished
-                                : styles.statusTagTextDraft
-                            }
-                          >
-                            {c.status || 'PUBLISHED'}
-                          </Text>
-                        </View>
-                      </View>
-
-                      {c.overview ? (
-                        <Text style={styles.itemCardDescText} numberOfLines={2}>
-                          {c.overview}
-                        </Text>
-                      ) : null}
-
-                      <View style={styles.itemCardActionRow}>
-                        <Pressable
-                          style={styles.itemDetailBtn}
-                          onPress={() => {
-                            setViewingCohort(c);
-                            setShowCohortDetailModal(true);
-                          }}
-                        >
-                          <Ionicons name="eye-outline" size={14} color="#0F172A" />
-                          <Text style={styles.itemDetailBtnText}>View Details</Text>
-                        </Pressable>
-
-                        <Pressable style={styles.itemEditBtn} onPress={() => handleOpenEditCohort(c)}>
-                          <Ionicons name="create-outline" size={14} color="#0F172A" />
-                          <Text style={styles.itemEditBtnText}>Edit</Text>
-                        </Pressable>
-
-                        <Pressable
-                          style={styles.itemDeleteBtn}
-                          disabled={deletingCohortId === c.id}
-                          onPress={() => handleDeleteCohort(c)}
-                        >
-                          {deletingCohortId === c.id ? (
-                            <ActivityIndicator size="small" color="#EF4444" />
-                          ) : (
-                            <>
-                              <Ionicons name="trash-outline" size={14} color="#EF4444" />
-                              <Text style={styles.itemDeleteBtnText}>Delete</Text>
-                            </>
-                          )}
-                        </Pressable>
-                      </View>
-                    </View>
-                  ))
-                )}
-              </View>
-            ) : (
-              /* DIGITAL E-BOOKS SECTION */
-              <View style={{ gap: 16 }}>
-                <Pressable style={styles.createItemBtn} onPress={handleOpenAddEbook}>
-                  <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-                  <Text style={styles.createItemBtnText}>+ Create & Upload New E-Book</Text>
-                </Pressable>
-
-                {ebooks.length === 0 ? (
-                  <Text style={styles.emptyModalText}>No E-Books uploaded to library yet.</Text>
-                ) : (
-                  ebooks.map((e) => (
-                    <View key={e.id} style={styles.itemManageCard}>
-                      <View style={{ flexDirection: 'row', gap: 12 }}>
-                        {e.coverImage ? (
-                          <Image source={{ uri: e.coverImage }} style={styles.ebookCardThumb} resizeMode="cover" />
-                        ) : (
-                          <View style={styles.ebookCardThumbFallback}>
-                            <Ionicons name="book" size={24} color="#F10505" />
-                          </View>
-                        )}
-
-                        <View style={{ flex: 1, gap: 4 }}>
+                    {cohorts.length === 0 ? (
+                      <Text style={styles.emptyModalText}>No Elevate Cohorts created yet.</Text>
+                    ) : (
+                      cohorts.map((c) => (
+                        <View key={c.id} style={styles.itemManageCard}>
                           <View style={styles.itemCardHeaderRow}>
-                            <Text style={[styles.itemCardTitle, { flex: 1 }]} numberOfLines={1}>
-                              {e.title}
-                            </Text>
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.itemCardTitle} numberOfLines={2}>
+                                {c.title}
+                              </Text>
+                              <Text style={styles.itemCardSub}>
+                                {formatKobo(c.priceKobo)} • {c.enrolledCount || 0} Enrolled
+                              </Text>
+                            </View>
                             <View
                               style={
-                                e.status === 'PUBLISHED'
+                                c.status === 'PUBLISHED'
                                   ? styles.statusTagPublished
                                   : styles.statusTagDraft
                               }
                             >
                               <Text
                                 style={
-                                  e.status === 'PUBLISHED'
+                                  c.status === 'PUBLISHED'
                                     ? styles.statusTagTextPublished
                                     : styles.statusTagTextDraft
                                 }
                               >
-                                {e.status || 'PUBLISHED'}
+                                {c.status || 'PUBLISHED'}
                               </Text>
                             </View>
                           </View>
 
-                          <Text style={styles.itemCardSub}>
-                            {e.author || 'Gileo Medicals Global Limited'} • {formatKobo(e.priceKobo)}
-                          </Text>
-
-                          {e.description ? (
+                          {c.overview ? (
                             <Text style={styles.itemCardDescText} numberOfLines={2}>
-                              {e.description}
+                              {c.overview}
                             </Text>
                           ) : null}
+
+                          <View style={styles.itemCardActionRow}>
+                            <Pressable
+                              style={styles.itemDetailBtn}
+                              onPress={() => handleViewCohortDetail(c)}
+                            >
+                              <Ionicons name="eye-outline" size={14} color="#0F172A" />
+                              <Text style={styles.itemDetailBtnText}>View Details</Text>
+                            </Pressable>
+
+                            <Pressable style={styles.itemEditBtn} onPress={() => handleOpenEditCohort(c)}>
+                              <Ionicons name="create-outline" size={14} color="#0F172A" />
+                              <Text style={styles.itemEditBtnText}>Edit</Text>
+                            </Pressable>
+
+                            <Pressable
+                              style={styles.itemDeleteBtn}
+                              disabled={deletingCohortId === c.id}
+                              onPress={() => handleDeleteCohort(c)}
+                            >
+                              {deletingCohortId === c.id ? (
+                                <ActivityIndicator size="small" color="#EF4444" />
+                              ) : (
+                                <>
+                                  <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                                  <Text style={styles.itemDeleteBtnText}>Delete</Text>
+                                </>
+                              )}
+                            </Pressable>
+                          </View>
                         </View>
-                      </View>
+                      ))
+                    )}
+                  </View>
+                ) : (
+                  /* DIGITAL E-BOOKS LIST SECTION */
+                  <View style={{ gap: 16 }}>
+                    <Pressable style={styles.createItemBtn} onPress={handleOpenAddEbook}>
+                      <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+                      <Text style={styles.createItemBtnText}>+ Create & Upload New E-Book</Text>
+                    </Pressable>
 
-                      <View style={styles.itemCardActionRow}>
-                        <Pressable
-                          style={styles.itemDetailBtn}
-                          onPress={() => {
-                            setViewingEbook(e);
-                            setShowEbookDetailModal(true);
-                          }}
-                        >
-                          <Ionicons name="eye-outline" size={14} color="#0F172A" />
-                          <Text style={styles.itemDetailBtnText}>View Details</Text>
-                        </Pressable>
+                    {ebooks.length === 0 ? (
+                      <Text style={styles.emptyModalText}>No E-Books uploaded to library yet.</Text>
+                    ) : (
+                      ebooks.map((e) => (
+                        <View key={e.id} style={styles.itemManageCard}>
+                          <View style={{ flexDirection: 'row', gap: 12 }}>
+                            {e.coverImage ? (
+                              <Image source={{ uri: e.coverImage }} style={styles.ebookCardThumb} resizeMode="cover" />
+                            ) : (
+                              <View style={styles.ebookCardThumbFallback}>
+                                <Ionicons name="book" size={24} color="#F10505" />
+                              </View>
+                            )}
 
-                        <Pressable style={styles.itemEditBtn} onPress={() => handleOpenEditEbook(e)}>
-                          <Ionicons name="create-outline" size={14} color="#0F172A" />
-                          <Text style={styles.itemEditBtnText}>Edit</Text>
-                        </Pressable>
+                            <View style={{ flex: 1, gap: 4 }}>
+                              <View style={styles.itemCardHeaderRow}>
+                                <Text style={[styles.itemCardTitle, { flex: 1 }]} numberOfLines={1}>
+                                  {e.title}
+                                </Text>
+                                <View
+                                  style={
+                                    e.status === 'PUBLISHED'
+                                      ? styles.statusTagPublished
+                                      : styles.statusTagDraft
+                                  }
+                                >
+                                  <Text
+                                    style={
+                                      e.status === 'PUBLISHED'
+                                        ? styles.statusTagTextPublished
+                                        : styles.statusTagTextDraft
+                                    }
+                                  >
+                                    {e.status || 'PUBLISHED'}
+                                  </Text>
+                                </View>
+                              </View>
 
-                        <Pressable
-                          style={styles.itemDeleteBtn}
-                          disabled={deletingEbookId === e.id}
-                          onPress={() => handleDeleteEbook(e)}
-                        >
-                          {deletingEbookId === e.id ? (
-                            <ActivityIndicator size="small" color="#EF4444" />
-                          ) : (
-                            <>
-                              <Ionicons name="trash-outline" size={14} color="#EF4444" />
-                              <Text style={styles.itemDeleteBtnText}>Delete</Text>
-                            </>
-                          )}
-                        </Pressable>
-                      </View>
+                              <Text style={styles.itemCardSub}>
+                                {e.author || 'Gileo Medicals Global Limited'} • {formatKobo(e.priceKobo)}
+                              </Text>
+
+                              {e.description ? (
+                                <Text style={styles.itemCardDescText} numberOfLines={2}>
+                                  {e.description}
+                                </Text>
+                              ) : null}
+                            </View>
+                          </View>
+
+                          <View style={styles.itemCardActionRow}>
+                            <Pressable
+                              style={styles.itemDetailBtn}
+                              onPress={() => handleViewEbookDetail(e)}
+                            >
+                              <Ionicons name="eye-outline" size={14} color="#0F172A" />
+                              <Text style={styles.itemDetailBtnText}>View Details</Text>
+                            </Pressable>
+
+                            <Pressable style={styles.itemEditBtn} onPress={() => handleOpenEditEbook(e)}>
+                              <Ionicons name="create-outline" size={14} color="#0F172A" />
+                              <Text style={styles.itemEditBtnText}>Edit</Text>
+                            </Pressable>
+
+                            <Pressable
+                              style={styles.itemDeleteBtn}
+                              disabled={deletingEbookId === e.id}
+                              onPress={() => handleDeleteEbook(e)}
+                            >
+                              {deletingEbookId === e.id ? (
+                                <ActivityIndicator size="small" color="#EF4444" />
+                              ) : (
+                                <>
+                                  <Ionicons name="trash-outline" size={14} color="#EF4444" />
+                                  <Text style={styles.itemDeleteBtnText}>Delete</Text>
+                                </>
+                              )}
+                            </Pressable>
+                          </View>
+                        </View>
+                      ))
+                    )}
+                  </View>
+                )
+              ) : elevateSubView === 'COHORT_FORM' ? (
+                /* COHORT CREATE / EDIT FORM VIEW */
+                <View style={{ gap: 16 }}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Cohort Title *</Text>
+                    <TextInput
+                      value={cohortTitle}
+                      onChangeText={setCohortTitle}
+                      placeholder="e.g. Nurse Concierge & Executive Leadership Cohort"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.textInput}
+                    />
+                  </View>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Overview & Description *</Text>
+                    <TextInput
+                      value={cohortOverview}
+                      onChangeText={setCohortOverview}
+                      placeholder="Write detailed cohort overview, curriculum summary and benefits..."
+                      placeholderTextColor="#94A3B8"
+                      multiline
+                      numberOfLines={4}
+                      style={[styles.textInput, { height: 100, textAlignVertical: 'top' }]}
+                    />
+                  </View>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Learning Outcomes (One per line) *</Text>
+                    <TextInput
+                      value={cohortOutcomes}
+                      onChangeText={setCohortOutcomes}
+                      placeholder="Type key learning outcomes (each new line is a bullet item)"
+                      placeholderTextColor="#94A3B8"
+                      multiline
+                      numberOfLines={4}
+                      style={[styles.textInput, { height: 100, textAlignVertical: 'top' }]}
+                    />
+                  </View>
+
+                  <View style={styles.twoColumnRow}>
+                    <View style={[styles.inputGroup, { flex: 1 }]}>
+                      <Text style={styles.fieldLabel}>Price (₦ Naira) *</Text>
+                      <TextInput
+                        value={cohortPriceNaira}
+                        onChangeText={setCohortPriceNaira}
+                        placeholder="50000"
+                        placeholderTextColor="#94A3B8"
+                        keyboardType="numeric"
+                        style={styles.textInput}
+                      />
                     </View>
-                  ))
-                )}
-              </View>
-            )}
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
 
-      {/* =========================================
-          COHORT CREATE / EDIT FORM MODAL
-      ========================================= */}
-      <Modal
-        visible={showCohortFormModal}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setShowCohortFormModal(false)}
-      >
-        <SafeAreaView style={styles.modalSafeArea} edges={['top', 'bottom', 'left', 'right']}>
-          <View style={[styles.modalHeader, { paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 16) : 12 }]}>
-            <Pressable onPress={() => setShowCohortFormModal(false)} style={styles.modalCloseCircle} hitSlop={12}>
-              <Ionicons name="close" size={20} color="#0F172A" />
-            </Pressable>
-            <Text style={styles.modalHeaderTitle} numberOfLines={1}>
-              {editingCohort ? 'Edit Elevate Cohort' : 'Create New Elevate Cohort'}
-            </Text>
-            <View style={{ width: 36 }} />
-          </View>
+                    <View style={[styles.inputGroup, { flex: 1 }]}>
+                      <Text style={styles.fieldLabel}>Capacity *</Text>
+                      <TextInput
+                        value={cohortCapacity}
+                        onChangeText={setCohortCapacity}
+                        placeholder="50"
+                        placeholderTextColor="#94A3B8"
+                        keyboardType="numeric"
+                        style={styles.textInput}
+                      />
+                    </View>
+                  </View>
 
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <ScrollView
-              contentContainerStyle={[
-                styles.modalScrollContent,
-                { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom + 30, 48) : 24 },
-              ]}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={{ gap: 16 }}>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Cohort Title *</Text>
-                  <TextInput
-                    value={cohortTitle}
-                    onChangeText={setCohortTitle}
-                    placeholder="e.g. Nurse Concierge & Executive Leadership Cohort"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.textInput}
-                  />
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Eligibility & Target Audience</Text>
+                    <TextInput
+                      value={cohortEligibility}
+                      onChangeText={setCohortEligibility}
+                      placeholder="e.g. Registered Nurses, Midwives & Healthcare Leaders"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.textInput}
+                    />
+                  </View>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Schedule & Timing</Text>
+                    <TextInput
+                      value={cohortSchedule}
+                      onChangeText={setCohortSchedule}
+                      placeholder="e.g. Saturdays 10:00 AM WAT via Gileo Elevate"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.textInput}
+                    />
+                  </View>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Status</Text>
+                    <View style={styles.statusToggleRow}>
+                      <Pressable
+                        style={[styles.statusToggleOption, cohortStatus === 'PUBLISHED' && styles.statusToggleOptionActive]}
+                        onPress={() => setCohortStatus('PUBLISHED')}
+                      >
+                        <Text style={[styles.statusToggleText, cohortStatus === 'PUBLISHED' && styles.statusToggleTextActive]}>
+                          PUBLISHED
+                        </Text>
+                      </Pressable>
+
+                      <Pressable
+                        style={[styles.statusToggleOption, cohortStatus === 'DRAFT' && styles.statusToggleOptionActive]}
+                        onPress={() => setCohortStatus('DRAFT')}
+                      >
+                        <Text style={[styles.statusToggleText, cohortStatus === 'DRAFT' && styles.statusToggleTextActive]}>
+                          DRAFT
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+
+                  <View style={styles.modalActionsRow}>
+                    <Pressable style={styles.cancelBtn} onPress={() => setElevateSubView('LIST')}>
+                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.publishBtn}
+                      disabled={isSavingCohort}
+                      onPress={handleSaveCohort}
+                    >
+                      {isSavingCohort ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <>
+                          <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                          <Text style={styles.publishBtnText}>
+                            {editingCohort ? 'Save Changes' : 'Publish Cohort'}
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </View>
                 </View>
+              ) : elevateSubView === 'EBOOK_FORM' ? (
+                /* E-BOOK CREATE / EDIT FORM VIEW */
+                <View style={{ gap: 16 }}>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>E-Book Title *</Text>
+                    <TextInput
+                      value={ebookTitle}
+                      onChangeText={setEbookTitle}
+                      placeholder="e.g. How to Build an Independent Concierge Nursing Practice"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.textInput}
+                    />
+                  </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Overview & Description *</Text>
-                  <TextInput
-                    value={cohortOverview}
-                    onChangeText={setCohortOverview}
-                    placeholder="Write detailed cohort overview, curriculum summary and benefits..."
-                    placeholderTextColor="#94A3B8"
-                    multiline
-                    numberOfLines={4}
-                    style={[styles.textInput, { height: 100, textAlignVertical: 'top' }]}
-                  />
-                </View>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Author Name</Text>
+                    <TextInput
+                      value={ebookAuthor}
+                      onChangeText={setEbookAuthor}
+                      placeholder="Gileo Medicals Global Limited"
+                      placeholderTextColor="#94A3B8"
+                      style={styles.textInput}
+                    />
+                  </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Learning Outcomes (One per line) *</Text>
-                  <TextInput
-                    value={cohortOutcomes}
-                    onChangeText={setCohortOutcomes}
-                    placeholder="Type key learning outcomes (each new line is a bullet item)"
-                    placeholderTextColor="#94A3B8"
-                    multiline
-                    numberOfLines={4}
-                    style={[styles.textInput, { height: 100, textAlignVertical: 'top' }]}
-                  />
-                </View>
-
-                <View style={styles.twoColumnRow}>
-                  <View style={[styles.inputGroup, { flex: 1 }]}>
+                  <View style={styles.inputGroup}>
                     <Text style={styles.fieldLabel}>Price (₦ Naira) *</Text>
                     <TextInput
-                      value={cohortPriceNaira}
-                      onChangeText={setCohortPriceNaira}
-                      placeholder="50000"
+                      value={ebookPriceNaira}
+                      onChangeText={setEbookPriceNaira}
+                      placeholder="5000"
                       placeholderTextColor="#94A3B8"
                       keyboardType="numeric"
                       style={styles.textInput}
                     />
                   </View>
 
-                  <View style={[styles.inputGroup, { flex: 1 }]}>
-                    <Text style={styles.fieldLabel}>Capacity *</Text>
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>E-Book Description *</Text>
                     <TextInput
-                      value={cohortCapacity}
-                      onChangeText={setCohortCapacity}
-                      placeholder="50"
+                      value={ebookDescription}
+                      onChangeText={setEbookDescription}
+                      placeholder="Detailed handbook overview and what readers will learn..."
                       placeholderTextColor="#94A3B8"
-                      keyboardType="numeric"
+                      multiline
+                      numberOfLines={4}
+                      style={[styles.textInput, { height: 90, textAlignVertical: 'top' }]}
+                    />
+                  </View>
+
+                  {/* Cover Photo Upload */}
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Cover Image Attachment</Text>
+                    <Text style={styles.fieldSubLabel}>
+                      Upload cover photo from phone gallery or camera.
+                    </Text>
+
+                    <View style={styles.uploadCardsRow}>
+                      <Pressable
+                        style={({ pressed }) => [styles.uploadCard, pressed && styles.pressed]}
+                        disabled={isUploadingEbookCover}
+                        onPress={() => handlePickEbookCoverPhoto('gallery')}
+                      >
+                        <Ionicons name="images" size={18} color="#10B981" />
+                        <Text style={styles.uploadCardTitle}>Gallery</Text>
+                      </Pressable>
+
+                      <Pressable
+                        style={({ pressed }) => [styles.uploadCard, pressed && styles.pressed]}
+                        disabled={isUploadingEbookCover}
+                        onPress={() => handlePickEbookCoverPhoto('camera')}
+                      >
+                        <Ionicons name="camera" size={18} color="#4F46E5" />
+                        <Text style={styles.uploadCardTitle}>Camera</Text>
+                      </Pressable>
+                    </View>
+
+                    {isUploadingEbookCover && (
+                      <View style={styles.uploadingBox}>
+                        <ActivityIndicator size="small" color="#10B981" />
+                        <Text style={styles.uploadingText}>Uploading cover image...</Text>
+                      </View>
+                    )}
+
+                    <TextInput
+                      value={ebookCoverImage}
+                      onChangeText={setEbookCoverImage}
+                      placeholder="Or paste cover image URL (e.g. https://res.cloudinary.com/...)"
+                      placeholderTextColor="#94A3B8"
+                      style={[styles.textInput, { marginTop: 8 }]}
+                    />
+
+                    {ebookCoverImage.length > 0 && (
+                      <View style={{ marginTop: 8, alignItems: 'center' }}>
+                        <Image source={{ uri: ebookCoverImage }} style={{ width: 100, height: 130, borderRadius: 12 }} resizeMode="cover" />
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>E-Book PDF Link / Key</Text>
+                    <TextInput
+                      value={ebookFileKey}
+                      onChangeText={setEbookFileKey}
+                      placeholder="e.g. https://.../handbook.pdf or pdf-key"
+                      placeholderTextColor="#94A3B8"
                       style={styles.textInput}
                     />
                   </View>
-                </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Eligibility & Target Audience</Text>
-                  <TextInput
-                    value={cohortEligibility}
-                    onChangeText={setCohortEligibility}
-                    placeholder="e.g. Registered Nurses, Midwives & Healthcare Leaders"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.textInput}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Schedule & Timing</Text>
-                  <TextInput
-                    value={cohortSchedule}
-                    onChangeText={setCohortSchedule}
-                    placeholder="e.g. Saturdays 10:00 AM WAT via Gileo Elevate"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.textInput}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Status</Text>
-                  <View style={styles.statusToggleRow}>
-                    <Pressable
-                      style={[styles.statusToggleOption, cohortStatus === 'PUBLISHED' && styles.statusToggleOptionActive]}
-                      onPress={() => setCohortStatus('PUBLISHED')}
-                    >
-                      <Text style={[styles.statusToggleText, cohortStatus === 'PUBLISHED' && styles.statusToggleTextActive]}>
-                        PUBLISHED
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      style={[styles.statusToggleOption, cohortStatus === 'DRAFT' && styles.statusToggleOptionActive]}
-                      onPress={() => setCohortStatus('DRAFT')}
-                    >
-                      <Text style={[styles.statusToggleText, cohortStatus === 'DRAFT' && styles.statusToggleTextActive]}>
-                        DRAFT
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-
-                <View style={styles.modalActionsRow}>
-                  <Pressable style={styles.cancelBtn} onPress={() => setShowCohortFormModal(false)}>
-                    <Text style={styles.cancelBtnText}>Cancel</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.publishBtn}
-                    disabled={isSavingCohort}
-                    onPress={handleSaveCohort}
-                  >
-                    {isSavingCohort ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
-                        <Text style={styles.publishBtnText}>
-                          {editingCohort ? 'Save Changes' : 'Publish Cohort'}
+                  <View style={styles.inputGroup}>
+                    <Text style={styles.fieldLabel}>Status</Text>
+                    <View style={styles.statusToggleRow}>
+                      <Pressable
+                        style={[styles.statusToggleOption, ebookStatus === 'PUBLISHED' && styles.statusToggleOptionActive]}
+                        onPress={() => setEbookStatus('PUBLISHED')}
+                      >
+                        <Text style={[styles.statusToggleText, ebookStatus === 'PUBLISHED' && styles.statusToggleTextActive]}>
+                          PUBLISHED
                         </Text>
-                      </>
-                    )}
-                  </Pressable>
-                </View>
-              </View>
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </Modal>
+                      </Pressable>
 
-      {/* =========================================
-          E-BOOK CREATE / EDIT FORM MODAL
-      ========================================= */}
-      <Modal
-        visible={showEbookFormModal}
-        animationType="slide"
-        presentationStyle="fullScreen"
-        onRequestClose={() => setShowEbookFormModal(false)}
-      >
-        <SafeAreaView style={styles.modalSafeArea} edges={['top', 'bottom', 'left', 'right']}>
-          <View style={[styles.modalHeader, { paddingTop: Platform.OS === 'ios' ? Math.max(insets.top, 16) : 12 }]}>
-            <Pressable onPress={() => setShowEbookFormModal(false)} style={styles.modalCloseCircle} hitSlop={12}>
-              <Ionicons name="close" size={20} color="#0F172A" />
-            </Pressable>
-            <Text style={styles.modalHeaderTitle} numberOfLines={1}>
-              {editingEbook ? 'Edit Digital E-Book' : 'Create & Upload New E-Book'}
-            </Text>
-            <View style={{ width: 36 }} />
-          </View>
-
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-            <ScrollView
-              contentContainerStyle={[
-                styles.modalScrollContent,
-                { paddingBottom: Platform.OS === 'ios' ? Math.max(insets.bottom + 30, 48) : 24 },
-              ]}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={{ gap: 16 }}>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>E-Book Title *</Text>
-                  <TextInput
-                    value={ebookTitle}
-                    onChangeText={setEbookTitle}
-                    placeholder="e.g. How to Build an Independent Concierge Nursing Practice"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.textInput}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Author Name</Text>
-                  <TextInput
-                    value={ebookAuthor}
-                    onChangeText={setEbookAuthor}
-                    placeholder="Gileo Medicals Global Limited"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.textInput}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Price (₦ Naira) *</Text>
-                  <TextInput
-                    value={ebookPriceNaira}
-                    onChangeText={setEbookPriceNaira}
-                    placeholder="5000"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="numeric"
-                    style={styles.textInput}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>E-Book Description *</Text>
-                  <TextInput
-                    value={ebookDescription}
-                    onChangeText={setEbookDescription}
-                    placeholder="Detailed handbook overview and what readers will learn..."
-                    placeholderTextColor="#94A3B8"
-                    multiline
-                    numberOfLines={4}
-                    style={[styles.textInput, { height: 90, textAlignVertical: 'top' }]}
-                  />
-                </View>
-
-                {/* Cover Photo Upload */}
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Cover Image Attachment</Text>
-                  <Text style={styles.fieldSubLabel}>
-                    Upload cover photo from phone gallery or camera.
-                  </Text>
-
-                  <View style={styles.uploadCardsRow}>
-                    <Pressable
-                      style={({ pressed }) => [styles.uploadCard, pressed && styles.pressed]}
-                      disabled={isUploadingEbookCover}
-                      onPress={() => handlePickEbookCoverPhoto('gallery')}
-                    >
-                      <Ionicons name="images" size={18} color="#10B981" />
-                      <Text style={styles.uploadCardTitle}>Gallery</Text>
-                    </Pressable>
-
-                    <Pressable
-                      style={({ pressed }) => [styles.uploadCard, pressed && styles.pressed]}
-                      disabled={isUploadingEbookCover}
-                      onPress={() => handlePickEbookCoverPhoto('camera')}
-                    >
-                      <Ionicons name="camera" size={18} color="#4F46E5" />
-                      <Text style={styles.uploadCardTitle}>Camera</Text>
-                    </Pressable>
-                  </View>
-
-                  {isUploadingEbookCover && (
-                    <View style={styles.uploadingBox}>
-                      <ActivityIndicator size="small" color="#10B981" />
-                      <Text style={styles.uploadingText}>Uploading cover image...</Text>
-                    </View>
-                  )}
-
-                  <TextInput
-                    value={ebookCoverImage}
-                    onChangeText={setEbookCoverImage}
-                    placeholder="Or paste cover image URL (e.g. https://res.cloudinary.com/...)"
-                    placeholderTextColor="#94A3B8"
-                    style={[styles.textInput, { marginTop: 8 }]}
-                  />
-
-                  {ebookCoverImage.length > 0 && (
-                    <View style={{ marginTop: 8, alignItems: 'center' }}>
-                      <Image source={{ uri: ebookCoverImage }} style={{ width: 100, height: 130, borderRadius: 12 }} resizeMode="cover" />
-                    </View>
-                  )}
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>E-Book PDF Link / Key</Text>
-                  <TextInput
-                    value={ebookFileKey}
-                    onChangeText={setEbookFileKey}
-                    placeholder="e.g. https://.../handbook.pdf or pdf-key"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.textInput}
-                  />
-                </View>
-
-                <View style={styles.inputGroup}>
-                  <Text style={styles.fieldLabel}>Status</Text>
-                  <View style={styles.statusToggleRow}>
-                    <Pressable
-                      style={[styles.statusToggleOption, ebookStatus === 'PUBLISHED' && styles.statusToggleOptionActive]}
-                      onPress={() => setEbookStatus('PUBLISHED')}
-                    >
-                      <Text style={[styles.statusToggleText, ebookStatus === 'PUBLISHED' && styles.statusToggleTextActive]}>
-                        PUBLISHED
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      style={[styles.statusToggleOption, ebookStatus === 'DRAFT' && styles.statusToggleOptionActive]}
-                      onPress={() => setEbookStatus('DRAFT')}
-                    >
-                      <Text style={[styles.statusToggleText, ebookStatus === 'DRAFT' && styles.statusToggleTextActive]}>
-                        DRAFT
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-
-                <View style={styles.modalActionsRow}>
-                  <Pressable style={styles.cancelBtn} onPress={() => setShowEbookFormModal(false)}>
-                    <Text style={styles.cancelBtnText}>Cancel</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.publishBtn}
-                    disabled={isSavingEbook}
-                    onPress={handleSaveEbook}
-                  >
-                    {isSavingEbook ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <>
-                        <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
-                        <Text style={styles.publishBtnText}>
-                          {editingEbook ? 'Save Changes' : 'Publish E-Book'}
+                      <Pressable
+                        style={[styles.statusToggleOption, ebookStatus === 'DRAFT' && styles.statusToggleOptionActive]}
+                        onPress={() => setEbookStatus('DRAFT')}
+                      >
+                        <Text style={[styles.statusToggleText, ebookStatus === 'DRAFT' && styles.statusToggleTextActive]}>
+                          DRAFT
                         </Text>
-                      </>
-                    )}
-                  </Pressable>
-                </View>
-              </View>
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </Modal>
-
-      {/* =========================================
-          COHORT FULL DETAIL VIEW MODAL
-      ========================================= */}
-      <Modal
-        visible={showCohortDetailModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowCohortDetailModal(false)}
-      >
-        <Pressable style={styles.modalOverlayDark} onPress={() => setShowCohortDetailModal(false)}>
-          <Pressable style={styles.detailModalCard} onPress={(e) => e.stopPropagation()}>
-            {viewingCohort && (
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
-                <View style={styles.detailHeaderRow}>
-                  <Text style={styles.detailTitleText}>{viewingCohort.title}</Text>
-                  <Pressable onPress={() => setShowCohortDetailModal(false)} hitSlop={10}>
-                    <Ionicons name="close" size={20} color="#64748B" />
-                  </Pressable>
-                </View>
-
-                <View style={styles.detailTagRow}>
-                  <View style={styles.pricePill}>
-                    <Text style={styles.pricePillText}>{formatKobo(viewingCohort.priceKobo)}</Text>
+                      </Pressable>
+                    </View>
                   </View>
-                  <Text style={styles.detailMetaText}>
-                    Enroled: {viewingCohort.enrolledCount || 0} / {viewingCohort.capacity || 'Unlimited'}
-                  </Text>
-                </View>
 
-                <View style={styles.detailGroup}>
-                  <Text style={styles.detailHeading}>Overview</Text>
-                  <Text style={styles.detailBodyText}>{viewingCohort.overview}</Text>
-                </View>
+                  <View style={styles.modalActionsRow}>
+                    <Pressable style={styles.cancelBtn} onPress={() => setElevateSubView('LIST')}>
+                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                    </Pressable>
 
-                {viewingCohort.learningOutcomes && viewingCohort.learningOutcomes.length > 0 && (
-                  <View style={styles.detailGroup}>
-                    <Text style={styles.detailHeading}>Learning Outcomes</Text>
-                    {viewingCohort.learningOutcomes.map((item, idx) => (
-                      <View key={idx} style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
-                        <Ionicons name="checkmark-circle" size={14} color="#10B981" style={{ marginTop: 2 }} />
-                        <Text style={[styles.detailBodyText, { flex: 1 }]}>{item}</Text>
+                    <Pressable
+                      style={styles.publishBtn}
+                      disabled={isSavingEbook}
+                      onPress={handleSaveEbook}
+                    >
+                      {isSavingEbook ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <>
+                          <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                          <Text style={styles.publishBtnText}>
+                            {editingEbook ? 'Save Changes' : 'Publish E-Book'}
+                          </Text>
+                        </>
+                      )}
+                    </Pressable>
+                  </View>
+                </View>
+              ) : elevateSubView === 'COHORT_DETAIL' ? (
+                /* COHORT FULL DETAIL VIEW */
+                viewingCohort ? (
+                  <View style={{ gap: 14 }}>
+                    <Text style={styles.detailTitleText}>{viewingCohort.title}</Text>
+
+                    <View style={styles.detailTagRow}>
+                      <View style={styles.pricePill}>
+                        <Text style={styles.pricePillText}>{formatKobo(viewingCohort.priceKobo)}</Text>
                       </View>
-                    ))}
+                      <Text style={styles.detailMetaText}>
+                        Enrolled: {viewingCohort.enrolledCount || 0} / {viewingCohort.capacity || 'Unlimited'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.detailGroup}>
+                      <Text style={styles.detailHeading}>Overview</Text>
+                      <Text style={styles.detailBodyText}>{viewingCohort.overview}</Text>
+                    </View>
+
+                    {viewingCohort.learningOutcomes && viewingCohort.learningOutcomes.length > 0 && (
+                      <View style={styles.detailGroup}>
+                        <Text style={styles.detailHeading}>Learning Outcomes</Text>
+                        {viewingCohort.learningOutcomes.map((item, idx) => (
+                          <View key={idx} style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
+                            <Ionicons name="checkmark-circle" size={14} color="#10B981" style={{ marginTop: 2 }} />
+                            <Text style={[styles.detailBodyText, { flex: 1 }]}>{item}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+
+                    {viewingCohort.schedule ? (
+                      <View style={styles.detailGroup}>
+                        <Text style={styles.detailHeading}>Schedule</Text>
+                        <Text style={styles.detailBodyText}>{viewingCohort.schedule}</Text>
+                      </View>
+                    ) : null}
+
+                    {viewingCohort.eligibility ? (
+                      <View style={styles.detailGroup}>
+                        <Text style={styles.detailHeading}>Eligibility</Text>
+                        <Text style={styles.detailBodyText}>{viewingCohort.eligibility}</Text>
+                      </View>
+                    ) : null}
+
+                    <Pressable
+                      style={styles.detailCloseBtn}
+                      onPress={() => setElevateSubView('LIST')}
+                    >
+                      <Text style={styles.detailCloseBtnText}>Back to List</Text>
+                    </Pressable>
                   </View>
-                )}
+                ) : null
+              ) : elevateSubView === 'EBOOK_DETAIL' ? (
+                /* E-BOOK FULL DETAIL VIEW */
+                viewingEbook ? (
+                  <View style={{ gap: 14 }}>
+                    <Text style={styles.detailTitleText}>{viewingEbook.title}</Text>
 
-                {viewingCohort.schedule ? (
-                  <View style={styles.detailGroup}>
-                    <Text style={styles.detailHeading}>Schedule</Text>
-                    <Text style={styles.detailBodyText}>{viewingCohort.schedule}</Text>
+                    {viewingEbook.coverImage && (
+                      <Image source={{ uri: viewingEbook.coverImage }} style={{ width: '100%', height: 180, borderRadius: 16 }} resizeMode="cover" />
+                    )}
+
+                    <Text style={styles.detailMetaText}>
+                      By {viewingEbook.author || 'Gileo Medicals Global Limited'} • {formatKobo(viewingEbook.priceKobo)}
+                    </Text>
+
+                    <View style={styles.detailGroup}>
+                      <Text style={styles.detailHeading}>Description & Summary</Text>
+                      <Text style={styles.detailBodyText}>{viewingEbook.description}</Text>
+                    </View>
+
+                    <View style={styles.detailGroup}>
+                      <Text style={styles.detailHeading}>PDF File Attachment</Text>
+                      <Text style={styles.detailBodyText}>
+                        {viewingEbook.fileKey ? `Attached Key: ${viewingEbook.fileKey}` : 'No PDF attached yet.'}
+                      </Text>
+                    </View>
+
+                    <Pressable
+                      style={styles.detailCloseBtn}
+                      onPress={() => setElevateSubView('LIST')}
+                    >
+                      <Text style={styles.detailCloseBtnText}>Back to List</Text>
+                    </Pressable>
                   </View>
-                ) : null}
-
-                {viewingCohort.eligibility ? (
-                  <View style={styles.detailGroup}>
-                    <Text style={styles.detailHeading}>Eligibility</Text>
-                    <Text style={styles.detailBodyText}>{viewingCohort.eligibility}</Text>
-                  </View>
-                ) : null}
-
-                <Pressable
-                  style={styles.detailCloseBtn}
-                  onPress={() => setShowCohortDetailModal(false)}
-                >
-                  <Text style={styles.detailCloseBtnText}>Close</Text>
-                </Pressable>
-              </ScrollView>
-            )}
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* =========================================
-          E-BOOK FULL DETAIL VIEW MODAL
-      ========================================= */}
-      <Modal
-        visible={showEbookDetailModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowEbookDetailModal(false)}
-      >
-        <Pressable style={styles.modalOverlayDark} onPress={() => setShowEbookDetailModal(false)}>
-          <Pressable style={styles.detailModalCard} onPress={(e) => e.stopPropagation()}>
-            {viewingEbook && (
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
-                <View style={styles.detailHeaderRow}>
-                  <Text style={styles.detailTitleText}>{viewingEbook.title}</Text>
-                  <Pressable onPress={() => setShowEbookDetailModal(false)} hitSlop={10}>
-                    <Ionicons name="close" size={20} color="#64748B" />
-                  </Pressable>
-                </View>
-
-                {viewingEbook.coverImage && (
-                  <Image source={{ uri: viewingEbook.coverImage }} style={{ width: '100%', height: 160, borderRadius: 16 }} resizeMode="cover" />
-                )}
-
-                <Text style={styles.detailMetaText}>
-                  By {viewingEbook.author || 'Gileo Medicals Global Limited'} • {formatKobo(viewingEbook.priceKobo)}
-                </Text>
-
-                <View style={styles.detailGroup}>
-                  <Text style={styles.detailHeading}>Description & Summary</Text>
-                  <Text style={styles.detailBodyText}>{viewingEbook.description}</Text>
-                </View>
-
-                <View style={styles.detailGroup}>
-                  <Text style={styles.detailHeading}>PDF File Attachment</Text>
-                  <Text style={styles.detailBodyText}>
-                    {viewingEbook.fileKey ? `Attached Key: ${viewingEbook.fileKey}` : 'No PDF attached yet.'}
-                  </Text>
-                </View>
-
-                <Pressable
-                  style={styles.detailCloseBtn}
-                  onPress={() => setShowEbookDetailModal(false)}
-                >
-                  <Text style={styles.detailCloseBtnText}>Close</Text>
-                </Pressable>
-              </ScrollView>
-            )}
-          </Pressable>
-        </Pressable>
+                ) : null
+              ) : null}
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
@@ -2260,31 +2186,10 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
   },
-  modalOverlayDark: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-  },
-  detailModalCard: {
-    width: '100%',
-    maxHeight: '80%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 20,
-  },
-  detailHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
   detailTitleText: {
     color: '#0F172A',
     fontSize: 18,
     fontWeight: '800',
-    flex: 1,
   },
   detailTagRow: {
     flexDirection: 'row',
