@@ -25,16 +25,6 @@ import { colors, formatKobo, formatNaira, spacing } from '../../theme/colors';
 import { AdminDashboardView } from '../../components/admin/AdminDashboardView';
 import { CustomerHomeSkeleton } from '../../components/customer/CustomerHomeSkeleton';
 
-type LivePost = {
-  id: string;
-  authorName: string;
-  authorRole: string;
-  createdAt: number;
-  content: string;
-  likesCount: number;
-  commentsCount: number;
-};
-
 type LiveProduct = {
   id: string;
   title: string;
@@ -159,42 +149,20 @@ const highlightedServices: FeaturedService[] = [
   },
 ];
 
-const pillars = [
+const customerPillars = [
   {
     id: 'services',
     icon: 'heart' as const,
     title: 'Healthcare Services',
-    subtitle: 'Home care & nursing',
-    bg: '#F8FAFC',
-    iconColor: '#0F172A',
+    subtitle: 'Home care & nursing booking',
     targetRoute: '/(tabs)/services',
   },
   {
     id: 'marketplace',
     icon: 'bag-handle' as const,
-    title: 'Gileo Marketplace',
-    subtitle: 'Medical supplies',
-    bg: '#F8FAFC',
-    iconColor: '#0F172A',
+    title: 'Medical Marketplace',
+    subtitle: 'Equipment, supplies & scrubs',
     targetRoute: '/(tabs)/marketplace',
-  },
-  {
-    id: 'community',
-    icon: 'people' as const,
-    title: 'Gileo Nurses Community',
-    subtitle: 'Nurses network',
-    bg: '#F8FAFC',
-    iconColor: '#0F172A',
-    targetRoute: '/(tabs)/community',
-  },
-  {
-    id: 'learning',
-    icon: 'school' as const,
-    title: 'Gileo Elevate',
-    subtitle: 'Learning hub',
-    bg: '#F8FAFC',
-    iconColor: '#0F172A',
-    targetRoute: '/(tabs)/community?tab=elevate',
   },
 ];
 
@@ -405,7 +373,7 @@ export default function HomeScreen() {
               </View>
             ) : (
               <>
-                {/* Quick Action Buttons Row (4 Rounded Icon Buttons with brand color icons) */}
+                {/* Quick Action Buttons Row (4 Rounded Icon Buttons) */}
                 <View style={styles.quickActionsRow}>
                   <Pressable
                     style={styles.quickActionButton}
@@ -448,13 +416,13 @@ export default function HomeScreen() {
                   </Pressable>
                 </View>
 
-                {/* Quick Category Pillars Grid */}
+                {/* Customer Core Sections (Healthcare Services & Marketplace ONLY) */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Gileo Core Pillars</Text>
+                  <Text style={styles.sectionTitle}>Customer Services</Text>
                 </View>
 
                 <View style={styles.pillarsGrid}>
-                  {pillars.map((item) => (
+                  {customerPillars.map((item) => (
                     <Pressable
                       key={item.id}
                       onPress={() => router.push(item.targetRoute as any)}
@@ -552,29 +520,6 @@ export default function HomeScreen() {
                     </Pressable>
                   ))}
                 </ScrollView>
-
-                {/* GILEO ELEVATE SPOTLIGHT HERO CARD */}
-                <View style={styles.spotlightHeroCard}>
-                  <View style={styles.spotlightHeaderRow}>
-                    <View style={styles.spotlightTagPill}>
-                      <Text style={styles.spotlightTagText}>GILEO ELEVATE</Text>
-                    </View>
-                    <Ionicons name="sparkles" size={16} color="#FFFFFF" />
-                  </View>
-
-                  <Text style={styles.spotlightTitle}>Executive Leadership Cohort</Text>
-                  <Text style={styles.spotlightSub}>
-                    Advance your nursing practice with structured mentorship and international career pathways.
-                  </Text>
-
-                  <Pressable
-                    onPress={() => router.push('/(tabs)/community?tab=elevate')}
-                    style={({ pressed }) => [styles.spotlightPillBtn, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.spotlightPillBtnText}>Enrol in Cohort</Text>
-                    <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
-                  </Pressable>
-                </View>
 
                 {/* Active Order Banner */}
                 {activeOrder && (
@@ -920,60 +865,6 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontSize: 13,
     fontWeight: '800',
-  },
-  spotlightHeroCard: {
-    backgroundColor: '#0F172A',
-    borderRadius: 24,
-    padding: 22,
-    gap: 12,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  spotlightHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  spotlightTagPill: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  spotlightTagText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  spotlightTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  spotlightSub: {
-    color: '#94A3B8',
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 19,
-  },
-  spotlightPillBtn: {
-    backgroundColor: '#F10505',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 14,
-    marginTop: 4,
-  },
-  spotlightPillBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
   },
   trackerBanner: {
     flexDirection: 'row',
