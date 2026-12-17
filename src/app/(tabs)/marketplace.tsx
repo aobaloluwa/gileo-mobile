@@ -1317,12 +1317,15 @@ export default function MarketplaceScreen() {
 
               <ScrollView contentContainerStyle={[styles.checkoutContent, { paddingBottom: Math.max(insets.bottom, 32) }]}>
                 {/* Secure Paystack Notice Card */}
-                <View style={styles.paystackNoticeBox}>
-                  <Ionicons name="shield-checkmark" size={24} color="#F10505" />
-                  <View style={{ flex: 1, gap: 3 }}>
-                    <Text style={styles.paystackNoticeTitle}>Paystack Secure Encryption</Text>
-                    <Text style={styles.paystackNoticeSub}>Your payment is 100% encrypted & processed securely via Paystack.</Text>
+                <View style={styles.paystackNoticeCard}>
+                  <View style={styles.paystackBrandBadge}>
+                    <Ionicons name="shield-checkmark" size={15} color="#10B981" />
+                    <Text style={styles.paystackBrandText}>SECURE CHECKOUT</Text>
                   </View>
+                  <Text style={styles.paystackMainHeading}>Paystack Payment Gateway</Text>
+                  <Text style={styles.paystackSubDesc}>
+                    Encrypted SSL connection. Complete your purchase safely via card, bank transfer, or USSD.
+                  </Text>
                 </View>
 
                 {/* Order Summary Card */}
@@ -1385,14 +1388,21 @@ export default function MarketplaceScreen() {
                 </View>
 
                 <Pressable
-                  style={[styles.checkoutBtn, isSubmittingOrder && { opacity: 0.6 }]}
+                  style={[styles.checkoutBtn, isSubmittingOrder && { opacity: 0.8 }]}
                   disabled={isSubmittingOrder}
                   onPress={handleCheckoutSubmit}
                 >
-                  <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
-                  <Text style={styles.checkoutBtnText}>
-                    {isSubmittingOrder ? 'Initializing Paystack...' : `Pay ${cartTotalFormatted} Securely`}
-                  </Text>
+                  {isSubmittingOrder ? (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <Text style={styles.checkoutBtnText}>Initializing Paystack...</Text>
+                    </View>
+                  ) : (
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                      <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
+                      <Text style={styles.checkoutBtnText}>Pay {cartTotalFormatted} Securely</Text>
+                    </View>
+                  )}
                 </Pressable>
               </ScrollView>
             </SafeAreaView>
@@ -2885,5 +2895,45 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     marginBottom: 6,
+  },
+  paystackNoticeCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 18,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  paystackBrandBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  paystackBrandText: {
+    color: '#047857',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  paystackMainHeading: {
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  paystackSubDesc: {
+    color: '#64748B',
+    fontSize: 12,
+    lineHeight: 18,
   },
 });
