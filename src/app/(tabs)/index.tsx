@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   requestServicePill: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary, // Updated to brand primary color
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
@@ -1050,7 +1050,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   viewProductPillBtn: {
-    backgroundColor: colors.primary, // Updated to brand primary color
+    backgroundColor: colors.primary,
     paddingVertical: 7,
     borderRadius: 10,
     alignItems: 'center',
