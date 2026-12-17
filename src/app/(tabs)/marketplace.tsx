@@ -956,6 +956,7 @@ export default function MarketplaceScreen() {
           )}
         </Animated.View>
         )}
+      </ScrollView>
 
           {/* Animated Product Detail Modal */}
           <Modal
@@ -1435,7 +1436,6 @@ export default function MarketplaceScreen() {
               </Pressable>
             </Pressable>
           </Modal>
-      </ScrollView>
     </SafeAreaView>
   );
 }
