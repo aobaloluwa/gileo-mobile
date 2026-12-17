@@ -163,6 +163,19 @@ export default function ProfileScreen() {
     }
   };
 
+  const openEditProfile = async () => {
+    try {
+      const profile = await apiRequest<any>('/profile/me');
+      if (profile) {
+        setEditName(profile.displayName || '');
+        setEditPhone(profile.phoneNumber || '');
+      }
+    } catch {
+      setEditName(user?.displayName || '');
+    }
+    setShowEditModal(true);
+  };
+
   const handleSaveProfile = async () => {
     setIsSavingProfile(true);
     try {
@@ -255,7 +268,7 @@ export default function ProfileScreen() {
               <View style={styles.cardGroup}>
                 <Pressable
                   style={({ pressed }) => [styles.rowItem, pressed && styles.pressed]}
-                  onPress={() => setShowEditModal(true)}
+                  onPress={openEditProfile}
                 >
                   <View style={styles.rowLeft}>
                     <Ionicons name="person-outline" size={20} color="#0F172A" />
