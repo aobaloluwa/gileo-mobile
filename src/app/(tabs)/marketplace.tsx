@@ -941,14 +941,14 @@ export default function MarketplaceScreen() {
                     key={product.id}
                     accessibilityRole="button"
                     onPress={() => openProductDetail(product)}
-                    style={({ pressed }) => [styles.marketplaceGridCard, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.nikeStyleCard, pressed && styles.pressed]}
                   >
-                    <View style={styles.marketplaceGridImageContainer}>
+                    <View style={styles.nikeImageContainer}>
                       {product.images && product.images.length > 0 ? (
-                        <Image source={{ uri: product.images[0] }} style={styles.marketplaceGridCoverImage} resizeMode="cover" />
+                        <Image source={{ uri: product.images[0] }} style={styles.nikeCoverImage} resizeMode="cover" />
                       ) : (
-                        <View style={styles.marketplaceGridIconBox}>
-                          <Ionicons name={product.icon} size={26} color="#0F172A" />
+                        <View style={styles.nikeIconBox}>
+                          <Ionicons name={product.icon} size={48} color="#0F172A" />
                         </View>
                       )}
 
@@ -958,47 +958,55 @@ export default function MarketplaceScreen() {
                         </View>
                       )}
 
+                      <View style={styles.nikeTopLeftBadge}>
+                        <Text style={styles.nikeTopLeftBadgeText}>Best Seller</Text>
+                      </View>
+
                       <Pressable
                         onPress={(e) => {
                           e.stopPropagation();
                           toggleFavorite(product.id);
                         }}
                         hitSlop={8}
-                        style={styles.favButton}
+                        style={styles.nikeTopRightIconBtn}
                       >
                         <Ionicons
                           name={isFav ? 'heart' : 'heart-outline'}
-                          size={18}
-                          color={isFav ? '#EF4444' : '#64748B'}
+                          size={16}
+                          color={isFav ? '#EF4444' : '#0F172A'}
                         />
                       </Pressable>
 
-                      <View style={styles.ratingBadgePill}>
-                        <Ionicons name="star" size={10} color="#F59E0B" />
-                        <Text style={styles.ratingBadgeText}>{product.rating}</Text>
+                      <View style={styles.nikeImageDotsRow}>
+                        <View style={[styles.nikeDot, styles.nikeDotActive]} />
+                        <View style={styles.nikeDot} />
+                        <View style={styles.nikeDot} />
                       </View>
                     </View>
 
-                    <View style={{ gap: 3, paddingHorizontal: 2 }}>
-                      <Text style={styles.marketplaceCategory} numberOfLines={1}>{product.category || 'Medical'}</Text>
-                      <Text style={styles.marketplaceTitle} numberOfLines={1}>{product.title}</Text>
+                    <View style={styles.nikeCardBody}>
+                      <Text style={styles.nikeProductTitle} numberOfLines={1}>{product.title}</Text>
+                      <Text style={styles.nikeProductSub} numberOfLines={1}>{product.category || 'Clinical Grade'}</Text>
+                      <Text style={styles.nikeProductDesc} numberOfLines={2}>
+                        {product.description || 'Professional hospital-grade medical supply & equipment.'}
+                      </Text>
 
-                      <View style={styles.gridPriceAndAddRow}>
-                        <Text style={styles.marketplacePrice}>{product.price}</Text>
+                      <View style={styles.nikeCardFooter}>
+                        <View style={styles.nikePricePill}>
+                          <Text style={styles.nikePriceText}>{product.price}</Text>
+                        </View>
+
                         <Pressable
+                          style={styles.nikeBuyNowBtn}
                           onPress={(e) => {
                             e.stopPropagation();
-                            addToCart(product, 1);
+                            openProductDetail(product);
                           }}
-                          style={styles.circularQuickAddBtn}
                         >
-                          <Ionicons name="add" size={16} color="#FFFFFF" />
+                          <Text style={styles.nikeBuyNowText}>Buy Now</Text>
+                          <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
                         </Pressable>
                       </View>
-                    </View>
-
-                    <View style={styles.viewProductPillBtn}>
-                      <Text style={styles.viewProductPillText}>View Details</Text>
                     </View>
                   </Pressable>
                 );
@@ -2683,5 +2691,138 @@ const styles = StyleSheet.create({
     backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  nikeStyleCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 12,
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    elevation: 3,
+    marginBottom: 4,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  nikeImageContainer: {
+    width: '100%',
+    height: 220,
+    borderRadius: 18,
+    backgroundColor: '#F8FAFC',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  nikeCoverImage: {
+    width: '100%',
+    height: '100%',
+  },
+  nikeIconBox: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F8FAFC',
+  },
+  nikeTopLeftBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  nikeTopLeftBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  nikeTopRightIconBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  nikeImageDotsRow: {
+    position: 'absolute',
+    bottom: 12,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  nikeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+  },
+  nikeDotActive: {
+    width: 16,
+    backgroundColor: '#FFFFFF',
+  },
+  nikeCardBody: {
+    paddingHorizontal: 4,
+    gap: 6,
+  },
+  nikeProductTitle: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  nikeProductSub: {
+    color: '#94A3B8',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  nikeProductDesc: {
+    color: '#64748B',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  nikeCardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    paddingTop: 8,
+  },
+  nikePricePill: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  nikePriceText: {
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  nikeBuyNowBtn: {
+    backgroundColor: '#0F172A',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 999,
+  },
+  nikeBuyNowText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
