@@ -878,21 +878,21 @@ export default function MarketplaceScreen() {
             })}
           </ScrollView>
 
-          {/* Zemart Style Promo Banner */}
+          {/* Futuristic Mature GILEO Marketplace Promo Banner */}
           <View style={styles.promoBannerCard}>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={styles.promoBadgeText}>Save 20%</Text>
-              <Text style={styles.promoTitleText}>On Your Gileo Care Plan</Text>
-              <Text style={styles.promoSubText}>Upgrade for priority medical equipment & delivery</Text>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.promoBadgeText}>EXPRESS DISPATCH • 24/7</Text>
+              <Text style={styles.promoTitleText}>Advanced Medical & Clinical Supplies</Text>
+              <Text style={styles.promoSubText}>Direct hospital-grade delivery for clinics, care homes & professionals.</Text>
               <Pressable
                 style={styles.promoExploreBtn}
                 onPress={() => setShowCartModal(true)}
               >
-                <Text style={styles.promoExploreBtnText}>Explore Plans</Text>
+                <Text style={styles.promoExploreBtnText}>Explore Catalog</Text>
               </Pressable>
             </View>
             <View style={styles.promoIllustrationBox}>
-              <Ionicons name="medkit" size={42} color={colors.primary} />
+              <Ionicons name="shield-checkmark" size={30} color={colors.primary} />
             </View>
           </View>
 
@@ -2591,39 +2591,46 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   promoBannerCard: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#0F172A',
     borderRadius: 24,
     padding: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#DCFCE7',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    elevation: 4,
     marginBottom: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(241, 5, 5, 0.2)',
   },
   promoBadgeText: {
-    color: '#16A34A',
-    fontSize: 11,
+    color: '#F10505',
+    fontSize: 10,
     fontWeight: '800',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 1.2,
   },
   promoTitleText: {
-    color: '#0F172A',
+    color: '#FFFFFF',
     fontSize: 17,
     fontWeight: '800',
-  },
-  promoSubText: {
-    color: '#475569',
-    fontSize: 12,
     marginTop: 2,
   },
+  promoSubText: {
+    color: '#94A3B8',
+    fontSize: 12,
+    lineHeight: 18,
+    marginTop: 3,
+  },
   promoExploreBtn: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary,
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 999,
     alignSelf: 'flex-start',
-    marginTop: 8,
+    marginTop: 10,
   },
   promoExploreBtnText: {
     color: '#FFFFFF',
@@ -2631,13 +2638,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   promoIllustrationBox: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#DCFCE7',
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    backgroundColor: 'rgba(241, 5, 5, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 12,
+    marginLeft: 14,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
