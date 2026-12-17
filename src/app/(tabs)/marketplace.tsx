@@ -809,7 +809,7 @@ export default function MarketplaceScreen() {
               transform: [{ translateY: pageSlideAnim }],
             }}
           >
-          {/* Header: Avatar + Hello, Name + Subtitle + Support, Cart & Notification buttons */}
+          {/* Header: Avatar + Hello, Name + Subtitle + Cart button */}
           <View style={styles.headerRow}>
             <View style={styles.headerLeftContainer}>
               <View style={styles.headerAvatarCircle}>
@@ -819,21 +819,13 @@ export default function MarketplaceScreen() {
               </View>
               <View style={styles.headerTextGroup}>
                 <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
-                <Text style={styles.headerSubText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                  What medical supplies do you need today?
+                <Text style={styles.headerSubText} numberOfLines={1}>
+                  What product do you need today?
                 </Text>
               </View>
             </View>
 
             <View style={styles.headerRightActions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={handleCallSupport}
-                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
-              >
-                <Ionicons name="headset-outline" size={20} color="#0F172A" />
-              </Pressable>
-
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setShowCartModal(true)}
@@ -843,15 +835,6 @@ export default function MarketplaceScreen() {
                 {totalCartCount > 0 && (
                   <View style={styles.notifDot} />
                 )}
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/notifications')}
-                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
-              >
-                <Ionicons name="notifications-outline" size={20} color="#0F172A" />
-                <View style={styles.notifDot} />
               </Pressable>
             </View>
           </View>
