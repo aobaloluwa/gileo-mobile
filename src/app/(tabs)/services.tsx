@@ -205,7 +205,7 @@ export default function ServicesScreen() {
   const [activeTab, setActiveTab] = useState<'browse' | 'my_requests'>('browse');
 
   // Services Data State
-  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [services, setServices] = useState<ServiceItem[]>(defaultServices);
   const [myRequests, setMyRequests] = useState<ServiceRequestItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -270,8 +270,10 @@ export default function ServicesScreen() {
         token ? apiRequest<ServiceRequestItem[]>('/service-requests/mine') : Promise.resolve([]),
       ]);
 
-      if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value)) {
+      if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0) {
         setServices(sortServicesInRequiredOrder(servicesRes.value));
+      } else {
+        setServices(defaultServices);
       }
 
       if (requestsRes.status === 'fulfilled' && Array.isArray(requestsRes.value)) {
