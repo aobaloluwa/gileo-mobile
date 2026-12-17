@@ -33,9 +33,12 @@ function getDateGroupLabel(dateValue?: string | number | Date): string {
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
 
   if (d.toDateString() === today.toDateString()) return 'Today';
   if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  if (d.toDateString() === tomorrow.toDateString()) return 'Tomorrow';
 
   return d.toLocaleDateString(undefined, {
     day: 'numeric',
@@ -52,22 +55,6 @@ function formatNotificationTime(dateValue?: string | number | Date): string {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-function formatDetailDate(dateValue?: string | number | Date): string {
-  if (!dateValue) return '';
-  const d = new Date(dateValue);
-  if (isNaN(d.getTime())) return '';
-  const dateStr = d.toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timeStr = d.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return `${dateStr} • ${timeStr}`;
 }
 
 export default function NotificationsScreen() {
@@ -110,7 +97,7 @@ export default function NotificationsScreen() {
     } catch {}
   };
 
-  // Group notifications by date label ("Today", "Yesterday", etc.)
+  // Group notifications by date label ("Today", "Tomorrow", "Yesterday", or real calendar date)
   const groupedNotifications: { [label: string]: NotificationItem[] } = {};
   notifications.forEach((item) => {
     const label = getDateGroupLabel(item.createdAt);
@@ -180,7 +167,6 @@ export default function NotificationsScreen() {
               <View style={styles.sectionCardsList}>
                 {groupedNotifications[dateLabel].map((item) => {
                   const timeStr = formatNotificationTime(item.createdAt);
-                  const detailDateStr = formatDetailDate(item.createdAt);
                   const isActionable = item.body.toLowerCase().includes('welcome') || item.body.toLowerCase().includes('tour');
 
                   return (
@@ -196,13 +182,13 @@ export default function NotificationsScreen() {
                         <View
                           style={[
                             styles.notifIconCircle,
-                            { backgroundColor: item.iconBg || '#F5F3FF' },
+                            { backgroundColor: item.iconBg || '#FEF2F2' },
                           ]}
                         >
                           <Ionicons
                             name={(item.icon as any) || 'calendar-outline'}
                             size={20}
-                            color={item.iconColor || '#7C3AED'}
+                            color={item.iconColor || colors.primary}
                           />
                         </View>
 
@@ -236,12 +222,6 @@ export default function NotificationsScreen() {
                             </View>
                           )}
                         </View>
-
-                        {!item.read && !isActionable && (
-                          <View style={styles.unreadDotBadge}>
-                            <Text style={styles.unreadDotBadgeText}>!</Text>
-                          </View>
-                        )}
                       </View>
                     </Pressable>
                   );
@@ -400,26 +380,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  unreadDotBadge: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#7C3AED',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  unreadDotBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
   cardActionsRow: {
     flexDirection: 'row',
     gap: 10,
     marginTop: 10,
   },
   actionPrimaryPill: {
-    backgroundColor: '#7C3AED',
+    backgroundColor: colors.primary,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 999,
