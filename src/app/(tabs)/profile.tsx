@@ -435,7 +435,14 @@ export default function ProfileScreen() {
               </View>
             ) : (
               serviceRequests.map((req) => (
-                <View key={req.id} style={styles.trackerCard}>
+                <Pressable
+                  key={req.id}
+                  onPress={() => {
+                    setShowTrackingModal(false);
+                    router.push({ pathname: '/service-request-details', params: { id: req.id } });
+                  }}
+                  style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
+                >
                   <View style={styles.trackerTopRow}>
                     <Text style={styles.trackerRef}>{req.service?.title || 'Care Booking'}</Text>
                     <View style={styles.statusPill}>
@@ -443,7 +450,7 @@ export default function ProfileScreen() {
                     </View>
                   </View>
                   <Text style={styles.trackerDate}>Ref: #{req.reference} • {new Date(req.createdAt).toLocaleDateString()}</Text>
-                </View>
+                </Pressable>
               ))
             )}
           </ScrollView>
