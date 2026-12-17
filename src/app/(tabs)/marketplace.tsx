@@ -280,6 +280,13 @@ export default function MarketplaceScreen() {
   // Page Entrance Animations
   const pageFadeAnim = useRef(new Animated.Value(0)).current;
   const pageSlideAnim = useRef(new Animated.Value(18)).current;
+  const scrollViewRef = useRef<any>(null);
+  const handleExploreCatalog = () => {
+    scrollViewRef.current?.scrollTo({
+      y: 290,
+      animated: true,
+    });
+  };
 
   // Modal Animation Scale & Translate
   const modalScale = useRef(new Animated.Value(0.92)).current;
@@ -788,6 +795,7 @@ export default function MarketplaceScreen() {
       )}
 
       <ScrollView
+        ref={scrollViewRef}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -886,7 +894,7 @@ export default function MarketplaceScreen() {
               <Text style={styles.promoSubText}>Direct hospital-grade delivery for clinics, care homes & professionals.</Text>
               <Pressable
                 style={styles.promoExploreBtn}
-                onPress={() => setShowCartModal(true)}
+                onPress={handleExploreCatalog}
               >
                 <Text style={styles.promoExploreBtnText}>Explore Catalog</Text>
               </Pressable>
