@@ -327,7 +327,7 @@ export default function ServicesScreen() {
     void LinkingExpo.getInitialURL().then((url) => {
       if (url && url.includes('payment-callback')) {
         try {
-          WebBrowser.dismissBrowser();
+          WebBrowser.dismissBrowser().catch(() => {});
           WebBrowser.dismissAuthSession();
         } catch (_) {}
         const parsed = LinkingExpo.parse(url);
@@ -341,7 +341,7 @@ export default function ServicesScreen() {
     const handleDeepLink = (event: { url: string }) => {
       if (event.url && event.url.includes('payment-callback')) {
         try {
-          WebBrowser.dismissBrowser();
+          WebBrowser.dismissBrowser().catch(() => {});
           WebBrowser.dismissAuthSession();
         } catch (_) {}
         const parsed = LinkingExpo.parse(event.url);
@@ -442,8 +442,8 @@ export default function ServicesScreen() {
       );
 
       try {
-        WebBrowser.dismissBrowser();
-        WebBrowser.dismissAuthSession();
+        await WebBrowser.dismissBrowser();
+        await WebBrowser.dismissAuthSession();
       } catch (_) {}
 
       let returnedRef = ref;
