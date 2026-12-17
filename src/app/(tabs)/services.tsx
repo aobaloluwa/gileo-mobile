@@ -512,13 +512,17 @@ export default function ServicesScreen() {
 
       const ref = res?.reference || 'GIL-SRV-REQUEST';
       setShowRequestModal(false);
-      setSelectedService(null);
       setPreferredDate('');
       setLocation('');
       setCustomerNote('');
-      setConfirmedRequestRef(ref);
 
-      await loadServicesData();
+      if (res?.id) {
+        await handlePayServiceRequest(res);
+      } else {
+        setSelectedService(null);
+        setConfirmedRequestRef(ref);
+        await loadServicesData();
+      }
     } catch (error) {
       setAlertInfo({
         visible: true,
