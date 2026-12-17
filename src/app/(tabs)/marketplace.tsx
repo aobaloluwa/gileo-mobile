@@ -269,9 +269,6 @@ export default function MarketplaceScreen() {
 
   // Verification & Order Success State
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
-  const [showOrderSuccessModal, setShowOrderSuccessModal] = useState(false);
-  const [confirmedOrderRef, setConfirmedOrderRef] = useState('');
-  const [confirmedOrderTotal, setConfirmedOrderTotal] = useState('');
 
   // Shipping Form State
   const [shippingName, setShippingName] = useState('');
@@ -549,11 +546,15 @@ export default function MarketplaceScreen() {
       if (res?.status === 'success' || res?.status === 'VERIFIED') {
         setCart([]);
         void AsyncStorage.setItem(CART_STORAGE_KEY, JSON.stringify([]));
-        setConfirmedOrderRef(ref);
-        if (totalAmountFormatted) {
-          setConfirmedOrderTotal(totalAmountFormatted);
-        }
-        setShowOrderSuccessModal(true);
+
+        router.push({
+          pathname: '/order-success',
+          params: {
+            reference: ref,
+            total: totalAmountFormatted || cartTotalFormatted,
+            items: JSON.stringify(cart),
+          },
+        });
 
         const currentU = user || (await getStoredUser());
         void addNotification(currentU?.id || 'guest', {
@@ -1424,57 +1425,6 @@ export default function MarketplaceScreen() {
               </ScrollView>
               </KeyboardAvoidingView>
             </SafeAreaView>
-          </Modal>
-
-          {/* Order Success Modal */}
-          <Modal
-            visible={showOrderSuccessModal}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setShowOrderSuccessModal(false)}
-          >
-            <View style={[styles.successModalOverlay, { paddingTop: Math.max(insets.top, 24), paddingBottom: Math.max(insets.bottom, 24) }]}>
-              <View style={styles.successCard}>
-                <View style={styles.successBadgeBox}>
-                  <Ionicons name="checkmark-circle" size={64} color="#10B981" />
-                </View>
-
-                <Text style={styles.successHeading}>Your order was successful!</Text>
-                <Text style={styles.successMessage}>
-                  Thank you for your purchase. We have verified your payment with the server and your order is being processed.
-                </Text>
-
-                {confirmedOrderRef ? (
-                  <View style={styles.orderRefBadge}>
-                    <Text style={styles.orderRefLabel}>ORDER REFERENCE</Text>
-                    <Text style={styles.orderRefValue}>{confirmedOrderRef}</Text>
-                  </View>
-                ) : null}
-
-                {confirmedOrderTotal ? (
-                  <Text style={styles.orderTotalPaidText}>Total Paid: {confirmedOrderTotal}</Text>
-                ) : null}
-
-                <View style={styles.successActionButtons}>
-                  <Pressable
-                    style={styles.primarySuccessBtn}
-                    onPress={() => setShowOrderSuccessModal(false)}
-                  >
-                    <Text style={styles.primarySuccessBtnText}>Continue Shopping</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.secondarySuccessBtn}
-                    onPress={() => {
-                      setShowOrderSuccessModal(false);
-                      router.push('/profile');
-                    }}
-                  >
-                    <Text style={styles.secondarySuccessBtnText}>View Orders</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
           </Modal>
 
           {/* Verifying Payment Overlay */}
