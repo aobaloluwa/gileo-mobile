@@ -25,36 +25,49 @@ type NotificationItem = {
   createdAt: string | number;
 };
 
-function formatNotificationDate(dateValue?: string | number | Date): string {
-  const d = dateValue ? new Date(dateValue) : new Date();
-  if (isNaN(d.getTime())) {
-    if (typeof dateValue === 'number') {
-      const d2 = new Date(dateValue < 1e12 ? dateValue * 1000 : dateValue);
-      if (!isNaN(d2.getTime())) {
-        return d2.toLocaleString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-      }
-    }
-    return new Date().toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-  return d.toLocaleString(undefined, {
-    month: 'short',
+function getDateGroupLabel(dateValue?: string | number | Date): string {
+  if (!dateValue) return 'Today';
+  const d = new Date(dateValue);
+  if (isNaN(d.getTime())) return 'Today';
+
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+
+  return d.toLocaleDateString(undefined, {
     day: 'numeric',
+    month: 'long',
     year: 'numeric',
+  });
+}
+
+function formatNotificationTime(dateValue?: string | number | Date): string {
+  if (!dateValue) return '';
+  const d = new Date(dateValue);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString(undefined, {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+function formatDetailDate(dateValue?: string | number | Date): string {
+  if (!dateValue) return '';
+  const d = new Date(dateValue);
+  if (isNaN(d.getTime())) return '';
+  const dateStr = d.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timeStr = d.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${dateStr} • ${timeStr}`;
 }
 
 export default function NotificationsScreen() {
@@ -97,21 +110,41 @@ export default function NotificationsScreen() {
     } catch {}
   };
 
-  const handleMarkAllAsRead = async () => {
-    try {
-      await Promise.all(
-        notifications
-          .filter((n) => !n.read)
-          .map((n) => apiRequest(`/notifications/${n.id}/read`, { method: 'PATCH' })),
-      );
-      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    } catch {}
-  };
+  // Group notifications by date label ("Today", "Yesterday", etc.)
+  const groupedNotifications: { [label: string]: NotificationItem[] } = {};
+  notifications.forEach((item) => {
+    const label = getDateGroupLabel(item.createdAt);
+    if (!groupedNotifications[label]) {
+      groupedNotifications[label] = [];
+    }
+    groupedNotifications[label].push(item);
+  });
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const groupKeys = Object.keys(groupedNotifications);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      {/* Header matching reference mockup: Back arrow, Centered Title, Three dots menu */}
+      <View style={styles.headerRow}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.headerBackButton, pressed && styles.pressed]}
+        >
+          <Ionicons name="chevron-back" size={24} color="#0F172A" />
+        </Pressable>
+
+        <Text style={styles.headerTitle}>Notifications</Text>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {}}
+          style={({ pressed }) => [styles.headerMenuButton, pressed && styles.pressed]}
+        >
+          <Ionicons name="ellipsis-vertical" size={20} color="#0F172A" />
+        </Pressable>
+      </View>
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
@@ -124,33 +157,6 @@ export default function NotificationsScreen() {
           />
         }
       >
-        {/* Header: Back Button + Title + Fully Rounded Mark All Read Button */}
-        <View style={styles.headerRow}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
-          >
-            <Ionicons name="arrow-back" size={20} color="#0F172A" />
-          </Pressable>
-
-          <View style={styles.headerTitleGroup}>
-            <Text style={styles.headerTitle}>Notifications</Text>
-            <Text style={styles.headerSubTitle}>
-              {unreadCount > 0 ? `${unreadCount} unread update(s)` : 'All caught up'}
-            </Text>
-          </View>
-
-          {unreadCount > 0 && (
-            <Pressable
-              onPress={handleMarkAllAsRead}
-              style={({ pressed }) => [styles.markAllBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.markAllText}>Mark all read</Text>
-            </Pressable>
-          )}
-        </View>
-
         {isLoading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={colors.primary} />
@@ -167,66 +173,82 @@ export default function NotificationsScreen() {
             </Text>
           </View>
         ) : (
-          <View style={styles.notifListContainer}>
-            {notifications.map((item) => {
-              const formattedDate = formatNotificationDate(item.createdAt);
+          groupKeys.map((dateLabel) => (
+            <View key={dateLabel} style={styles.sectionGroup}>
+              <Text style={styles.sectionDateHeading}>{dateLabel}</Text>
 
-              return (
-                <Pressable
-                  key={item.id}
-                  onPress={() => handleMarkAsRead(item.id, item.read)}
-                  style={({ pressed }) => [
-                    styles.notifCard,
-                    !item.read && styles.notifCardUnread,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <View style={styles.notifCardInner}>
-                    <View
-                      style={[
-                        styles.notifIconCircle,
-                        { backgroundColor: item.iconBg || '#F1F5F9' },
+              <View style={styles.sectionCardsList}>
+                {groupedNotifications[dateLabel].map((item) => {
+                  const timeStr = formatNotificationTime(item.createdAt);
+                  const detailDateStr = formatDetailDate(item.createdAt);
+                  const isActionable = item.body.toLowerCase().includes('welcome') || item.body.toLowerCase().includes('tour');
+
+                  return (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => handleMarkAsRead(item.id, item.read)}
+                      style={({ pressed }) => [
+                        styles.notifCard,
+                        pressed && styles.pressed,
                       ]}
                     >
-                      <Ionicons
-                        name={(item.icon as any) || 'notifications-outline'}
-                        size={22}
-                        color={item.iconColor || colors.primary}
-                      />
-                    </View>
+                      <View style={styles.notifCardInner}>
+                        <View
+                          style={[
+                            styles.notifIconCircle,
+                            { backgroundColor: item.iconBg || '#F5F3FF' },
+                          ]}
+                        >
+                          <Ionicons
+                            name={(item.icon as any) || 'calendar-outline'}
+                            size={20}
+                            color={item.iconColor || '#7C3AED'}
+                          />
+                        </View>
 
-                    <View style={styles.notifContentCol}>
-                      <View style={styles.notifCardTopRow}>
-                        <Text style={styles.notifTitle} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        {!item.read && (
-                          <View style={styles.unreadBadgePill}>
-                            <Text style={styles.unreadBadgeText}>NEW</Text>
+                        <View style={styles.notifContentCol}>
+                          <View style={styles.notifCardTopRow}>
+                            <Text style={styles.notifTitle} numberOfLines={1}>
+                              {item.title}
+                            </Text>
+                            <Text style={styles.notifTimeText}>{timeStr}</Text>
+                          </View>
+
+                          <Text style={styles.notifBody} numberOfLines={2}>
+                            {item.body}
+                          </Text>
+
+                          {/* Optional action buttons matching reference bottom card */}
+                          {isActionable && (
+                            <View style={styles.cardActionsRow}>
+                              <Pressable
+                                style={styles.actionPrimaryPill}
+                                onPress={() => router.push('/(tabs)/services')}
+                              >
+                                <Text style={styles.actionPrimaryText}>Take a tour</Text>
+                              </Pressable>
+                              <Pressable
+                                style={styles.actionSecondaryPill}
+                                onPress={() => handleMarkAsRead(item.id, false)}
+                              >
+                                <Text style={styles.actionSecondaryText}>No, thanks!</Text>
+                              </Pressable>
+                            </View>
+                          )}
+                        </View>
+
+                        {!item.read && !isActionable && (
+                          <View style={styles.unreadDotBadge}>
+                            <Text style={styles.unreadDotBadgeText}>!</Text>
                           </View>
                         )}
                       </View>
-
-                      <Text style={styles.notifBody}>{item.body}</Text>
-
-                      <View style={styles.notifFooterRow}>
-                        <View style={styles.timestampRow}>
-                          <Ionicons name="time-outline" size={12} color="#94A3B8" />
-                          <Text style={styles.notifTimestamp}>{formattedDate}</Text>
-                        </View>
-
-                        {item.read ? (
-                          <Text style={styles.readStatusText}>Read</Text>
-                        ) : (
-                          <Text style={styles.tapToReadText}>Tap to mark read</Text>
-                        )}
-                      </View>
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))
         )}
       </ScrollView>
     </SafeAreaView>
@@ -236,7 +258,35 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFFFFF',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+  },
+  headerBackButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerMenuButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    color: '#0F172A',
+    fontSize: 17,
+    fontWeight: '700',
   },
   scrollContent: {
     paddingHorizontal: 20,
@@ -247,55 +297,6 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.85,
     transform: [{ scale: 0.98 }],
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  headerIconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  headerTitleGroup: {
-    flex: 1,
-  },
-  headerTitle: {
-    color: '#0F172A',
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  headerSubTitle: {
-    color: '#64748B',
-    fontSize: 12,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  markAllBtn: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 999,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  markAllText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
   },
   loadingContainer: {
     alignItems: 'center',
@@ -342,41 +343,40 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
-  notifListContainer: {
-    gap: 14,
+  sectionGroup: {
+    gap: 10,
+  },
+  sectionDateHeading: {
+    color: '#94A3B8',
+    fontSize: 12,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  sectionCardsList: {
+    gap: 12,
   },
   notifCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 16,
+    borderRadius: 16,
+    padding: 14,
     borderWidth: 1,
     borderColor: '#F1F5F9',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  notifCardUnread: {
-    backgroundColor: '#FFFFFF',
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
-    borderColor: '#FEE2E2',
   },
   notifCardInner: {
     flexDirection: 'row',
-    gap: 14,
+    gap: 12,
+    alignItems: 'flex-start',
   },
   notifIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   notifContentCol: {
     flex: 1,
-    gap: 6,
+    gap: 4,
   },
   notifCardTopRow: {
     flexDirection: 'row',
@@ -385,54 +385,58 @@ const styles = StyleSheet.create({
   },
   notifTitle: {
     color: '#0F172A',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     flex: 1,
     marginRight: 8,
   },
-  unreadBadgePill: {
-    backgroundColor: '#FEF2F2',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  unreadBadgeText: {
-    color: colors.primary,
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
-  notifBody: {
-    color: '#475569',
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  notifFooterRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#F8FAFC',
-  },
-  timestampRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  notifTimestamp: {
+  notifTimeText: {
     color: '#94A3B8',
     fontSize: 11,
     fontWeight: '500',
   },
-  readStatusText: {
-    color: '#94A3B8',
-    fontSize: 11,
-    fontWeight: '600',
+  notifBody: {
+    color: '#64748B',
+    fontSize: 12,
+    lineHeight: 17,
   },
-  tapToReadText: {
-    color: colors.primary,
+  unreadDotBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#7C3AED',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadDotBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  cardActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  actionPrimaryPill: {
+    backgroundColor: '#7C3AED',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  actionPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  actionSecondaryPill: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  actionSecondaryText: {
+    color: '#475569',
     fontSize: 11,
     fontWeight: '700',
   },
