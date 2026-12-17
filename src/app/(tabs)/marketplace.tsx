@@ -1236,7 +1236,7 @@ export default function MarketplaceScreen() {
             onRequestClose={() => setShowCartModal(false)}
           >
             <SafeAreaView style={styles.modalSafeArea}>
-              <View style={[styles.detailHeader, { paddingTop: Math.max(insets.top, 12) }]}>
+              <View style={[styles.detailHeader, { paddingTop: 6 }]}>
                 <Pressable onPress={() => setShowCartModal(false)} style={styles.circleBtn}>
                   <Ionicons name="close" size={20} color="#0F172A" />
                 </Pressable>
@@ -1307,7 +1307,7 @@ export default function MarketplaceScreen() {
             onRequestClose={() => setShowCheckoutModal(false)}
           >
             <SafeAreaView style={styles.modalSafeArea}>
-              <View style={[styles.detailHeader, { paddingTop: Math.max(insets.top, 12) }]}>
+              <View style={[styles.detailHeader, { paddingTop: 6 }]}>
                 <Pressable onPress={() => setShowCheckoutModal(false)} style={styles.circleBtn}>
                   <Ionicons name="close" size={20} color="#0F172A" />
                 </Pressable>
