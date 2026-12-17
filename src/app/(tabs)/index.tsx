@@ -460,7 +460,7 @@ export default function HomeScreen() {
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>My Orders & Healthcare Bookings</Text>
                   <Pressable onPress={() => router.push('/(tabs)/services')}>
-                    <Text style={styles.seeAllText}>View History</Text>
+                    <Text style={styles.seeAllText}>View</Text>
                   </Pressable>
                 </View>
 
@@ -617,21 +617,7 @@ export default function HomeScreen() {
                   ))}
                 </ScrollView>
 
-                {/* Direct Support Banner */}
-                <Pressable
-                  onPress={handleCallSupport}
-                  style={({ pressed }) => [styles.supportBannerCard, pressed && styles.pressed]}
-                >
-                  <View style={styles.supportIconSquare}>
-                    <Ionicons name="headset" size={20} color="#FFFFFF" />
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.supportTitle}>Need Direct Support?</Text>
-                    <Text style={styles.supportSub}>Speak with GILEO Support Team</Text>
-                    <Text style={styles.supportPhone}>+234 816 533 5594</Text>
-                  </View>
-                  <Ionicons name="call" size={18} color="#FFFFFF" />
-                </Pressable>
+
               </>
             )}
 
@@ -1031,43 +1017,6 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     fontSize: 13,
     fontWeight: '800',
-  },
-  supportBannerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#0F172A',
-    borderRadius: 24,
-    padding: 20,
-    gap: 16,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  supportIconSquare: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  supportTitle: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  supportSub: {
-    color: '#94A3B8',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  supportPhone: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 2,
   },
   footerNoteText: {
     textAlign: 'center',
