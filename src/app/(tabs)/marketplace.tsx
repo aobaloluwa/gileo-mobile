@@ -277,6 +277,7 @@ export default function MarketplaceScreen() {
   const [shippingName, setShippingName] = useState('');
   const [shippingPhone, setShippingPhone] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
 
   // Page Entrance Animations
@@ -626,19 +627,13 @@ export default function MarketplaceScreen() {
   }, []);
 
   const handleCheckoutSubmit = async () => {
+    setFormError(null);
     const name = (shippingName || '').trim();
     const phone = (shippingPhone || '').trim();
     const address = (shippingAddress || '').trim();
 
     if (!name || !phone || !address) {
-      showAlertModal({
-        title: 'Missing Details',
-        message: 'Please fill in your name, phone number, and delivery address to proceed.',
-        icon: 'alert-circle-outline',
-        iconColor: '#EF4444',
-        primaryBtnText: 'OK',
-        onPrimaryPress: hideAlertModal,
-      });
+      setFormError('Please fill in all required delivery details before proceeding.');
       return;
     }
 
@@ -1368,7 +1363,7 @@ export default function MarketplaceScreen() {
                       <Text style={styles.formInputLabel}>Full Name</Text>
                       <TextInput
                         value={shippingName}
-                        onChangeText={setShippingName}
+                        onChangeText={(text) => { setShippingName(text); setFormError(null); }}
                         placeholder="Enter your full name"
                         placeholderTextColor="#94A3B8"
                         style={styles.inputField}
@@ -1379,7 +1374,7 @@ export default function MarketplaceScreen() {
                       <Text style={styles.formInputLabel}>Phone Number</Text>
                       <TextInput
                         value={shippingPhone}
-                        onChangeText={setShippingPhone}
+                        onChangeText={(text) => { setShippingPhone(text); setFormError(null); }}
                         placeholder="Enter phone number for dispatch"
                         placeholderTextColor="#94A3B8"
                         keyboardType="phone-pad"
@@ -1391,7 +1386,7 @@ export default function MarketplaceScreen() {
                       <Text style={styles.formInputLabel}>Delivery Address</Text>
                       <TextInput
                         value={shippingAddress}
-                        onChangeText={setShippingAddress}
+                        onChangeText={(text) => { setShippingAddress(text); setFormError(null); }}
                         placeholder="Enter house address, street & city"
                         placeholderTextColor="#94A3B8"
                         multiline
@@ -1401,6 +1396,12 @@ export default function MarketplaceScreen() {
                     </View>
                   </View>
                 </View>
+
+                {formError && (
+                  <Text style={styles.formErrorText}>
+                    ⚠️ {formError}
+                  </Text>
+                )}
 
                 <Pressable
                   style={[styles.checkoutBtn, isSubmittingOrder && { opacity: 0.8 }]}
@@ -2951,5 +2952,12 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontSize: 12,
     lineHeight: 18,
+  },
+  formErrorText: {
+    color: '#EF4444',
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 6,
   },
 });
