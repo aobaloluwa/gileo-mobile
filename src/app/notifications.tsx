@@ -26,8 +26,7 @@ type NotificationItem = {
 };
 
 function formatNotificationDate(dateValue?: string | number | Date): string {
-  if (!dateValue) return 'Recent';
-  const d = new Date(dateValue);
+  const d = dateValue ? new Date(dateValue) : new Date();
   if (isNaN(d.getTime())) {
     if (typeof dateValue === 'number') {
       const d2 = new Date(dateValue < 1e12 ? dateValue * 1000 : dateValue);
@@ -41,7 +40,13 @@ function formatNotificationDate(dateValue?: string | number | Date): string {
         });
       }
     }
-    return String(dateValue);
+    return new Date().toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
   return d.toLocaleString(undefined, {
     month: 'short',
