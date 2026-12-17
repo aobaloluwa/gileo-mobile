@@ -968,10 +968,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   requestServicePill: {
-    backgroundColor: colors.primary, // Updated to brand primary color
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
+    backgroundColor: colors.primary, // Updated to fully rounded pill and brand primary color
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
   },
   requestServicePillText: {
     color: '#FFFFFF',
@@ -1051,11 +1051,11 @@ const styles = StyleSheet.create({
   },
   viewProductPillBtn: {
     backgroundColor: colors.primary,
-    paddingVertical: 7,
-    borderRadius: 10,
+    paddingVertical: 8,
+    borderRadius: 999, // fully rounded pill
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
+    marginTop: 4,
   },
   viewProductPillText: {
     color: '#FFFFFF',
