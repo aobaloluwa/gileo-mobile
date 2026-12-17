@@ -801,7 +801,11 @@ export default function MarketplaceScreen() {
               >
                 <Ionicons name="bag-handle-outline" size={20} color="#0F172A" />
                 {totalCartCount > 0 && (
-                  <View style={styles.notifDot} />
+                  <View style={styles.cartBadgeCountBox}>
+                    <Text style={styles.cartBadgeCountText}>
+                      {totalCartCount > 99 ? '99+' : totalCartCount}
+                    </Text>
+                  </View>
                 )}
               </Pressable>
             </View>
@@ -2763,5 +2767,22 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
+  },
+  cartBadgeCountBox: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    backgroundColor: colors.primary,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  cartBadgeCountText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
   },
 });
