@@ -110,7 +110,7 @@ export default function TabsLayout() {
           title: isAdmin ? 'Dashboard' : 'Home',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'grid' : 'grid-outline') : (focused ? 'home' : 'home-outline')}
+              name={isAdmin ? (focused ? 'grid' : 'grid-outline') : (focused ? 'compass' : 'compass-outline')}
               size={size}
               color={color as string}
             />
@@ -124,7 +124,7 @@ export default function TabsLayout() {
           title: isAdmin ? 'Care Requests' : 'Services',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'medkit' : 'medkit-outline') : (focused ? 'heart' : 'heart-outline')}
+              name={isAdmin ? (focused ? 'medkit' : 'medkit-outline') : (focused ? 'medical' : 'medical-outline')}
               size={size}
               color={color as string}
             />
@@ -138,7 +138,7 @@ export default function TabsLayout() {
           title: isAdmin ? 'Products' : 'Marketplace',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'shirt' : 'shirt-outline') : (focused ? 'bag-handle' : 'bag-handle-outline')}
+              name={isAdmin ? (focused ? 'cube' : 'cube-outline') : (focused ? 'cart' : 'cart-outline')}
               size={size}
               color={color as string}
             />
@@ -150,10 +150,10 @@ export default function TabsLayout() {
         name="community"
         options={{
           title: isAdmin ? 'Orders' : 'Community',
-          href: hasCommunityAccess ? undefined : null, // Hide from general public customers per policy
+          href: hasCommunityAccess ? undefined : null,
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'bag-handle' : 'bag-handle-outline') : (focused ? 'people' : 'people-outline')}
+              name={isAdmin ? (focused ? 'receipt' : 'receipt-outline') : (focused ? 'chatbubbles' : 'chatbubbles-outline')}
               size={size}
               color={color as string}
             />
@@ -173,8 +173,8 @@ export default function TabsLayout() {
                     ? 'shield-checkmark'
                     : 'shield-checkmark-outline'
                   : focused
-                    ? 'person-circle'
-                    : 'person-circle-outline'
+                    ? 'person'
+                    : 'person-outline'
               }
               size={size}
               color={color as string}
