@@ -407,7 +407,14 @@ export default function ProfileScreen() {
               </View>
             ) : (
               orders.map((ord) => (
-                <View key={ord.id} style={styles.trackerCard}>
+                <Pressable
+                  key={ord.id}
+                  onPress={() => {
+                    setShowTrackingModal(false);
+                    router.push({ pathname: '/order-details', params: { id: ord.id } });
+                  }}
+                  style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
+                >
                   <View style={styles.trackerTopRow}>
                     <Text style={styles.trackerRef}>Order #{ord.reference}</Text>
                     <View style={styles.statusPill}>
@@ -416,7 +423,7 @@ export default function ProfileScreen() {
                   </View>
                   <Text style={styles.trackerAmount}>{formatKobo(ord.totalKobo)}</Text>
                   <Text style={styles.trackerDate}>{new Date(ord.createdAt).toLocaleString()}</Text>
-                </View>
+                </Pressable>
               ))
             )}
 
