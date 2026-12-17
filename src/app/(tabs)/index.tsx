@@ -573,7 +573,7 @@ export default function HomeScreen() {
                       </Text>
 
                       <View style={styles.serviceCardFooter}>
-                        <Text style={styles.serviceHighlightPrice}>{srv.priceLabel}</Text>
+                        <Text style={styles.serviceHighlightPrice} numberOfLines={1}>{srv.priceLabel}</Text>
                         <View style={styles.requestServicePill}>
                           <Text style={styles.requestServicePillText}>Request</Text>
                         </View>
@@ -964,11 +964,13 @@ const styles = StyleSheet.create({
   },
   serviceHighlightPrice: {
     color: '#0F172A',
-    fontSize: 13,
+    fontSize: 11, // Reduced font size so it fits perfectly beside the Request button
     fontWeight: '700',
+    flex: 1,
+    marginRight: 8,
   },
   requestServicePill: {
-    backgroundColor: colors.primary, // Updated to fully rounded pill and brand primary color
+    backgroundColor: colors.primary,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 999,
@@ -1052,7 +1054,7 @@ const styles = StyleSheet.create({
   viewProductPillBtn: {
     backgroundColor: colors.primary,
     paddingVertical: 8,
-    borderRadius: 999, // fully rounded pill
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
