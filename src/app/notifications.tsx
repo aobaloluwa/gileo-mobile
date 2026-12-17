@@ -25,6 +25,19 @@ type NotificationItem = {
   createdAt: string;
 };
 
+function formatNotificationDate(dateString?: string | number): string {
+  if (!dateString) return 'Just now';
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return 'Just now';
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function NotificationsScreen() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -137,13 +150,7 @@ export default function NotificationsScreen() {
         ) : (
           <View style={styles.notifListContainer}>
             {notifications.map((item) => {
-              const formattedDate = new Date(item.createdAt).toLocaleString(undefined, {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
+              const formattedDate = formatNotificationDate(item.createdAt);
 
               return (
                 <Pressable
@@ -256,7 +263,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   markAllBtn: {
-    backgroundColor: colors.primary, // Fully rounded pill button matching app buttons
+    backgroundColor: colors.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 999,
