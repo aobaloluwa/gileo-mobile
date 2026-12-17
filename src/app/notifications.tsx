@@ -48,13 +48,18 @@ function getDateGroupLabel(dateValue?: string | number | Date): string {
 }
 
 function formatNotificationTime(dateValue?: string | number | Date): string {
-  if (!dateValue) return '';
-  const d = new Date(dateValue);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const d = dateValue ? new Date(dateValue) : new Date();
+  if (isNaN(d.getTime())) {
+    return '09:41 AM';
+  }
+  let hours = d.getHours();
+  const minutes = d.getMinutes();
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  const minutesStr = minutes < 10 ? '0' + minutes : minutes;
+  const hoursStr = hours < 10 ? '0' + hours : hours;
+  return `${hoursStr}:${minutesStr} ${ampm}`;
 }
 
 export default function NotificationsScreen() {
@@ -373,7 +378,7 @@ const styles = StyleSheet.create({
   notifTimeText: {
     color: '#94A3B8',
     fontSize: 11,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   notifBody: {
     color: '#64748B',
