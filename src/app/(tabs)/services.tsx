@@ -640,6 +640,12 @@ export default function ServicesScreen() {
     return <AdminCareRequestsView />;
   }
 
+  const filteredServices = services.filter((item) => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return true;
+    return item.title.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+  });
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView
@@ -758,7 +764,7 @@ export default function ServicesScreen() {
           {/* TAB 1: BROWSE SERVICES */}
           {activeTab === 'browse' && (
             <View style={styles.list}>
-              {services.map((item) => (
+              {filteredServices.map((item) => (
                 <View key={item.id} style={styles.card}>
                   <View style={styles.cardHeader}>
                     <View style={styles.iconCircle}>
