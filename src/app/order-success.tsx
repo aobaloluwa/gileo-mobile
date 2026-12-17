@@ -11,10 +11,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 
 export default function OrderSuccessScreen() {
-  const params = useLocalSearchParams<{ reference?: string; total?: string; items?: string }>();
+  const params = useLocalSearchParams<{ reference?: string; total?: string; items?: string; address?: string }>();
 
   const reference = params.reference || 'GILEO-ORD-88291';
   const total = params.total || '₦0.00';
+  const shippingAddressText = params.address || 'Gileo Dispatch Delivery';
 
   let parsedItems: any[] = [];
   try {
@@ -76,7 +77,7 @@ export default function OrderSuccessScreen() {
 
           <View style={styles.summaryLine}>
             <Text style={styles.summaryLabel}>Shipping Address</Text>
-            <Text style={styles.summaryVal} numberOfLines={1}>Gileo Dispatch Delivery</Text>
+            <Text style={styles.summaryVal} numberOfLines={2}>{shippingAddressText}</Text>
           </View>
 
           <View style={styles.summaryLine}>
@@ -219,12 +220,12 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 54,
     borderRadius: 999,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary, // Updated to brand primary color
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0F172A',
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 4,
   },
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   transitStatusText: {
-    color: '#10B981',
+    color: '#0F172A', // Changed to dark text color
     fontSize: 13,
     fontWeight: '700',
   },

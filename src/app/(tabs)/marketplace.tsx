@@ -553,6 +553,7 @@ export default function MarketplaceScreen() {
             reference: ref,
             total: totalAmountFormatted || cartTotalFormatted,
             items: JSON.stringify(cart),
+            address: shippingAddress || 'Gileo Dispatch Delivery',
           },
         });
 
