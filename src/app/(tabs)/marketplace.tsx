@@ -878,6 +878,32 @@ export default function MarketplaceScreen() {
             })}
           </ScrollView>
 
+          {/* Zemart Style Promo Banner */}
+          <View style={styles.promoBannerCard}>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={styles.promoBadgeText}>Save 20%</Text>
+              <Text style={styles.promoTitleText}>On Your Gileo Care Plan</Text>
+              <Text style={styles.promoSubText}>Upgrade for priority medical equipment & delivery</Text>
+              <Pressable
+                style={styles.promoExploreBtn}
+                onPress={() => setShowCartModal(true)}
+              >
+                <Text style={styles.promoExploreBtnText}>Explore Plans</Text>
+              </Pressable>
+            </View>
+            <View style={styles.promoIllustrationBox}>
+              <Ionicons name="medkit" size={42} color={colors.primary} />
+            </View>
+          </View>
+
+          {/* Section Header */}
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>We have all your needs</Text>
+            <Pressable onPress={() => setSelectedCategory('All')}>
+              <Text style={styles.seeAllText}>See all</Text>
+            </Pressable>
+          </View>
+
           {/* Product Catalog Grid (2 per row non-sliding) */}
           {filteredProducts.length === 0 ? (
             <View style={styles.noResultContainer}>
@@ -948,7 +974,19 @@ export default function MarketplaceScreen() {
                     <View style={{ gap: 3, paddingHorizontal: 2 }}>
                       <Text style={styles.marketplaceCategory} numberOfLines={1}>{product.category || 'Medical'}</Text>
                       <Text style={styles.marketplaceTitle} numberOfLines={1}>{product.title}</Text>
-                      <Text style={styles.marketplacePrice}>{product.price}</Text>
+
+                      <View style={styles.gridPriceAndAddRow}>
+                        <Text style={styles.marketplacePrice}>{product.price}</Text>
+                        <Pressable
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            addToCart(product, 1);
+                          }}
+                          style={styles.circularQuickAddBtn}
+                        >
+                          <Ionicons name="add" size={16} color="#FFFFFF" />
+                        </Pressable>
+                      </View>
                     </View>
 
                     <View style={styles.viewProductPillBtn}>
@@ -2551,5 +2589,84 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '700',
+  },
+  promoBannerCard: {
+    backgroundColor: '#F0FDF4',
+    borderRadius: 24,
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#DCFCE7',
+    marginBottom: 4,
+  },
+  promoBadgeText: {
+    color: '#16A34A',
+    fontSize: 11,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  promoTitleText: {
+    color: '#0F172A',
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  promoSubText: {
+    color: '#475569',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  promoExploreBtn: {
+    backgroundColor: '#0F172A',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+    alignSelf: 'flex-start',
+    marginTop: 8,
+  },
+  promoExploreBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  promoIllustrationBox: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#DCFCE7',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 12,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  sectionTitle: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  seeAllText: {
+    color: '#64748B',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  gridPriceAndAddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 2,
+  },
+  circularQuickAddBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
