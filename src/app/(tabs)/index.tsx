@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary, // Updated to brand primary color
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -964,7 +964,7 @@ const styles = StyleSheet.create({
   },
   serviceHighlightPrice: {
     color: '#0F172A',
-    fontSize: 11, // Reduced font size so it fits perfectly beside the Request button
+    fontSize: 11,
     fontWeight: '700',
     flex: 1,
     marginRight: 8,
