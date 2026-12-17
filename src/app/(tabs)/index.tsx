@@ -346,7 +346,9 @@ export default function HomeScreen() {
                 </View>
                 <View style={styles.headerTextGroup}>
                   <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
-                  <Text style={styles.headerSubText} numberOfLines={1}>What would you like to do today?</Text>
+                  <Text style={styles.headerSubText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                    What would you like to do today?
+                  </Text>
                 </View>
               </View>
 
@@ -666,12 +668,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
-    marginRight: 12,
+    marginRight: 10,
   },
   headerAvatarCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
@@ -691,9 +693,9 @@ const styles = StyleSheet.create({
   },
   headerSubText: {
     color: '#64748B',
-    fontSize: 12,
+    fontSize: 11, // Reduced font size so it never cuts off
     fontWeight: '500',
-    marginTop: 1,
+    marginTop: 2,
   },
   headerRightActions: {
     flexDirection: 'row',
