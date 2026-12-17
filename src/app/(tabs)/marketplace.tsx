@@ -8,8 +8,10 @@ import {
   Animated,
   Easing,
   Image,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -1315,7 +1317,16 @@ export default function MarketplaceScreen() {
                 <View style={{ width: 40 }} />
               </View>
 
-              <ScrollView contentContainerStyle={[styles.checkoutContent, { paddingBottom: Math.max(insets.bottom, 32) }]}>
+              <KeyboardAvoidingView
+                style={{ flex: 1 }}
+                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
+              >
+                <ScrollView
+                  contentContainerStyle={[styles.checkoutContent, { paddingBottom: Math.max(insets.bottom, 160) }]}
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                >
                 {/* Secure Paystack Notice Card */}
                 <View style={styles.paystackNoticeCard}>
                   <View style={styles.paystackBrandBadge}>
@@ -1405,6 +1416,7 @@ export default function MarketplaceScreen() {
                   )}
                 </Pressable>
               </ScrollView>
+              </KeyboardAvoidingView>
             </SafeAreaView>
           </Modal>
 
