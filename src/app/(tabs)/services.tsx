@@ -1000,7 +1000,7 @@ export default function ServicesScreen() {
         onRequestClose={() => setShowRequestModal(false)}
       >
         <SafeAreaView style={styles.formSafeArea}>
-          <View style={[styles.formHeader, { paddingTop: Math.max(insets.top, 12) }]}>
+          <View style={[styles.formHeader, { paddingTop: 6 }]}>
             <Pressable onPress={() => setShowRequestModal(false)} style={styles.circleBtn}>
               <Ionicons name="close" size={20} color="#0F172A" />
             </Pressable>
@@ -1150,7 +1150,7 @@ export default function ServicesScreen() {
         onRequestClose={() => setOnboardingTargetRequest(null)}
       >
         <SafeAreaView style={styles.formSafeArea}>
-          <View style={[styles.formHeader, { paddingTop: Math.max(insets.top, 12) }]}>
+          <View style={[styles.formHeader, { paddingTop: 6 }]}>
             <Pressable
               onPress={() => setOnboardingTargetRequest(null)}
               style={styles.circleBtn}
