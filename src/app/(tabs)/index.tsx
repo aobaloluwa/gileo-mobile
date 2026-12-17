@@ -1050,7 +1050,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   viewProductPillBtn: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary, // Updated to brand primary color
     paddingVertical: 7,
     borderRadius: 10,
     alignItems: 'center',
