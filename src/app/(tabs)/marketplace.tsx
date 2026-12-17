@@ -626,7 +626,11 @@ export default function MarketplaceScreen() {
   }, []);
 
   const handleCheckoutSubmit = async () => {
-    if (!shippingName.trim() || !shippingPhone.trim() || !shippingAddress.trim()) {
+    const name = (shippingName || '').trim();
+    const phone = (shippingPhone || '').trim();
+    const address = (shippingAddress || '').trim();
+
+    if (!name || !phone || !address) {
       showAlertModal({
         title: 'Missing Details',
         message: 'Please fill in your name, phone number, and delivery address to proceed.',
