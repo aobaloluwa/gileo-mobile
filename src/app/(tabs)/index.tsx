@@ -37,6 +37,15 @@ type LiveProduct = {
   images?: string[];
 };
 
+type LiveServiceItem = {
+  id: string;
+  title: string;
+  description: string;
+  priceLabel: string;
+  badge: string;
+  icon: keyof typeof Ionicons.glyphMap;
+};
+
 type OrderItem = {
   id: string;
   reference: string;
@@ -112,18 +121,7 @@ function extractProductCategory(p: any): string {
   return 'Gileo Products';
 }
 
-type FeaturedService = {
-  id: string;
-  title: string;
-  description: string;
-  priceLabel: string;
-  badge: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  iconBg: string;
-  iconColor: string;
-};
-
-const highlightedServices: FeaturedService[] = [
+const fallbackHighlightedServices: LiveServiceItem[] = [
   {
     id: 's-1',
     title: 'Elderly Care & Post-Hospital Recovery',
@@ -131,8 +129,6 @@ const highlightedServices: FeaturedService[] = [
     priceLabel: 'Custom Care Estimate',
     badge: 'SENIOR CARE',
     icon: 'heart-half-outline',
-    iconBg: '#F8FAFC',
-    iconColor: '#0F172A',
   },
   {
     id: 's-2',
@@ -141,8 +137,6 @@ const highlightedServices: FeaturedService[] = [
     priceLabel: 'Custom Production Quote',
     badge: 'MEDIA & FILM',
     icon: 'film-outline',
-    iconBg: '#F8FAFC',
-    iconColor: '#0F172A',
   },
   {
     id: 's-3',
@@ -151,8 +145,6 @@ const highlightedServices: FeaturedService[] = [
     priceLabel: '₦20,000 / session',
     badge: 'HOME CARE',
     icon: 'medkit-outline',
-    iconBg: '#F8FAFC',
-    iconColor: '#0F172A',
   },
   {
     id: 's-4',
@@ -161,8 +153,6 @@ const highlightedServices: FeaturedService[] = [
     priceLabel: 'Custom Event Quote',
     badge: 'EVENTS',
     icon: 'calendar-outline',
-    iconBg: '#F8FAFC',
-    iconColor: '#0F172A',
   },
 ];
 
@@ -196,6 +186,7 @@ export default function HomeScreen() {
   // Live Backend Data States (No Demo Values)
   const [allProducts, setAllProducts] = useState<LiveProduct[]>([]);
   const [randomProducts, setRandomProducts] = useState<LiveProduct[]>([]);
+  const [featuredServices, setFeaturedServices] = useState<LiveServiceItem[]>(fallbackHighlightedServices);
   const [myOrders, setMyOrders] = useState<OrderItem[]>([]);
   const [myServiceRequests, setMyServiceRequests] = useState<ServiceRequestItem[]>([]);
 
@@ -209,11 +200,12 @@ export default function HomeScreen() {
     }
 
     try {
-      const [profileRes, myOrdersRes, myRequestsRes, prodsRes] = await Promise.allSettled([
+      const [profileRes, myOrdersRes, myRequestsRes, prodsRes, servicesRes] = await Promise.allSettled([
         apiRequest<any>('/profile/me'),
         apiRequest<any[]>('/shop/orders/mine'),
         apiRequest<any[]>('/service-requests/mine'),
         apiRequest<any[]>('/shop/products'),
+        apiRequest<any[]>('/services'),
       ]);
 
       if (profileRes.status === 'fulfilled' && profileRes.value?.role) {
@@ -257,8 +249,19 @@ export default function HomeScreen() {
           };
         });
         setAllProducts(mapped);
-        // Shuffle and showcase 4 different products in a 2x2 grid on every reload / refresh
         setRandomProducts(shuffleArray(mapped).slice(0, 4));
+      }
+
+      if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0) {
+        const mappedServs: LiveServiceItem[] = servicesRes.value.map((s) => ({
+          id: s.id,
+          title: s.title,
+          description: s.description || 'Professional home nursing and care service.',
+          priceLabel: s.priceKobo ? formatKobo(s.priceKobo) : 'Custom Care Estimate',
+          badge: s.category || 'HEALTHCARE',
+          icon: 'medkit-outline',
+        }));
+        setFeaturedServices(mappedServs);
       }
     } catch {
     } finally {
@@ -537,7 +540,7 @@ export default function HomeScreen() {
                   ))}
                 </View>
 
-                {/* Healthcare Services Highlight Section */}
+                {/* Healthcare Services Highlight Section (Loads live services from backend, deep links to service modal) */}
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>Featured Healthcare Services</Text>
                   <Pressable onPress={() => router.push('/(tabs)/services')}>
@@ -550,10 +553,10 @@ export default function HomeScreen() {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={{ gap: 14, paddingBottom: 4 }}
                 >
-                  {highlightedServices.map((srv) => (
+                  {featuredServices.map((srv) => (
                     <Pressable
                       key={srv.id}
-                      onPress={() => router.push('/(tabs)/services')}
+                      onPress={() => router.push({ pathname: '/(tabs)/services', params: { serviceId: srv.id } })}
                       style={({ pressed }) => [styles.serviceHighlightCard, pressed && styles.pressed]}
                     >
                       <View style={styles.serviceHighlightHeader}>
@@ -665,7 +668,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.primary, // Updated to brand primary color
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

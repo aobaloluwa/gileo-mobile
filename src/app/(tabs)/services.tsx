@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as LinkingExpo from 'expo-linking';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -198,6 +198,9 @@ export function sortServicesInRequiredOrder(items: ServiceItem[]): ServiceItem[]
 }
 
 export default function ServicesScreen() {
+  const params = useLocalSearchParams<{ serviceId?: string }>();
+  const handledServiceParamRef = useRef<string | null>(null);
+
   const [user, setUser] = useState<AuthUser | null>(null);
   const [activeTab, setActiveTab] = useState<'browse' | 'my_requests'>('browse');
 
@@ -393,6 +396,17 @@ export default function ServicesScreen() {
     setSelectedService(service);
     setShowRequestModal(true);
   };
+
+  useEffect(() => {
+    if (params.serviceId && services.length > 0 && handledServiceParamRef.current !== params.serviceId) {
+      const targetService = services.find((s) => s.id === params.serviceId);
+      if (targetService) {
+        handledServiceParamRef.current = params.serviceId;
+        handleOpenBookingForm(targetService);
+        (router.setParams as any)({ serviceId: undefined });
+      }
+    }
+  }, [params.serviceId, services]);
 
   const handlePayServiceRequest = async (req: ServiceRequestItem) => {
     const token = await getStoredAccessToken();
