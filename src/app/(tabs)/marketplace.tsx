@@ -1250,7 +1250,10 @@ export default function MarketplaceScreen() {
                         style={styles.buyNowBtn}
                         onPress={() => {
                           addToCart(selectedProduct, itemQuantity);
-                          setShowCartModal(true);
+                          closeProductDetail();
+                          setShowCartModal(false);
+                          setShowCheckoutModal(true);
+                          setOrderConfirmed(false);
                         }}
                       >
                         <Text style={styles.buyNowBtnText}>Buy Now</Text>
