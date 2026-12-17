@@ -916,18 +916,6 @@ export default function ServicesScreen() {
             </View>
           )}
 
-          {/* Support Banner */}
-          <Pressable style={styles.supportBannerCard} onPress={handleCallSupport}>
-            <View style={styles.supportIconSquare}>
-              <Ionicons name="headset" size={22} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.supportTitle}>Questions About Care Booking?</Text>
-              <Text style={styles.supportSub}>Speak directly with GILEO Support Team</Text>
-              <Text style={styles.supportPhone}>+234 816 533 5594</Text>
-            </View>
-            <Ionicons name="call" size={20} color="#FFFFFF" />
-          </Pressable>
         </Animated.View>
         )}
       </ScrollView>
@@ -1668,54 +1656,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  callSupportOutlineBtn: {
-    height: 44,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#F10505',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  callSupportOutlineText: {
-    color: '#F10505',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  supportBannerCard: {
-    padding: 18,
-    borderRadius: 22,
-    backgroundColor: '#F10505',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginTop: 8,
-  },
-  supportIconSquare: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  supportTitle: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  supportSub: {
-    color: '#FECDD3',
-    fontSize: 12,
-  },
-  supportPhone: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: 2,
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.65)',
@@ -1798,6 +1738,22 @@ const styles = StyleSheet.create({
   primaryBookingText: {
     color: '#FFFFFF',
     fontSize: 15,
+    fontWeight: '700',
+  },
+  callSupportOutlineBtn: {
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#F10505',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  callSupportOutlineText: {
+    color: '#F10505',
+    fontSize: 13,
     fontWeight: '700',
   },
   supportBtnOutline: {
