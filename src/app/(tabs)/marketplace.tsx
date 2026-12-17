@@ -631,13 +631,17 @@ export default function MarketplaceScreen() {
     const address = (shippingAddress || '').trim();
 
     if (!name || !phone || !address) {
+      setShowCheckoutModal(false);
       showAlertModal({
         title: 'Missing Details',
         message: 'Please fill in your name, phone number, and delivery address to proceed.',
         icon: 'alert-circle-outline',
         iconColor: '#EF4444',
         primaryBtnText: 'OK',
-        onPrimaryPress: hideAlertModal,
+        onPrimaryPress: () => {
+          hideAlertModal();
+          setShowCheckoutModal(true);
+        },
       });
       return;
     }
