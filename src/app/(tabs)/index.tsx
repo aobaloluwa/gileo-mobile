@@ -257,8 +257,8 @@ export default function HomeScreen() {
           };
         });
         setAllProducts(mapped);
-        // Shuffle and showcase different products on every reload / refresh
-        setRandomProducts(shuffleArray(mapped).slice(0, 6));
+        // Shuffle and showcase 4 different products in a 2x2 grid on every reload / refresh
+        setRandomProducts(shuffleArray(mapped).slice(0, 4));
       }
     } catch {
     } finally {
@@ -541,7 +541,7 @@ export default function HomeScreen() {
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>Featured Healthcare Services</Text>
                   <Pressable onPress={() => router.push('/(tabs)/services')}>
-                    <Text style={styles.seeAllText}>see all</Text>
+                    <Text style={styles.seeAllText}>See all</Text>
                   </Pressable>
                 </View>
 
@@ -582,7 +582,7 @@ export default function HomeScreen() {
                   ))}
                 </ScrollView>
 
-                {/* Medical Marketplace Section (Proper Marketplace Preview, Shuffled on Reload, Deep links to Marketplace Modal) */}
+                {/* Medical Marketplace Section (2 Per Row Grid, Non-Sliding, Shuffled on Reload) */}
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>Gileo Marketplace</Text>
                   <Pressable onPress={() => router.push('/(tabs)/marketplace')}>
@@ -590,22 +590,18 @@ export default function HomeScreen() {
                   </Pressable>
                 </View>
 
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 14, paddingBottom: 4, paddingTop: 4 }}
-                >
+                <View style={styles.marketplaceGridRow}>
                   {randomProducts.map((prod) => (
                     <Pressable
                       key={prod.id}
                       onPress={() => router.push({ pathname: '/(tabs)/marketplace', params: { productId: prod.id } })}
-                      style={({ pressed }) => [styles.marketplacePreviewCard, pressed && styles.pressed]}
+                      style={({ pressed }) => [styles.marketplaceGridCard, pressed && styles.pressed]}
                     >
-                      <View style={styles.marketplaceImageContainer}>
+                      <View style={styles.marketplaceGridImageContainer}>
                         {prod.images && prod.images.length > 0 ? (
-                          <Image source={{ uri: prod.images[0] }} style={styles.marketplaceCoverImage} resizeMode="cover" />
+                          <Image source={{ uri: prod.images[0] }} style={styles.marketplaceGridCoverImage} resizeMode="cover" />
                         ) : (
-                          <View style={styles.marketplaceIconBox}>
+                          <View style={styles.marketplaceGridIconBox}>
                             <Ionicons name={prod.icon} size={26} color={colors.primary} />
                           </View>
                         )}
@@ -615,7 +611,7 @@ export default function HomeScreen() {
                         </View>
                       </View>
 
-                      <View style={{ gap: 4 }}>
+                      <View style={{ gap: 3, paddingHorizontal: 2 }}>
                         <Text style={styles.marketplaceCategory} numberOfLines={1}>{prod.category}</Text>
                         <Text style={styles.marketplaceTitle} numberOfLines={1}>{prod.title}</Text>
                         <Text style={styles.marketplacePrice}>{prod.price}</Text>
@@ -626,7 +622,7 @@ export default function HomeScreen() {
                       </View>
                     </Pressable>
                   ))}
-                </ScrollView>
+                </View>
               </>
             )}
 
@@ -982,19 +978,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  marketplacePreviewCard: {
-    width: 170,
+  marketplaceGridRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  marketplaceGridCard: {
+    width: '48%',
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    padding: 12,
-    gap: 10,
+    padding: 10,
+    gap: 8,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
     elevation: 2,
+    marginBottom: 4,
   },
-  marketplaceImageContainer: {
+  marketplaceGridImageContainer: {
     width: '100%',
     height: 120,
     borderRadius: 14,
@@ -1002,11 +1005,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
-  marketplaceCoverImage: {
+  marketplaceGridCoverImage: {
     width: '100%',
     height: '100%',
   },
-  marketplaceIconBox: {
+  marketplaceGridIconBox: {
     width: '100%',
     height: '100%',
     alignItems: 'center',
@@ -1042,13 +1045,13 @@ const styles = StyleSheet.create({
   },
   marketplacePrice: {
     color: '#0F172A',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '800',
     marginTop: 2,
   },
   viewProductPillBtn: {
     backgroundColor: '#0F172A',
-    paddingVertical: 8,
+    paddingVertical: 7,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
