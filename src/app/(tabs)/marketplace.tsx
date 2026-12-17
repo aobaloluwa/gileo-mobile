@@ -1398,9 +1398,10 @@ export default function MarketplaceScreen() {
                 </View>
 
                 {formError && (
-                  <Text style={styles.formErrorText}>
-                    ⚠️ {formError}
-                  </Text>
+                  <View style={styles.formErrorRow}>
+                    <Ionicons name="alert-circle-outline" size={14} color="#EF4444" />
+                    <Text style={styles.formErrorText}>{formError}</Text>
+                  </View>
                 )}
 
                 <Pressable
@@ -2953,11 +2954,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  formErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
   formErrorText: {
     color: '#EF4444',
     fontSize: 12,
     fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: 6,
   },
 });
