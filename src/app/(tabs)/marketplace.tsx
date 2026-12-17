@@ -2812,7 +2812,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   nikeBuyNowBtn: {
-    backgroundColor: '#0F172A',
+    backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
