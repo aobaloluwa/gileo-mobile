@@ -762,6 +762,10 @@ export default function MarketplaceScreen() {
 
   const firstName = getFirstName(user);
 
+  const handleCallSupport = () => {
+    void Linking.openURL('tel:+2348165335594');
+  };
+
   if (user?.role === 'ADMIN') {
     return <AdminProductsView />;
   }
@@ -805,42 +809,66 @@ export default function MarketplaceScreen() {
               transform: [{ translateY: pageSlideAnim }],
             }}
           >
-          {/* Top Header */}
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.greetingSubTitle}>Hello, {firstName} 👋</Text>
-              <Text style={styles.headerTitle}>Gileo Marketplace</Text>
+          {/* Header: Avatar + Hello, Name + Subtitle + Support, Cart & Notification buttons */}
+          <View style={styles.headerRow}>
+            <View style={styles.headerLeftContainer}>
+              <View style={styles.headerAvatarCircle}>
+                <Text style={styles.headerAvatarInitial}>
+                  {firstName.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.headerTextGroup}>
+                <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
+                <Text style={styles.headerSubText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  What medical supplies do you need today?
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.headerRight}>
+            <View style={styles.headerRightActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleCallSupport}
+                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+              >
+                <Ionicons name="headset-outline" size={20} color="#0F172A" />
+              </Pressable>
+
               <Pressable
                 accessibilityRole="button"
                 onPress={() => setShowCartModal(true)}
-                style={({ pressed }) => [styles.cartButton, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
               >
-                <Ionicons name="bag-handle-outline" size={22} color="#0F172A" />
+                <Ionicons name="bag-handle-outline" size={20} color="#0F172A" />
                 {totalCartCount > 0 && (
-                  <View style={styles.cartBadge}>
-                    <Text style={styles.cartBadgeText}>{totalCartCount}</Text>
-                  </View>
+                  <View style={styles.notifDot} />
                 )}
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/notifications')}
+                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+              >
+                <Ionicons name="notifications-outline" size={20} color="#0F172A" />
+                <View style={styles.notifDot} />
               </Pressable>
             </View>
           </View>
 
-          {/* Search Input Bar */}
-          <View style={styles.searchBarContainer}>
-            <Ionicons name="search-outline" size={20} color="#94A3B8" />
+          {/* Global Search Bar Card (Top) */}
+          <View style={styles.searchCardWrapper}>
+            <Ionicons name="search-outline" size={18} color="#64748B" />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search Gileo products, medical supplies..."
               placeholderTextColor="#94A3B8"
-              style={styles.searchInput}
+              style={styles.searchInputField}
             />
             {searchQuery.length > 0 && (
               <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                <Ionicons name="close-circle" size={18} color="#64748B" />
               </Pressable>
             )}
           </View>
@@ -867,7 +895,7 @@ export default function MarketplaceScreen() {
             })}
           </ScrollView>
 
-          {/* Product Catalog Grid OR Empty Search View */}
+          {/* Product Catalog Grid (2 per row non-sliding) */}
           {filteredProducts.length === 0 ? (
             <View style={styles.noResultContainer}>
               <View style={styles.noResultIconBox}>
@@ -888,7 +916,7 @@ export default function MarketplaceScreen() {
               </Pressable>
             </View>
           ) : (
-            <View style={styles.productGrid}>
+            <View style={styles.marketplaceGridRow}>
               {filteredProducts.map((product) => {
                 const isFav = Boolean(favorites[product.id]);
                 return (
@@ -896,18 +924,20 @@ export default function MarketplaceScreen() {
                     key={product.id}
                     accessibilityRole="button"
                     onPress={() => openProductDetail(product)}
-                    style={({ pressed }) => [styles.productCard, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.marketplaceGridCard, pressed && styles.pressed]}
                   >
-                    <View style={styles.cardImageContainer}>
+                    <View style={styles.marketplaceGridImageContainer}>
                       {product.images && product.images.length > 0 ? (
-                        <Image source={{ uri: product.images[0] }} style={styles.productCoverImage} resizeMode="cover" />
+                        <Image source={{ uri: product.images[0] }} style={styles.marketplaceGridCoverImage} resizeMode="cover" />
                       ) : (
-                        <Ionicons name={product.icon} size={52} color={product.color} />
+                        <View style={styles.marketplaceGridIconBox}>
+                          <Ionicons name={product.icon} size={26} color="#0F172A" />
+                        </View>
                       )}
 
                       {(product.stock ?? 10) <= 0 && (
                         <View style={styles.outOfStockBadge}>
-                          <Text style={styles.outOfStockBadgeText}>OUT OF STOCK</Text>
+                          <Text style={styles.outOfStockBadgeText}>SOLD OUT</Text>
                         </View>
                       )}
 
@@ -925,29 +955,21 @@ export default function MarketplaceScreen() {
                           color={isFav ? '#EF4444' : '#64748B'}
                         />
                       </Pressable>
+
+                      <View style={styles.ratingBadgePill}>
+                        <Ionicons name="star" size={10} color="#F59E0B" />
+                        <Text style={styles.ratingBadgeText}>{product.rating}</Text>
+                      </View>
                     </View>
 
-                    <View style={styles.cardInfo}>
-                      <Text style={styles.cardTitle} numberOfLines={1}>
-                        {product.title}
-                      </Text>
-                      <View style={styles.ratingRow}>
-                        <Ionicons name="star" size={12} color="#F59E0B" />
-                        <Text style={styles.ratingText}>{product.rating} ({product.reviewsCount})</Text>
-                      </View>
+                    <View style={{ gap: 3, paddingHorizontal: 2 }}>
+                      <Text style={styles.marketplaceCategory} numberOfLines={1}>{product.category || 'Medical'}</Text>
+                      <Text style={styles.marketplaceTitle} numberOfLines={1}>{product.title}</Text>
+                      <Text style={styles.marketplacePrice}>{product.price}</Text>
+                    </View>
 
-                      <View style={styles.cardPriceRow}>
-                        <Text style={styles.cardPrice}>{product.price}</Text>
-                        {(product.stock ?? 10) <= 0 ? (
-                          <View style={styles.outOfStockPillBtn}>
-                            <Text style={styles.outOfStockPillText}>Sold Out</Text>
-                          </View>
-                        ) : (
-                          <View style={styles.addPillBtn}>
-                            <Ionicons name="add" size={16} color="#F10505" />
-                          </View>
-                        )}
-                      </View>
+                    <View style={styles.viewProductPillBtn}>
+                      <Text style={styles.viewProductPillText}>View Details</Text>
                     </View>
                   </Pressable>
                 );
@@ -2375,5 +2397,176 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontSize: 13,
     textAlign: 'center',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerLeftContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    marginRight: 10,
+  },
+  headerAvatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAvatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  headerTextGroup: {
+    flex: 1,
+  },
+  headerHelloText: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  headerSubText: {
+    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  headerRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerIconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+    position: 'relative',
+  },
+  notifDot: {
+    position: 'absolute',
+    top: 11,
+    right: 11,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#F10505',
+  },
+  searchCardWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 50,
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  searchInputField: {
+    flex: 1,
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  marketplaceGridRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  marketplaceGridCard: {
+    width: '48%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 10,
+    gap: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+    marginBottom: 4,
+  },
+  marketplaceGridImageContainer: {
+    width: '100%',
+    height: 120,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  marketplaceGridCoverImage: {
+    width: '100%',
+    height: '100%',
+  },
+  marketplaceGridIconBox: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F8FAFC',
+  },
+  ratingBadgePill: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  ratingBadgeText: {
+    color: '#0F172A',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  marketplaceCategory: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  marketplaceTitle: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  marketplacePrice: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  viewProductPillBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 8,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  viewProductPillText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
