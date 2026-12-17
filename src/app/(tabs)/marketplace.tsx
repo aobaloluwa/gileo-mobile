@@ -547,13 +547,15 @@ export default function MarketplaceScreen() {
         setCart([]);
         void AsyncStorage.setItem(CART_STORAGE_KEY, JSON.stringify([]));
 
+        const savedAddress = shippingAddress || (await AsyncStorage.getItem('GILEO_LAST_SHIPPING_ADDRESS')) || 'Gileo Dispatch Delivery';
+
         router.push({
           pathname: '/order-success',
           params: {
             reference: ref,
             total: totalAmountFormatted || cartTotalFormatted,
             items: JSON.stringify(cart),
-            address: shippingAddress || 'Gileo Dispatch Delivery',
+            address: savedAddress,
           },
         });
 
@@ -638,6 +640,8 @@ export default function MarketplaceScreen() {
       setFormError('Please fill in all required delivery details before proceeding.');
       return;
     }
+
+    await AsyncStorage.setItem('GILEO_LAST_SHIPPING_ADDRESS', address);
 
     const token = await getStoredAccessToken();
     if (!token) {
