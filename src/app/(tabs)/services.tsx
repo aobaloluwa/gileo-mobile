@@ -292,13 +292,13 @@ export default function ServicesScreen() {
       });
 
       if (res?.status === 'success' || res?.status === 'VERIFIED') {
-        setAlertInfo({
-          visible: true,
-          title: 'Payment Confirmed',
-          message:
-            'Your payment has been verified with Paystack! Please complete your confidential care onboarding form.',
-          icon: 'checkmark-circle-outline',
-          iconColor: '#10B981',
+        router.push({
+          pathname: '/order-success',
+          params: {
+            reference: ref,
+            total: 'Service Booking Paid',
+            address: 'Clinical Home Care Service',
+          },
         });
         await loadServicesData();
       } else {
