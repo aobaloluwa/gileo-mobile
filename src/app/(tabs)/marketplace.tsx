@@ -1311,57 +1311,90 @@ export default function MarketplaceScreen() {
                 <Pressable onPress={() => setShowCheckoutModal(false)} style={styles.circleBtn}>
                   <Ionicons name="close" size={20} color="#0F172A" />
                 </Pressable>
-                <Text style={styles.cartHeaderTitle}>Paystack Checkout</Text>
+                <Text style={styles.cartHeaderTitle}>Secure Checkout</Text>
                 <View style={{ width: 40 }} />
               </View>
 
-              <ScrollView contentContainerStyle={[styles.checkoutContent, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+              <ScrollView contentContainerStyle={[styles.checkoutContent, { paddingBottom: Math.max(insets.bottom, 32) }]}>
+                {/* Secure Paystack Notice Card */}
                 <View style={styles.paystackNoticeBox}>
-                  <Ionicons name="shield-checkmark" size={22} color="#F10505" />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.paystackNoticeTitle}>Secure Paystack Payment</Text>
-                    <Text style={styles.paystackNoticeSub}>Pay securely via Debit/Credit card or Transfer.</Text>
+                  <Ionicons name="shield-checkmark" size={24} color="#F10505" />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={styles.paystackNoticeTitle}>Paystack Secure Encryption</Text>
+                    <Text style={styles.paystackNoticeSub}>Your payment is 100% encrypted & processed securely via Paystack.</Text>
                   </View>
                 </View>
 
-                <View style={styles.sectionGroup}>
-                  <Text style={styles.sectionHeaderTitle}>Delivery Details</Text>
-                  <TextInput
-                    value={shippingName}
-                    onChangeText={setShippingName}
-                    placeholder="Full Name"
-                    placeholderTextColor="#94A3B8"
-                    style={styles.inputField}
-                  />
-                  <TextInput
-                    value={shippingPhone}
-                    onChangeText={setShippingPhone}
-                    placeholder="Phone Number"
-                    placeholderTextColor="#94A3B8"
-                    keyboardType="phone-pad"
-                    style={styles.inputField}
-                    />
-                    <TextInput
-                      value={shippingAddress}
-                      onChangeText={setShippingAddress}
-                      placeholder="Delivery Address"
-                      placeholderTextColor="#94A3B8"
-                      multiline
-                      numberOfLines={3}
-                      style={[styles.inputField, { height: 80 }]}
-                    />
+                {/* Order Summary Card */}
+                <View style={styles.checkoutSummaryCard}>
+                  <Text style={styles.sectionHeaderTitle}>Order Summary</Text>
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Total Items ({totalCartCount})</Text>
+                    <Text style={styles.summaryValue}>{cartTotalFormatted}</Text>
                   </View>
+                  <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Express Delivery</Text>
+                    <Text style={styles.summaryValueFree}>FREE</Text>
+                  </View>
+                  <View style={[styles.summaryRow, styles.summaryTotalRow]}>
+                    <Text style={styles.summaryTotalLabel}>Total Amount</Text>
+                    <Text style={styles.summaryTotalValue}>{cartTotalFormatted}</Text>
+                  </View>
+                </View>
 
-                  <Pressable
-                    style={[styles.checkoutBtn, isSubmittingOrder && { opacity: 0.6 }]}
-                    disabled={isSubmittingOrder}
-                    onPress={handleCheckoutSubmit}
-                  >
-                    <Text style={styles.checkoutBtnText}>
-                      {isSubmittingOrder ? 'Initializing...' : `Pay ${cartTotalFormatted} with Paystack`}
-                    </Text>
-                  </Pressable>
-                </ScrollView>
+                {/* Delivery Details Form Card */}
+                <View style={styles.checkoutFormCard}>
+                  <Text style={styles.sectionHeaderTitle}>Delivery Details</Text>
+                  <View style={{ gap: 12 }}>
+                    <View>
+                      <Text style={styles.formInputLabel}>Full Name</Text>
+                      <TextInput
+                        value={shippingName}
+                        onChangeText={setShippingName}
+                        placeholder="Enter your full name"
+                        placeholderTextColor="#94A3B8"
+                        style={styles.inputField}
+                      />
+                    </View>
+
+                    <View>
+                      <Text style={styles.formInputLabel}>Phone Number</Text>
+                      <TextInput
+                        value={shippingPhone}
+                        onChangeText={setShippingPhone}
+                        placeholder="Enter phone number for dispatch"
+                        placeholderTextColor="#94A3B8"
+                        keyboardType="phone-pad"
+                        style={styles.inputField}
+                      />
+                    </View>
+
+                    <View>
+                      <Text style={styles.formInputLabel}>Delivery Address</Text>
+                      <TextInput
+                        value={shippingAddress}
+                        onChangeText={setShippingAddress}
+                        placeholder="Enter house address, street & city"
+                        placeholderTextColor="#94A3B8"
+                        multiline
+                        numberOfLines={3}
+                        style={[styles.inputField, { height: 90, paddingTop: 14 }]}
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <Pressable
+                  style={[styles.checkoutBtn, isSubmittingOrder && { opacity: 0.6 }]}
+                  disabled={isSubmittingOrder}
+                  onPress={handleCheckoutSubmit}
+                >
+                  <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
+                  <Text style={styles.checkoutBtnText}>
+                    {isSubmittingOrder ? 'Initializing Paystack...' : `Pay ${cartTotalFormatted} Securely`}
+                  </Text>
+                </Pressable>
+              </ScrollView>
             </SafeAreaView>
           </Modal>
 
@@ -2784,5 +2817,73 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '800',
+  },
+  checkoutSummaryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 18,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  summaryLabel: {
+    color: '#64748B',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  summaryValue: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryValueFree: {
+    color: '#10B981',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  summaryTotalRow: {
+    marginTop: 4,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  summaryTotalLabel: {
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  summaryTotalValue: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  checkoutFormCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 18,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  formInputLabel: {
+    color: '#334155',
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 6,
   },
 });
