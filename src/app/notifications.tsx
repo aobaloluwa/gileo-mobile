@@ -92,7 +92,7 @@ export default function NotificationsScreen() {
           />
         }
       >
-        {/* Header: Back Button + Title + Mark All Read */}
+        {/* Header: Back Button + Title + Fully Rounded Mark All Read Button */}
         <View style={styles.headerRow}>
           <Pressable
             accessibilityRole="button"
@@ -155,30 +155,47 @@ export default function NotificationsScreen() {
                     pressed && styles.pressed,
                   ]}
                 >
-                  <View
-                    style={[
-                      styles.notifIconSquare,
-                      { backgroundColor: item.iconBg || '#F1F5F9' },
-                    ]}
-                  >
-                    <Ionicons
-                      name={(item.icon as any) || 'notifications-outline'}
-                      size={20}
-                      color={item.iconColor || colors.primary}
-                    />
-                  </View>
-
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <View style={styles.notifCardTopRow}>
-                      <Text style={styles.notifTitle} numberOfLines={1}>
-                        {item.title}
-                      </Text>
-                      {!item.read && <View style={styles.unreadDot} />}
+                  <View style={styles.notifCardInner}>
+                    <View
+                      style={[
+                        styles.notifIconCircle,
+                        { backgroundColor: item.iconBg || '#F1F5F9' },
+                      ]}
+                    >
+                      <Ionicons
+                        name={(item.icon as any) || 'notifications-outline'}
+                        size={22}
+                        color={item.iconColor || colors.primary}
+                      />
                     </View>
 
-                    <Text style={styles.notifBody}>{item.body}</Text>
+                    <View style={styles.notifContentCol}>
+                      <View style={styles.notifCardTopRow}>
+                        <Text style={styles.notifTitle} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        {!item.read && (
+                          <View style={styles.unreadBadgePill}>
+                            <Text style={styles.unreadBadgeText}>NEW</Text>
+                          </View>
+                        )}
+                      </View>
 
-                    <Text style={styles.notifTimestamp}>{formattedDate}</Text>
+                      <Text style={styles.notifBody}>{item.body}</Text>
+
+                      <View style={styles.notifFooterRow}>
+                        <View style={styles.timestampRow}>
+                          <Ionicons name="time-outline" size={12} color="#94A3B8" />
+                          <Text style={styles.notifTimestamp}>{formattedDate}</Text>
+                        </View>
+
+                        {item.read ? (
+                          <Text style={styles.readStatusText}>Read</Text>
+                        ) : (
+                          <Text style={styles.tapToReadText}>Tap to mark read</Text>
+                        )}
+                      </View>
+                    </View>
                   </View>
                 </Pressable>
               );
@@ -214,7 +231,7 @@ const styles = StyleSheet.create({
   headerIconButton: {
     width: 44,
     height: 44,
-    borderRadius: 22, // fully rounded circular button
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -239,18 +256,18 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   markAllBtn: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    shadowColor: '#0F172A',
+    backgroundColor: colors.primary, // Fully rounded pill button matching app buttons
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+    shadowColor: colors.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.15,
     shadowRadius: 6,
-    elevation: 1,
+    elevation: 2,
   },
   markAllText: {
-    color: colors.primary,
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -300,30 +317,40 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   notifListContainer: {
-    gap: 12,
+    gap: 14,
   },
   notifCard: {
-    flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 16,
-    gap: 14,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.04,
-    shadowRadius: 8,
+    shadowRadius: 10,
     elevation: 2,
   },
   notifCardUnread: {
+    backgroundColor: '#FFFFFF',
     borderLeftWidth: 4,
     borderLeftColor: colors.primary,
+    borderColor: '#FEE2E2',
   },
-  notifIconSquare: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+  notifCardInner: {
+    flexDirection: 'row',
+    gap: 14,
+  },
+  notifIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  notifContentCol: {
+    flex: 1,
+    gap: 6,
   },
   notifCardTopRow: {
     flexDirection: 'row',
@@ -337,21 +364,50 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
+  unreadBadgePill: {
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+  },
+  unreadBadgeText: {
+    color: colors.primary,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
   notifBody: {
     color: '#475569',
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
+  },
+  notifFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F8FAFC',
+  },
+  timestampRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   notifTimestamp: {
     color: '#94A3B8',
     fontSize: 11,
     fontWeight: '500',
-    marginTop: 4,
+  },
+  readStatusText: {
+    color: '#94A3B8',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  tapToReadText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
