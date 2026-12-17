@@ -48,9 +48,10 @@ function getDateGroupLabel(dateValue?: string | number | Date): string {
 }
 
 function formatNotificationTime(dateValue?: string | number | Date): string {
-  const d = dateValue ? new Date(dateValue) : new Date();
+  if (!dateValue) return '';
+  const d = new Date(dateValue);
   if (isNaN(d.getTime())) {
-    return '09:41 AM';
+    return '';
   }
   let hours = d.getHours();
   const minutes = d.getMinutes();
@@ -202,7 +203,7 @@ export default function NotificationsScreen() {
                             <Text style={styles.notifTitle} numberOfLines={1}>
                               {item.title}
                             </Text>
-                            <Text style={styles.notifTimeText}>{timeStr}</Text>
+                            {Boolean(timeStr) && <Text style={styles.notifTimeText}>{timeStr}</Text>}
                           </View>
 
                           <Text style={styles.notifBody} numberOfLines={2}>
