@@ -257,7 +257,8 @@ export default function HomeScreen() {
           };
         });
         setAllProducts(mapped);
-        setRandomProducts(shuffleArray(mapped).slice(0, 4));
+        // Shuffle and showcase different products on every reload / refresh
+        setRandomProducts(shuffleArray(mapped).slice(0, 6));
       }
     } catch {
     } finally {
@@ -460,7 +461,7 @@ export default function HomeScreen() {
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>My Orders & Healthcare Bookings</Text>
                   <Pressable onPress={() => router.push('/(tabs)/services')}>
-                    <Text style={styles.seeAllText}>View</Text>
+                    <Text style={styles.seeAllText}>View History</Text>
                   </Pressable>
                 </View>
 
@@ -581,43 +582,51 @@ export default function HomeScreen() {
                   ))}
                 </ScrollView>
 
-                {/* Medical Marketplace Section */}
+                {/* Medical Marketplace Section (Proper Marketplace Preview, Shuffled on Reload, Deep links to Marketplace Modal) */}
                 <View style={styles.sectionHeaderRow}>
-                  <Text style={styles.sectionTitle}>Medical Marketplace</Text>
+                  <Text style={styles.sectionTitle}>Gileo Marketplace</Text>
                   <Pressable onPress={() => router.push('/(tabs)/marketplace')}>
-                    <Text style={styles.seeAllText}>see all</Text>
+                    <Text style={styles.seeAllText}>View All</Text>
                   </Pressable>
                 </View>
 
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 12, paddingBottom: 4 }}
+                  contentContainerStyle={{ gap: 14, paddingBottom: 4, paddingTop: 4 }}
                 >
                   {randomProducts.map((prod) => (
                     <Pressable
                       key={prod.id}
                       onPress={() => router.push({ pathname: '/(tabs)/marketplace', params: { productId: prod.id } })}
-                      style={({ pressed }) => [styles.catalogCard, pressed && styles.pressed]}
+                      style={({ pressed }) => [styles.marketplacePreviewCard, pressed && styles.pressed]}
                     >
-                      <View style={styles.catalogImageContainer}>
+                      <View style={styles.marketplaceImageContainer}>
                         {prod.images && prod.images.length > 0 ? (
-                          <Image source={{ uri: prod.images[0] }} style={styles.catalogCoverImage} resizeMode="cover" />
+                          <Image source={{ uri: prod.images[0] }} style={styles.marketplaceCoverImage} resizeMode="cover" />
                         ) : (
-                          <View style={styles.catalogIconBox}>
-                            <Ionicons name={prod.icon} size={24} color={colors.primary} />
+                          <View style={styles.marketplaceIconBox}>
+                            <Ionicons name={prod.icon} size={26} color={colors.primary} />
                           </View>
                         )}
+                        <View style={styles.ratingBadgePill}>
+                          <Ionicons name="star" size={10} color="#F59E0B" />
+                          <Text style={styles.ratingBadgeText}>{prod.rating}</Text>
+                        </View>
                       </View>
 
-                      <Text style={styles.catalogCategory} numberOfLines={1}>{prod.category}</Text>
-                      <Text style={styles.catalogTitle} numberOfLines={1}>{prod.title}</Text>
-                      <Text style={styles.catalogPrice}>{prod.price}</Text>
+                      <View style={{ gap: 4 }}>
+                        <Text style={styles.marketplaceCategory} numberOfLines={1}>{prod.category}</Text>
+                        <Text style={styles.marketplaceTitle} numberOfLines={1}>{prod.title}</Text>
+                        <Text style={styles.marketplacePrice}>{prod.price}</Text>
+                      </View>
+
+                      <View style={styles.viewProductPillBtn}>
+                        <Text style={styles.viewProductPillText}>View Details</Text>
+                      </View>
                     </Pressable>
                   ))}
                 </ScrollView>
-
-
               </>
             )}
 
@@ -679,7 +688,7 @@ const styles = StyleSheet.create({
   },
   headerSubText: {
     color: '#64748B',
-    fontSize: 11, // Reduced font size so it never cuts off
+    fontSize: 11,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -973,50 +982,82 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  catalogCard: {
-    width: 150,
+  marketplacePreviewCard: {
+    width: 170,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 12,
-    gap: 8,
+    gap: 10,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.04,
     shadowRadius: 8,
     elevation: 2,
   },
-  catalogImageContainer: {
+  marketplaceImageContainer: {
     width: '100%',
-    height: 110,
-    borderRadius: 12,
+    height: 120,
+    borderRadius: 14,
     backgroundColor: '#F8FAFC',
     overflow: 'hidden',
+    position: 'relative',
   },
-  catalogCoverImage: {
+  marketplaceCoverImage: {
     width: '100%',
     height: '100%',
   },
-  catalogIconBox: {
+  marketplaceIconBox: {
     width: '100%',
     height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F8FAFC',
   },
-  catalogCategory: {
+  ratingBadgePill: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  ratingBadgeText: {
+    color: '#0F172A',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  marketplaceCategory: {
     color: '#94A3B8',
     fontSize: 11,
     fontWeight: '600',
   },
-  catalogTitle: {
+  marketplaceTitle: {
     color: '#0F172A',
     fontSize: 13,
     fontWeight: '700',
   },
-  catalogPrice: {
+  marketplacePrice: {
     color: '#0F172A',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
+    marginTop: 2,
+  },
+  viewProductPillBtn: {
+    backgroundColor: '#0F172A',
+    paddingVertical: 8,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  viewProductPillText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
   footerNoteText: {
     textAlign: 'center',
