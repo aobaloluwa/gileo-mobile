@@ -277,6 +277,7 @@ export default function MarketplaceScreen() {
   const [shippingName, setShippingName] = useState('');
   const [shippingPhone, setShippingPhone] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
 
   // Page Entrance Animations
@@ -626,23 +627,13 @@ export default function MarketplaceScreen() {
   }, []);
 
   const handleCheckoutSubmit = async () => {
+    setCheckoutError(null);
     const name = (shippingName || '').trim();
     const phone = (shippingPhone || '').trim();
     const address = (shippingAddress || '').trim();
 
     if (!name || !phone || !address) {
-      setShowCheckoutModal(false);
-      showAlertModal({
-        title: 'Missing Details',
-        message: 'Please fill in your name, phone number, and delivery address to proceed.',
-        icon: 'alert-circle-outline',
-        iconColor: '#EF4444',
-        primaryBtnText: 'OK',
-        onPrimaryPress: () => {
-          hideAlertModal();
-          setShowCheckoutModal(true);
-        },
-      });
+      setCheckoutError('Please fill in your name, phone number, and delivery address to proceed.');
       return;
     }
 
@@ -1335,6 +1326,16 @@ export default function MarketplaceScreen() {
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                 >
+                {checkoutError && (
+                  <View style={styles.inlineErrorBox}>
+                    <Ionicons name="alert-circle" size={18} color="#EF4444" />
+                    <Text style={styles.inlineErrorText}>{checkoutError}</Text>
+                    <Pressable onPress={() => setCheckoutError(null)} hitSlop={8}>
+                      <Ionicons name="close" size={16} color="#EF4444" />
+                    </Pressable>
+                  </View>
+                )}
+
                 {/* Secure Paystack Notice Card */}
                 <View style={styles.paystackNoticeCard}>
                   <View style={styles.paystackBrandBadge}>
@@ -2954,6 +2955,24 @@ const styles = StyleSheet.create({
   paystackSubDesc: {
     color: '#64748B',
     fontSize: 12,
+    lineHeight: 18,
+  },
+  inlineErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 16,
+    padding: 14,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+    marginBottom: 4,
+  },
+  inlineErrorText: {
+    flex: 1,
+    color: '#991B1B',
+    fontSize: 12,
+    fontWeight: '700',
     lineHeight: 18,
   },
 });
