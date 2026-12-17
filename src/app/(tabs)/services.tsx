@@ -664,42 +664,55 @@ export default function ServicesScreen() {
             transform: [{ translateY: slideAnim }],
           }}
         >
-          {/* Top Bar Header with Hello First Name */}
-          <View style={styles.topHeaderRow}>
-            <View style={styles.greetingBox}>
-              <Text style={styles.greetingSubTitle}>Hello, {firstName} 👋</Text>
-              <Text style={styles.greetingTitle} numberOfLines={1}>Services & Clinical Care</Text>
+          {/* Header: Avatar + Hello, Name + Subtitle + Support & Notification buttons */}
+          <View style={styles.headerRow}>
+            <View style={styles.headerLeftContainer}>
+              <View style={styles.headerAvatarCircle}>
+                <Text style={styles.headerAvatarInitial}>
+                  {firstName.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+              <View style={styles.headerTextGroup}>
+                <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
+                <Text style={styles.headerSubText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                  What care service do you need today?
+                </Text>
+              </View>
             </View>
 
-            <View style={styles.topRightActions}>
+            <View style={styles.headerRightActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleCallSupport}
+                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+              >
+                <Ionicons name="headset-outline" size={20} color="#0F172A" />
+              </Pressable>
+
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push('/notifications')}
-                style={({ pressed }) => [styles.circleIconBtn, pressed && styles.pressed]}
+                style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
               >
                 <Ionicons name="notifications-outline" size={20} color="#0F172A" />
-                <View style={styles.notifBadgeDot} />
+                <View style={styles.notifDot} />
               </Pressable>
             </View>
           </View>
 
-          <Text style={styles.subtitle}>
-            Request home-care nursing, elderly support, event medical standby, production coverage, and clinical service coordination.
-          </Text>
-
-          {/* Services Search Bar */}
-          <View style={styles.searchBarBox}>
-            <Ionicons name="search-outline" size={18} color="#94A3B8" />
+          {/* Global Search Bar Card (Top) */}
+          <View style={styles.searchCardWrapper}>
+            <Ionicons name="search-outline" size={18} color="#64748B" />
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search healthcare services, home care..."
               placeholderTextColor="#94A3B8"
-              style={styles.searchInput}
+              style={styles.searchInputField}
             />
             {searchQuery.length > 0 && (
               <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-                <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                <Ionicons name="close-circle" size={18} color="#64748B" />
               </Pressable>
             )}
           </View>
@@ -2028,5 +2041,91 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerLeftContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    marginRight: 10,
+  },
+  headerAvatarCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAvatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  headerTextGroup: {
+    flex: 1,
+  },
+  headerHelloText: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  headerSubText: {
+    color: '#64748B',
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  headerRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerIconButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  notifDot: {
+    position: 'absolute',
+    top: 11,
+    right: 11,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#F10505',
+  },
+  searchCardWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 50,
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  searchInputField: {
+    flex: 1,
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '500',
   },
 });
