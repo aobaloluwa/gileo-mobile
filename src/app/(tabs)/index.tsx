@@ -336,21 +336,38 @@ export default function HomeScreen() {
               transform: [{ translateY: slideAnim }],
             }}
           >
-            {/* Header: Welcome back + Notification */}
+            {/* Header: Avatar + Hello, Name + Subtitle + Support & Notification buttons */}
             <View style={styles.headerRow}>
-              <View>
-                <Text style={styles.welcomeBackText}>Welcome back</Text>
-                <Text style={styles.userNameText}>{firstName}</Text>
+              <View style={styles.headerLeftContainer}>
+                <View style={styles.headerAvatarCircle}>
+                  <Text style={styles.headerAvatarInitial}>
+                    {firstName.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.headerTextGroup}>
+                  <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
+                  <Text style={styles.headerSubText} numberOfLines={1}>What would you like to do today?</Text>
+                </View>
               </View>
 
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/notifications')}
-                style={({ pressed }) => [styles.notificationBtn, pressed && styles.pressed]}
-              >
-                <Ionicons name="notifications-outline" size={20} color="#0F172A" />
-                <View style={styles.notifDot} />
-              </Pressable>
+              <View style={styles.headerRightActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={handleCallSupport}
+                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+                >
+                  <Ionicons name="headset-outline" size={20} color="#0F172A" />
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/notifications')}
+                  style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+                >
+                  <Ionicons name="notifications-outline" size={20} color="#0F172A" />
+                  <View style={styles.notifDot} />
+                </Pressable>
+              </View>
             </View>
 
             {/* Global Search Bar Card (Top) */}
@@ -644,20 +661,49 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  welcomeBackText: {
-    color: '#64748B',
-    fontSize: 14,
-    fontWeight: '500',
+  headerLeftContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    marginRight: 12,
   },
-  userNameText: {
-    color: '#0F172A',
-    fontSize: 22,
+  headerAvatarCircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: '#0F172A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAvatarInitial: {
+    color: '#FFFFFF',
+    fontSize: 18,
     fontWeight: '700',
   },
-  notificationBtn: {
+  headerTextGroup: {
+    flex: 1,
+  },
+  headerHelloText: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  headerSubText: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  headerRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerIconButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -670,8 +716,8 @@ const styles = StyleSheet.create({
   },
   notifDot: {
     position: 'absolute',
-    top: 12,
-    right: 12,
+    top: 11,
+    right: 11,
     width: 6,
     height: 6,
     borderRadius: 3,
