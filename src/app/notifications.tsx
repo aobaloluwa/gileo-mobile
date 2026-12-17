@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   headerIconButton: {
     width: 44,
     height: 44,
-    borderRadius: 16,
+    borderRadius: 22, // fully rounded circular button
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
