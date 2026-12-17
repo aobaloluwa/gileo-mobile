@@ -22,13 +22,27 @@ type NotificationItem = {
   iconBg?: string;
   iconColor?: string;
   read: boolean;
-  createdAt: string;
+  createdAt: string | number;
 };
 
-function formatNotificationDate(dateString?: string | number): string {
-  if (!dateString) return 'Just now';
-  const d = new Date(dateString);
-  if (isNaN(d.getTime())) return 'Just now';
+function formatNotificationDate(dateValue?: string | number | Date): string {
+  if (!dateValue) return 'Recent';
+  const d = new Date(dateValue);
+  if (isNaN(d.getTime())) {
+    if (typeof dateValue === 'number') {
+      const d2 = new Date(dateValue < 1e12 ? dateValue * 1000 : dateValue);
+      if (!isNaN(d2.getTime())) {
+        return d2.toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      }
+    }
+    return String(dateValue);
+  }
   return d.toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
