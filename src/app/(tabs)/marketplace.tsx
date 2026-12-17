@@ -292,10 +292,7 @@ export default function MarketplaceScreen() {
   const modalScale = useRef(new Animated.Value(0.92)).current;
   const modalOpacity = useRef(new Animated.Value(0)).current;
 
-  // Toast Notification Bubble State & Animation
-  const [toastText, setToastText] = useState('');
-  const [isToastVisible, setIsToastVisible] = useState(false);
-  const toastAnim = useRef(new Animated.Value(-150)).current;
+  const triggerToast = (_msg?: string) => {};
 
   // Custom Modern Alert Dialog State
   const [customAlert, setCustomAlert] = useState<CustomAlert>({
@@ -445,29 +442,7 @@ export default function MarketplaceScreen() {
     }
   }, [selectedProduct, modalScale, modalOpacity]);
 
-  const triggerToast = (message: string) => {
-    setToastText(message);
-    setIsToastVisible(true);
-    toastAnim.setValue(-150);
 
-    Animated.sequence([
-      Animated.spring(toastAnim, {
-        toValue: Math.max(insets.top, 12),
-        friction: 8,
-        tension: 40,
-        useNativeDriver: true,
-      }),
-      Animated.delay(2200),
-      Animated.timing(toastAnim, {
-        toValue: -150,
-        duration: 280,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setIsToastVisible(false);
-    });
-  };
 
   const toggleFavorite = (productId: string) => {
     setFavorites((prev) => ({ ...prev, [productId]: !prev[productId] }));
@@ -779,21 +754,6 @@ export default function MarketplaceScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* Toast Notification Banner (Positioned directly below status bar) */}
-      {isToastVisible && (
-        <Animated.View
-          style={[
-            styles.toastContainer,
-            { top: Math.max(insets.top, 12), transform: [{ translateY: toastAnim }] },
-          ]}
-        >
-          <Ionicons name="bag-check" size={20} color="#FFFFFF" />
-          <Text style={styles.toastText} numberOfLines={1}>
-            {toastText}
-          </Text>
-        </Animated.View>
-      )}
-
       <ScrollView
         ref={scrollViewRef}
         contentContainerStyle={styles.content}
@@ -1512,30 +1472,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 96,
     gap: 16,
-  },
-  toastContainer: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
-    zIndex: 9999,
-    height: 48,
-    borderRadius: 999,
-    backgroundColor: '#F10505',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    gap: 10,
-    shadowColor: '#F10505',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  toastText: {
-    flex: 1,
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
   },
   header: {
     flexDirection: 'row',
