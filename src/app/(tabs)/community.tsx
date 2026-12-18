@@ -366,67 +366,86 @@ export default function CommunityScreen() {
     setRefreshing(false);
   };
 
-  // 4. Media Pickers (Instant gallery launch without editing overhead)
+  // 4. Media Pickers (Reliable modal-unmount-safe native gallery launch)
   const pickImage = async () => {
     setIsAttachMenuVisible(false);
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: false,
-        quality: 0.8,
-      });
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        const asset = result.assets[0];
-        setAttachedFile({
-          uri: asset.uri,
-          type: 'image',
-          name: asset.fileName || `image_${Date.now()}.jpg`,
+    setTimeout(async () => {
+      try {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          alert('Photo library permission is required to select images.');
+          return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions?.Images || ['images'],
+          allowsEditing: false,
+          quality: 0.8,
         });
+        if (!result.canceled && result.assets?.[0]?.uri) {
+          const asset = result.assets[0];
+          setAttachedFile({
+            uri: asset.uri,
+            type: 'image',
+            name: asset.fileName || `image_${Date.now()}.jpg`,
+          });
+        }
+      } catch (err: any) {
+        console.error('Pick image error:', err);
+        alert(`Unable to open photo gallery: ${err?.message || err}`);
       }
-    } catch (err: any) {
-      console.error('Pick image error:', err);
-    }
+    }, 150);
   };
 
   const pickVideo = async () => {
     setIsAttachMenuVisible(false);
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
-        allowsEditing: false,
-        quality: 0.8,
-      });
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        const asset = result.assets[0];
-        setAttachedFile({
-          uri: asset.uri,
-          type: 'video',
-          name: asset.fileName || `video_${Date.now()}.mp4`,
+    setTimeout(async () => {
+      try {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          alert('Media library permission is required to select videos.');
+          return;
+        }
+        const result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ImagePicker.MediaTypeOptions?.Videos || ['videos'],
+          allowsEditing: false,
+          quality: 0.8,
         });
+        if (!result.canceled && result.assets?.[0]?.uri) {
+          const asset = result.assets[0];
+          setAttachedFile({
+            uri: asset.uri,
+            type: 'video',
+            name: asset.fileName || `video_${Date.now()}.mp4`,
+          });
+        }
+      } catch (err: any) {
+        console.error('Pick video error:', err);
+        alert(`Unable to open video library: ${err?.message || err}`);
       }
-    } catch (err: any) {
-      console.error('Pick video error:', err);
-    }
+    }, 150);
   };
 
   const pickDocument = async () => {
     setIsAttachMenuVisible(false);
-    try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
-        copyToCacheDirectory: true,
-      });
-      if (!result.canceled && result.assets?.[0]?.uri) {
-        const doc = result.assets[0];
-        setAttachedFile({
-          uri: doc.uri,
-          type: 'document',
-          name: doc.name || `document_${Date.now()}.pdf`,
+    setTimeout(async () => {
+      try {
+        const result = await DocumentPicker.getDocumentAsync({
+          type: '*/*',
+          copyToCacheDirectory: true,
         });
+        if (!result.canceled && result.assets?.[0]?.uri) {
+          const doc = result.assets[0];
+          setAttachedFile({
+            uri: doc.uri,
+            type: 'document',
+            name: doc.name || `document_${Date.now()}.pdf`,
+          });
+        }
+      } catch (err: any) {
+        console.error('Pick document error:', err);
+        alert(`Unable to open document picker: ${err?.message || err}`);
       }
-    } catch (err: any) {
-      console.error('Pick document error:', err);
-    }
+    }, 150);
   };
 
   // 5. Send Message (Optimistic 0ms local response + background upload)
