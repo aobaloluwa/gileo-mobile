@@ -925,7 +925,7 @@ export default function ServicesScreen() {
                           </Pressable>
                         )}
 
-                        {(req.status === 'PAID' || req.status === 'ONBOARDING_REQUIRED') && (
+                        {['PAID', 'ONBOARDING_REQUIRED', 'ASSIGNED', 'IN_PROGRESS'].includes(req.status) && (
                           <Pressable
                             style={styles.onboardingActionBtn}
                             onPress={() => setOnboardingTargetRequest(req)}
@@ -1679,8 +1679,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   onboardingActionBtn: {
-    flex: 1,
     height: 44,
+    paddingHorizontal: 16,
     borderRadius: 999,
     backgroundColor: '#059669',
     flexDirection: 'row',
