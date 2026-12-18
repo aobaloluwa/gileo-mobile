@@ -297,13 +297,21 @@ export default function CommunityScreen() {
     try {
       const apiMsgs = await apiRequest<ChatMessage[]>(`/community/conversations/${convId}/messages`).catch(() => null);
       if (Array.isArray(apiMsgs) && apiMsgs.length > 0) {
-        setMessages(apiMsgs);
+        setMessages((prev) => {
+          if (
+            prev.length === apiMsgs.length &&
+            prev[prev.length - 1]?.id === apiMsgs[apiMsgs.length - 1]?.id
+          ) {
+            return prev;
+          }
+          return apiMsgs;
+        });
       } else if (!silent) {
-        setMessages(DEFAULT_MESSAGES_MAP[convId] || []);
+        setMessages((prev) => (prev.length > 0 ? prev : DEFAULT_MESSAGES_MAP[convId] || []));
       }
     } catch {
       if (!silent) {
-        setMessages(DEFAULT_MESSAGES_MAP[convId] || []);
+        setMessages((prev) => (prev.length > 0 ? prev : DEFAULT_MESSAGES_MAP[convId] || []));
       }
     }
   };
@@ -320,7 +328,6 @@ export default function CommunityScreen() {
     if (activeConversation) {
       void loadMessagesForConversation(activeConversation.id);
 
-      // Listen via Server-Sent Events (SSE) if supported or fallback to fast poll
       try {
         const streamUrl = `${API_BASE_URL}/community/conversations/${activeConversation.id}/stream`;
         if (typeof EventSource !== 'undefined') {
@@ -339,10 +346,9 @@ export default function CommunityScreen() {
         }
       } catch {}
 
-      // Fast auto-sync listener every 2.5 seconds so messages load automatically
       interval = setInterval(() => {
         void loadMessagesForConversation(activeConversation.id, true);
-      }, 2500);
+      }, 4000);
     }
 
     return () => {
@@ -417,22 +423,57 @@ export default function CommunityScreen() {
     } catch {}
   };
 
-  // 5. Send Message (with attached Media + text)
+  // 5. Send Message (Optimistic 0ms local response + background upload)
   const handleSendMessage = async () => {
     if ((!messageInput.trim() && !attachedFile) || !activeConversation) return;
 
     const text = messageInput.trim();
     const currentAttachment = attachedFile;
 
+    // Reset input fields immediately for 0ms interface response
     setMessageInput('');
     setAttachedFile(null);
-    setIsUploadingMedia(true);
 
+    // Instant local optimistic message creation
+    const tempId = `msg-local-${Date.now()}`;
+    const newMsg: ChatMessage = {
+      id: tempId,
+      senderId: user?.id || 'me',
+      senderName: user?.displayName || 'You',
+      message: text,
+      mediaUrl: currentAttachment?.uri,
+      mediaType: currentAttachment?.type,
+      mediaName: currentAttachment?.name,
+      createdAt: Date.now(),
+      isMe: true,
+    };
+
+    setMessages((prev) => [...prev, newMsg]);
+    setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 30);
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversation.id
+          ? {
+              ...c,
+              updatedAt: Date.now(),
+              lastMessage: {
+                text: text || (currentAttachment ? `[${currentAttachment.type.toUpperCase()}]` : 'Sent media'),
+                senderName: 'You',
+                createdAt: Date.now(),
+              },
+            }
+          : c
+      )
+    );
+
+    // Background upload & API post
     let mediaUrl: string | undefined = undefined;
     let mediaType: 'image' | 'video' | 'document' | undefined = undefined;
     let mediaName: string | undefined = undefined;
 
     if (currentAttachment) {
+      setIsUploadingMedia(true);
       try {
         const uploadRes = await uploadMediaApi(
           currentAttachment.uri,
@@ -449,37 +490,6 @@ export default function CommunityScreen() {
       }
     }
 
-    const tempId = `msg-local-${Date.now()}`;
-    const newMsg: ChatMessage = {
-      id: tempId,
-      senderId: user?.id || 'me',
-      senderName: user?.displayName || 'You',
-      message: text,
-      mediaUrl: mediaUrl || currentAttachment?.uri,
-      mediaType: mediaType || currentAttachment?.type,
-      mediaName: mediaName || currentAttachment?.name,
-      createdAt: Date.now(),
-      isMe: true,
-    };
-
-    setMessages((prev) => [...prev, newMsg]);
-
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === activeConversation.id
-          ? {
-              ...c,
-              updatedAt: Date.now(),
-              lastMessage: {
-                text: text || (mediaType ? `[${mediaType.toUpperCase()}]` : 'Sent media'),
-                senderName: 'You',
-                createdAt: Date.now(),
-              },
-            }
-          : c
-      )
-    );
-
     try {
       await apiRequest(`/community/conversations/${activeConversation.id}/messages`, {
         method: 'POST',
@@ -490,7 +500,6 @@ export default function CommunityScreen() {
           mediaName,
         }),
       });
-      void loadMessagesForConversation(activeConversation.id, true);
     } catch {}
   };
 
@@ -700,7 +709,7 @@ export default function CommunityScreen() {
             </View>
           )}
 
-          {/* Bottom Dock Input Bar */}
+          {/* Bottom Dock Input Bar (Plus icon opens photo/video/doc picker, Send icon on right) */}
           <View style={[styles.bottomInputBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
             <TouchableOpacity
               style={styles.inputAttachBtn}
@@ -721,29 +730,21 @@ export default function CommunityScreen() {
               />
             </View>
 
-            {messageInput.trim().length > 0 || attachedFile ? (
-              <TouchableOpacity
-                style={styles.sendMsgBtn}
-                onPress={handleSendMessage}
-                disabled={isUploadingMedia}
-                activeOpacity={0.8}
-              >
-                {isUploadingMedia ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Ionicons name="send" size={18} color="#FFFFFF" />
-                )}
-              </TouchableOpacity>
-            ) : (
-              <View style={styles.inputMediaActions}>
-                <TouchableOpacity style={styles.mediaIconBtn} onPress={pickVideo} activeOpacity={0.7}>
-                  <Ionicons name="videocam-outline" size={24} color="#64748B" />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.mediaIconBtn} onPress={pickImage} activeOpacity={0.7}>
-                  <Ionicons name="camera-outline" size={24} color="#64748B" />
-                </TouchableOpacity>
-              </View>
-            )}
+            <TouchableOpacity
+              style={[
+                styles.sendMsgBtn,
+                (!messageInput.trim() && !attachedFile) && { opacity: 0.5 },
+              ]}
+              onPress={handleSendMessage}
+              disabled={(!messageInput.trim() && !attachedFile) || isUploadingMedia}
+              activeOpacity={0.8}
+            >
+              {isUploadingMedia ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Ionicons name="send" size={18} color="#FFFFFF" />
+              )}
+            </TouchableOpacity>
           </View>
 
           {/* Attachment Selector Modal Sheet */}
