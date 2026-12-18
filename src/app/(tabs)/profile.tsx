@@ -48,9 +48,70 @@ type ServiceRequestItem = {
   reference: string;
   status: string;
   amountKobo?: number;
+  preferredDate?: string;
+  location?: string;
+  customerNote?: string;
   createdAt: string;
-  service?: { title: string };
+  service?: { title: string; description?: string };
+  assignedProvider?: { displayName?: string; phoneNumber?: string };
 };
+
+const ORDER_STEPS = [
+  { key: 'PAID', label: 'Order Paid' },
+  { key: 'PROCESSING', label: 'Processing' },
+  { key: 'FULFILMENT', label: 'Fulfilment' },
+  { key: 'SHIPPED', label: 'Shipped' },
+  { key: 'DELIVERED', label: 'Delivered' },
+];
+
+function getStepIndex(status: string): number {
+  switch (status) {
+    case 'PENDING_PAYMENT':
+    case 'PAID':
+      return 0;
+    case 'PROCESSING':
+      return 1;
+    case 'FULFILMENT':
+      return 2;
+    case 'SHIPPED':
+      return 3;
+    case 'DELIVERED':
+      return 4;
+    default:
+      return 0;
+  }
+}
+
+const CARE_STEPS = [
+  { key: 'SUBMITTED', label: 'Request Submitted' },
+  { key: 'ACCEPTED', label: 'Accepted & Priced' },
+  { key: 'PAID', label: 'Payment Verified' },
+  { key: 'ASSIGNED', label: 'Nurse Assigned' },
+  { key: 'COMPLETED', label: 'Care Completed' },
+];
+
+function getCareStepIndex(status: string): number {
+  switch (status) {
+    case 'SUBMITTED':
+    case 'UNDER_REVIEW':
+    case 'DECLINED':
+    case 'CANCELLED':
+      return 0;
+    case 'ACCEPTED':
+    case 'AWAITING_PAYMENT':
+      return 1;
+    case 'PAID':
+    case 'ONBOARDING_REQUIRED':
+      return 2;
+    case 'ASSIGNED':
+    case 'IN_PROGRESS':
+      return 3;
+    case 'COMPLETED':
+      return 4;
+    default:
+      return 0;
+  }
+}
 
 export function getFirstName(user: AuthUser | null): string {
   if (user?.displayName && user.displayName.trim()) {
@@ -76,6 +137,8 @@ export default function ProfileScreen() {
 
   // Tracking Modal State (Orders & Services)
   const [showTrackingModal, setShowTrackingModal] = useState(false);
+  const [selectedModalOrder, setSelectedModalOrder] = useState<Order | null>(null);
+  const [selectedModalServiceReq, setSelectedModalServiceReq] = useState<ServiceRequestItem | null>(null);
 
   // Edit Profile State
   const [showEditModal, setShowEditModal] = useState(false);
@@ -409,9 +472,7 @@ export default function ProfileScreen() {
               orders.map((ord) => (
                 <Pressable
                   key={ord.id}
-                  onPress={() => {
-                    router.push({ pathname: '/order-details', params: { id: ord.id } });
-                  }}
+                  onPress={() => setSelectedModalOrder(ord)}
                   style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
                 >
                   <View style={styles.trackerTopRow}>
@@ -436,9 +497,7 @@ export default function ProfileScreen() {
               serviceRequests.map((req) => (
                 <Pressable
                   key={req.id}
-                  onPress={() => {
-                    router.push({ pathname: '/service-request-details', params: { id: req.id } });
-                  }}
+                  onPress={() => setSelectedModalServiceReq(req)}
                   style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
                 >
                   <View style={styles.trackerTopRow}>
@@ -451,6 +510,235 @@ export default function ProfileScreen() {
                 </Pressable>
               ))
             )}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+
+      {/* STACKED ORDER DETAILS MODAL (Opens on top of tracking modal) */}
+      <Modal
+        visible={Boolean(selectedModalOrder)}
+        animationType="slide"
+        onRequestClose={() => setSelectedModalOrder(null)}
+      >
+        <SafeAreaView style={styles.modalSafeArea}>
+          <View style={styles.modalHeaderRow}>
+            <Pressable onPress={() => setSelectedModalOrder(null)} style={styles.circleBtn}>
+              <Ionicons name="close" size={20} color="#0F172A" />
+            </Pressable>
+            <Text style={styles.modalHeaderTitle}>Order Tracking Details</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          <ScrollView contentContainerStyle={styles.modalScrollContent} showsVerticalScrollIndicator={false}>
+            {selectedModalOrder && (() => {
+              const activeStepIndex = getStepIndex(selectedModalOrder.status);
+              return (
+                <View style={{ gap: 16 }}>
+                  {/* Stepper Card */}
+                  <View style={styles.detailCard}>
+                    <View style={styles.statusCardTop}>
+                      <Text style={styles.cardHeading}>Order Status Progress</Text>
+                      <View style={styles.statusBadge}>
+                        <Text style={styles.statusBadgeText}>{selectedModalOrder.status}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.stepperContainer}>
+                      {ORDER_STEPS.map((step, idx) => {
+                        const isCompleted = idx <= activeStepIndex;
+                        const isCurrent = idx === activeStepIndex;
+                        return (
+                          <View key={step.key} style={styles.stepRow}>
+                            <View style={styles.stepIndicatorCol}>
+                              <View
+                                style={[
+                                  styles.stepNodeCircle,
+                                  isCompleted && styles.stepNodeCircleCompleted,
+                                  isCurrent && styles.stepNodeCircleCurrent,
+                                ]}
+                              >
+                                {isCompleted ? (
+                                  <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                                ) : (
+                                  <View style={styles.stepNodeInnerDot} />
+                                )}
+                              </View>
+                              {idx < ORDER_STEPS.length - 1 && (
+                                <View
+                                  style={[
+                                    styles.stepConnectorLine,
+                                    idx < activeStepIndex && styles.stepConnectorLineCompleted,
+                                  ]}
+                                />
+                              )}
+                            </View>
+
+                            <View style={styles.stepTextCol}>
+                              <Text
+                                style={[
+                                  styles.stepLabelText,
+                                  isCompleted && styles.stepLabelTextCompleted,
+                                  isCurrent && styles.stepLabelTextCurrent,
+                                ]}
+                              >
+                                {step.label}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Items Card */}
+                  <View style={styles.detailCard}>
+                    <Text style={styles.cardHeading}>Purchased Items</Text>
+                    {Array.isArray(selectedModalOrder.items) && selectedModalOrder.items.map((item, i) => (
+                      <View key={i} style={styles.itemRow}>
+                        <View style={styles.itemThumb}>
+                          <Ionicons name="bag-handle" size={20} color={colors.primary} />
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={styles.itemTitle}>{item.titleSnapshot}</Text>
+                          <Text style={styles.itemMeta}>Qty: {item.quantity} • Unit: {formatKobo(item.unitPriceKobo)}</Text>
+                        </View>
+                        <Text style={styles.itemPrice}>{formatKobo(item.unitPriceKobo * item.quantity)}</Text>
+                      </View>
+                    ))}
+                  </View>
+
+                  {/* Summary Card */}
+                  <View style={styles.detailCard}>
+                    <Text style={styles.cardHeading}>Summary & Delivery</Text>
+                    <View style={styles.summaryLine}>
+                      <Text style={styles.summaryLabel}>Order Reference</Text>
+                      <Text style={styles.summaryVal}>#{selectedModalOrder.reference}</Text>
+                    </View>
+                    <View style={styles.summaryLine}>
+                      <Text style={styles.summaryLabel}>Order Date</Text>
+                      <Text style={styles.summaryVal}>{new Date(selectedModalOrder.createdAt).toLocaleString()}</Text>
+                    </View>
+                    <View style={[styles.summaryLine, styles.summaryTotalLine]}>
+                      <Text style={styles.summaryTotalLabel}>Total Paid</Text>
+                      <Text style={styles.summaryTotalVal}>{formatKobo(selectedModalOrder.totalKobo)}</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })()}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
+
+      {/* STACKED CARE BOOKING DETAILS MODAL (Opens on top of tracking modal) */}
+      <Modal
+        visible={Boolean(selectedModalServiceReq)}
+        animationType="slide"
+        onRequestClose={() => setSelectedModalServiceReq(null)}
+      >
+        <SafeAreaView style={styles.modalSafeArea}>
+          <View style={styles.modalHeaderRow}>
+            <Pressable onPress={() => setSelectedModalServiceReq(null)} style={styles.circleBtn}>
+              <Ionicons name="close" size={20} color="#0F172A" />
+            </Pressable>
+            <Text style={styles.modalHeaderTitle}>Care Booking Details</Text>
+            <View style={{ width: 40 }} />
+          </View>
+
+          <ScrollView contentContainerStyle={styles.modalScrollContent} showsVerticalScrollIndicator={false}>
+            {selectedModalServiceReq && (() => {
+              const activeStepIndex = getCareStepIndex(selectedModalServiceReq.status);
+              return (
+                <View style={{ gap: 16 }}>
+                  {/* Stepper Card */}
+                  <View style={styles.detailCard}>
+                    <View style={styles.statusCardTop}>
+                      <Text style={styles.cardHeading}>Booking Progress</Text>
+                      <View style={styles.statusBadge}>
+                        <Text style={styles.statusBadgeText}>{selectedModalServiceReq.status}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.stepperContainer}>
+                      {CARE_STEPS.map((step, idx) => {
+                        const isCompleted = idx <= activeStepIndex;
+                        const isCurrent = idx === activeStepIndex;
+                        return (
+                          <View key={step.key} style={styles.stepRow}>
+                            <View style={styles.stepIndicatorCol}>
+                              <View
+                                style={[
+                                  styles.stepNodeCircle,
+                                  isCompleted && styles.stepNodeCircleCompleted,
+                                  isCurrent && styles.stepNodeCircleCurrent,
+                                ]}
+                              >
+                                {isCompleted ? (
+                                  <Ionicons name="checkmark" size={12} color="#FFFFFF" />
+                                ) : (
+                                  <View style={styles.stepNodeInnerDot} />
+                                )}
+                              </View>
+                              {idx < CARE_STEPS.length - 1 && (
+                                <View
+                                  style={[
+                                    styles.stepConnectorLine,
+                                    idx < activeStepIndex && styles.stepConnectorLineCompleted,
+                                  ]}
+                                />
+                              )}
+                            </View>
+
+                            <View style={styles.stepTextCol}>
+                              <Text
+                                style={[
+                                  styles.stepLabelText,
+                                  isCompleted && styles.stepLabelTextCompleted,
+                                  isCurrent && styles.stepLabelTextCurrent,
+                                ]}
+                              >
+                                {step.label}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Service Info Card */}
+                  <View style={styles.detailCard}>
+                    <Text style={styles.cardHeading}>Service Information</Text>
+                    <View style={styles.serviceTitleRow}>
+                      <View style={styles.serviceIconBox}>
+                        <Ionicons name="medkit" size={22} color={colors.primary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.serviceMainTitle}>{selectedModalServiceReq.service?.title || 'Clinical Care Service'}</Text>
+                        <Text style={styles.serviceCategoryText}>Professional Home Nursing</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  {/* Summary Card */}
+                  <View style={styles.detailCard}>
+                    <Text style={styles.cardHeading}>Booking Summary</Text>
+                    <View style={styles.summaryLine}>
+                      <Text style={styles.summaryLabel}>Reference ID</Text>
+                      <Text style={styles.summaryVal}>#{selectedModalServiceReq.reference}</Text>
+                    </View>
+                    <View style={styles.summaryLine}>
+                      <Text style={styles.summaryLabel}>Location</Text>
+                      <Text style={styles.summaryVal} numberOfLines={2}>{selectedModalServiceReq.location || 'Client Residence'}</Text>
+                    </View>
+                    <View style={[styles.summaryLine, styles.summaryTotalLine]}>
+                      <Text style={styles.summaryTotalLabel}>Care Estimate</Text>
+                      <Text style={styles.summaryTotalVal}>{selectedModalServiceReq.amountKobo ? formatKobo(selectedModalServiceReq.amountKobo) : 'Custom Estimate'}</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })()}
           </ScrollView>
         </SafeAreaView>
       </Modal>
@@ -751,6 +1039,185 @@ const styles = StyleSheet.create({
   trackerDate: {
     color: '#94A3B8',
     fontSize: 11,
+  },
+  detailCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    gap: 14,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  statusCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cardHeading: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  statusBadge: {
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  statusBadgeText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  stepperContainer: {
+    paddingLeft: 4,
+    gap: 0,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    gap: 14,
+  },
+  stepIndicatorCol: {
+    alignItems: 'center',
+  },
+  stepNodeCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 2,
+  },
+  stepNodeCircleCompleted: {
+    backgroundColor: '#10B981',
+  },
+  stepNodeCircleCurrent: {
+    backgroundColor: colors.primary,
+  },
+  stepNodeInnerDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#94A3B8',
+  },
+  stepConnectorLine: {
+    width: 2,
+    height: 38,
+    backgroundColor: '#E2E8F0',
+    marginVertical: -2,
+  },
+  stepConnectorLineCompleted: {
+    backgroundColor: '#10B981',
+  },
+  stepTextCol: {
+    flex: 1,
+    paddingBottom: 20,
+    gap: 2,
+  },
+  stepLabelText: {
+    color: '#94A3B8',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  stepLabelTextCompleted: {
+    color: '#0F172A',
+    fontWeight: '700',
+  },
+  stepLabelTextCurrent: {
+    color: colors.primary,
+    fontWeight: '800',
+  },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+  },
+  itemThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFF1F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemTitle: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  itemMeta: {
+    color: '#64748B',
+    fontSize: 11,
+  },
+  itemPrice: {
+    color: '#0F172A',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  serviceTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  serviceIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 16,
+    backgroundColor: '#FFF1F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  serviceMainTitle: {
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  serviceCategoryText: {
+    color: '#64748B',
+    fontSize: 12,
+  },
+  summaryLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+  },
+  summaryLabel: {
+    color: '#64748B',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  summaryVal: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '700',
+    maxWidth: '55%',
+    textAlign: 'right',
+  },
+  summaryTotalLine: {
+    marginTop: 6,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  summaryTotalLabel: {
+    color: '#0F172A',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  summaryTotalVal: {
+    color: colors.primary,
+    fontSize: 16,
+    fontWeight: '800',
   },
   editFormContainer: {
     padding: 20,
