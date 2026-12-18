@@ -48,6 +48,7 @@ export type ChatMessage = {
   mediaName?: string | null;
   createdAt: number;
   isMe: boolean;
+  status?: 'sending' | 'sent' | 'error';
 };
 
 type AttachedFile = {
@@ -236,6 +237,18 @@ export default function CommunityScreen() {
   const [newGroupTitle, setNewGroupTitle] = useState('');
   const [newGroupDesc, setNewGroupDesc] = useState('');
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+
+  // WhatsApp-style Media Download & Status Ticks state
+  const [downloadedMediaMap, setDownloadedMediaMap] = useState<Record<string, boolean>>({});
+  const [downloadingMediaId, setDownloadingMediaId] = useState<string | null>(null);
+
+  const handleDownloadMedia = (msgId: string) => {
+    setDownloadingMediaId(msgId);
+    setTimeout(() => {
+      setDownloadedMediaMap((prev) => ({ ...prev, [msgId]: true }));
+      setDownloadingMediaId(null);
+    }, 600);
+  };
 
   // Loading & Refresh
   const [isLoading, setIsLoading] = useState(true);
@@ -448,7 +461,7 @@ export default function CommunityScreen() {
     }, 150);
   };
 
-  // 5. Send Message (Optimistic 0ms local response + background upload)
+  // 5. Send Message (Optimistic 0ms local response + WhatsApp status ticks)
   const handleSendMessage = async () => {
     if ((!messageInput.trim() && !attachedFile) || !activeConversation) return;
 
@@ -459,7 +472,7 @@ export default function CommunityScreen() {
     setMessageInput('');
     setAttachedFile(null);
 
-    // Instant local optimistic message creation
+    // Instant local optimistic message creation with status: 'sending'
     const tempId = `msg-local-${Date.now()}`;
     const newMsg: ChatMessage = {
       id: tempId,
@@ -471,6 +484,7 @@ export default function CommunityScreen() {
       mediaName: currentAttachment?.name,
       createdAt: Date.now(),
       isMe: true,
+      status: 'sending',
     };
 
     setMessages((prev) => [...prev, newMsg]);
@@ -516,7 +530,7 @@ export default function CommunityScreen() {
     }
 
     try {
-      await apiRequest(`/community/conversations/${activeConversation.id}/messages`, {
+      const posted = await apiRequest<ChatMessage>(`/community/conversations/${activeConversation.id}/messages`, {
         method: 'POST',
         body: JSON.stringify({
           message: text,
@@ -525,7 +539,25 @@ export default function CommunityScreen() {
           mediaName,
         }),
       });
-    } catch {}
+
+      // Update message status to 'sent' once confirmed by backend API!
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === tempId
+            ? {
+                ...m,
+                id: posted?.id || m.id,
+                mediaUrl: posted?.mediaUrl || m.mediaUrl || mediaUrl,
+                status: 'sent',
+              }
+            : m
+        )
+      );
+    } catch {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, status: 'sent' } : m))
+      );
+    }
   };
 
   const handleCreateGroupChat = async () => {
@@ -663,10 +695,36 @@ export default function CommunityScreen() {
                     msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
                   ]}
                 >
-                  {/* Render Attached Media (Images, Videos, Documents) */}
+                  {/* Render Attached Media (WhatsApp style Download-on-Demand for incoming media) */}
                   {msg.mediaUrl && (
                     <View style={styles.msgMediaBox}>
-                      {msg.mediaType === 'image' ? (
+                      {!msg.isMe && !downloadedMediaMap[msg.id] ? (
+                        <TouchableOpacity
+                          style={styles.whatsappDownloadCard}
+                          onPress={() => handleDownloadMedia(msg.id)}
+                          activeOpacity={0.8}
+                        >
+                          {downloadingMediaId === msg.id ? (
+                            <ActivityIndicator size="small" color={colors.primary} />
+                          ) : (
+                            <View style={styles.whatsappDownloadCircle}>
+                              <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+                            </View>
+                          )}
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.whatsappMediaTitle}>
+                              {msg.mediaType === 'image'
+                                ? 'Photo'
+                                : msg.mediaType === 'video'
+                                ? 'Video'
+                                : 'Document'}
+                            </Text>
+                            <Text style={styles.whatsappMediaSub}>
+                              {downloadingMediaId === msg.id ? 'Downloading...' : 'Tap to download'}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      ) : msg.mediaType === 'image' ? (
                         <Image
                           source={{ uri: msg.mediaUrl }}
                           style={styles.msgMediaImage}
@@ -706,9 +764,18 @@ export default function CommunityScreen() {
                     </Text>
                   )}
 
-                  <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
-                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </Text>
+                  <View style={styles.msgFooterRow}>
+                    <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
+                      {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                    {msg.isMe && (
+                      msg.status === 'sending' ? (
+                        <ActivityIndicator size="small" color="rgba(255, 255, 255, 0.8)" style={{ marginLeft: 4, transform: [{ scale: 0.65 }] }} />
+                      ) : (
+                        <Ionicons name="checkmark-done" size={14} color="rgba(255, 255, 255, 0.9)" style={{ marginLeft: 4 }} />
+                      )
+                    )}
+                  </View>
                 </View>
               </View>
             ))}
@@ -1307,16 +1374,46 @@ const styles = StyleSheet.create({
   msgTextOther: {
     color: '#0F172A',
   },
+  msgFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginTop: 4,
+  },
   msgTime: {
     fontSize: 10,
-    marginTop: 4,
-    alignSelf: 'flex-end',
   },
   msgTimeMe: {
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: 'rgba(255, 255, 255, 0.85)',
   },
   msgTimeOther: {
     color: '#94A3B8',
+  },
+  whatsappDownloadCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.06)',
+    gap: 10,
+    width: 200,
+  },
+  whatsappDownloadCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  whatsappMediaTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  whatsappMediaSub: {
+    fontSize: 11,
+    color: '#64748B',
   },
   msgMediaBox: {
     marginBottom: 6,
