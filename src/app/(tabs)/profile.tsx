@@ -410,7 +410,6 @@ export default function ProfileScreen() {
                 <Pressable
                   key={ord.id}
                   onPress={() => {
-                    setShowTrackingModal(false);
                     router.push({ pathname: '/order-details', params: { id: ord.id } });
                   }}
                   style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
@@ -438,7 +437,6 @@ export default function ProfileScreen() {
                 <Pressable
                   key={req.id}
                   onPress={() => {
-                    setShowTrackingModal(false);
                     router.push({ pathname: '/service-request-details', params: { id: req.id } });
                   }}
                   style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
