@@ -254,13 +254,7 @@ export default function CommunityScreen() {
 
   const handlePlayVideo = (videoUrl?: string | null) => {
     if (!videoUrl) return;
-    if (videoUrl.startsWith('http://') || videoUrl.startsWith('https://')) {
-      setPlayingVideoUrl(videoUrl);
-    } else {
-      void Linking.openURL(videoUrl).catch(() => {
-        setPlayingVideoUrl(videoUrl);
-      });
-    }
+    setPlayingVideoUrl(videoUrl);
   };
 
   // Loading & Refresh
@@ -939,6 +933,7 @@ export default function CommunityScreen() {
                   allowsFullscreenVideo
                   allowFileAccess
                   allowUniversalAccessFromFileURLs
+                  allowFileAccessFromFileURLs
                   mixedContentMode="always"
                   mediaPlaybackRequiresUserAction={false}
                   javaScriptEnabled
@@ -968,13 +963,6 @@ export default function CommunityScreen() {
                           `,
                         }
                   }
-                  onError={() => {
-                    if (playingVideoUrl) {
-                      const urlToOpen = playingVideoUrl;
-                      setPlayingVideoUrl(null);
-                      void Linking.openURL(urlToOpen).catch(() => {});
-                    }
-                  }}
                 />
               )}
             </SafeAreaView>
