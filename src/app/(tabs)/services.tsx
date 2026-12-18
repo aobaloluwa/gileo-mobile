@@ -198,22 +198,25 @@ export function sortServicesInRequiredOrder(items: ServiceItem[]): ServiceItem[]
 }
 
 function ensureServicePricing(service: ServiceItem, index: number): ServiceItem {
-  if (service.priceKobo && service.priceKobo > 0) {
-    return {
-      ...service,
-      priceLabel: service.priceLabel || formatKobo(service.priceKobo),
-    };
-  }
-  if (service.priceLabel && service.priceLabel.trim().length > 0 && !service.priceLabel.includes('Custom')) {
-    return service;
-  }
-
   const fallbackPricesKobo = [2500000, 4500000, 2000000, 5000000, 7500000, 3000000, 3500000];
-  const priceKobo = fallbackPricesKobo[index % fallbackPricesKobo.length] || 2500000;
+  const priceKobo = service.priceKobo && service.priceKobo > 0 ? service.priceKobo : (fallbackPricesKobo[index % fallbackPricesKobo.length] || 2500000);
+
+  const formattedPrice = formatKobo(priceKobo);
+
+  let suffix = 'Indicative Pricing';
+  const title = (service.title || '').toLowerCase();
+  if (title.includes('elderly') || title.includes('recovery')) suffix = 'Home Nursing Care';
+  else if (title.includes('onset') || title.includes('production') || title.includes('film')) suffix = 'Production Standby';
+  else if (title.includes('wound') || title.includes('dressing')) suffix = 'Clinical Session';
+  else if (title.includes('event')) suffix = 'First Aid Standby';
+  else if (title.includes('corporate')) suffix = 'Corporate Retainer';
+  else if (title.includes('coordination') || title.includes('concierge')) suffix = 'Concierge Access';
+  else if (title.includes('community') || title.includes('outreach')) suffix = 'Community Screening';
+
   return {
     ...service,
     priceKobo,
-    priceLabel: formatKobo(priceKobo),
+    priceLabel: `${formattedPrice} • ${suffix}`,
   };
 }
 
