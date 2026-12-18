@@ -939,30 +939,40 @@ export default function CommunityScreen() {
                   javaScriptEnabled
                   domStorageEnabled
                   style={{ flex: 1, backgroundColor: '#000000' }}
-                  source={
-                    playingVideoUrl.startsWith('http://') || playingVideoUrl.startsWith('https://')
-                      ? { uri: playingVideoUrl }
-                      : {
-                          html: `
-                            <!DOCTYPE html>
-                            <html>
-                              <head>
-                                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-                                <style>
-                                  body, html {
-                                    margin: 0; padding: 0; width: 100%; height: 100%;
-                                    background-color: #000000; display: flex; align-items: center; justify-content: center;
-                                  }
-                                  video { width: 100%; height: 100%; object-fit: contain; }
-                                </style>
-                              </head>
-                              <body>
-                                <video src="${playingVideoUrl}" controls autoplay playsinline preload="auto"></video>
-                              </body>
-                            </html>
-                          `,
-                        }
-                  }
+                  source={{
+                    html: `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+                          <style>
+                            * { margin: 0; padding: 0; box-sizing: border-box; }
+                            body, html {
+                              width: 100%; height: 100%;
+                              background-color: #000000;
+                              display: flex; align-items: center; justify-content: center;
+                              overflow: hidden;
+                            }
+                            video {
+                              width: 100%; height: 100%;
+                              max-width: 100vw; max-height: 100vh;
+                              object-fit: contain;
+                            }
+                          </style>
+                        </head>
+                        <body>
+                          <video
+                            src="${playingVideoUrl}"
+                            controls
+                            autoplay
+                            playsinline
+                            webkit-playsinline
+                            preload="auto"
+                          ></video>
+                        </body>
+                      </html>
+                    `,
+                  }}
                 />
               )}
             </SafeAreaView>
