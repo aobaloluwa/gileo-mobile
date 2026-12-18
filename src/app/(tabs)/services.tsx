@@ -1495,15 +1495,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   cardPriceLabel: {
-    color: '#94A3B8',
-    fontSize: 9,
+    color: '#475569',
+    fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   cardPrice: {
     color: '#F10505',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 17,
+    fontWeight: '900',
+    letterSpacing: -0.2,
   },
   requestPillBtn: {
     flexDirection: 'row',
