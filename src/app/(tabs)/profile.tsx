@@ -416,7 +416,7 @@ export default function ProfileScreen() {
                   style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
                 >
                   <View style={styles.trackerTopRow}>
-                    <Text style={styles.trackerRef}>Order #{ord.reference}</Text>
+                    <Text style={styles.trackerRef} numberOfLines={1}>Order #{ord.reference}</Text>
                     <View style={styles.statusPill}>
                       <Text style={styles.statusPillText}>{ord.status}</Text>
                     </View>
@@ -444,7 +444,7 @@ export default function ProfileScreen() {
                   style={({ pressed }) => [styles.trackerCard, pressed && styles.pressed]}
                 >
                   <View style={styles.trackerTopRow}>
-                    <Text style={styles.trackerRef}>{req.service?.title || 'Care Booking'}</Text>
+                    <Text style={styles.trackerRef} numberOfLines={1}>{req.service?.title || 'Care Booking'}</Text>
                     <View style={styles.statusPill}>
                       <Text style={styles.statusPillText}>{req.status}</Text>
                     </View>
@@ -723,19 +723,22 @@ const styles = StyleSheet.create({
   },
   trackerTopRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
   },
   trackerRef: {
     color: '#0F172A',
     fontSize: 14,
     fontWeight: '700',
+    flex: 1,
   },
   statusPill: {
     backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
+    flexShrink: 0,
   },
   statusPillText: {
     color: '#1D4ED8',
