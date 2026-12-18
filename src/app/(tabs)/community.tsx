@@ -368,13 +368,18 @@ export default function CommunityScreen() {
 
   // 4. Media Pickers (Image, Video, Document)
   const pickImage = async () => {
-    setIsAttachMenuVisible(false);
     try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        alert('Permission to access photos is required to attach images.');
+        return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         quality: 0.8,
       });
+      setIsAttachMenuVisible(false);
       if (!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
         setAttachedFile({
@@ -383,17 +388,25 @@ export default function CommunityScreen() {
           name: asset.fileName || `image_${Date.now()}.jpg`,
         });
       }
-    } catch {}
+    } catch (err: any) {
+      setIsAttachMenuVisible(false);
+      console.error('Pick image error:', err);
+    }
   };
 
   const pickVideo = async () => {
-    setIsAttachMenuVisible(false);
     try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        alert('Permission to access media library is required to attach videos.');
+        return;
+      }
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['videos'],
+        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
         allowsEditing: true,
         quality: 0.8,
       });
+      setIsAttachMenuVisible(false);
       if (!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
         setAttachedFile({
@@ -402,16 +415,19 @@ export default function CommunityScreen() {
           name: asset.fileName || `video_${Date.now()}.mp4`,
         });
       }
-    } catch {}
+    } catch (err: any) {
+      setIsAttachMenuVisible(false);
+      console.error('Pick video error:', err);
+    }
   };
 
   const pickDocument = async () => {
-    setIsAttachMenuVisible(false);
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: '*/*',
         copyToCacheDirectory: true,
       });
+      setIsAttachMenuVisible(false);
       if (!result.canceled && result.assets?.[0]?.uri) {
         const doc = result.assets[0];
         setAttachedFile({
@@ -420,7 +436,10 @@ export default function CommunityScreen() {
           name: doc.name || `document_${Date.now()}.pdf`,
         });
       }
-    } catch {}
+    } catch (err: any) {
+      setIsAttachMenuVisible(false);
+      console.error('Pick document error:', err);
+    }
   };
 
   // 5. Send Message (Optimistic 0ms local response + background upload)
@@ -748,12 +767,17 @@ export default function CommunityScreen() {
           </View>
 
           {/* Attachment Selector Modal Sheet */}
-          <Modal visible={isAttachMenuVisible} transparent animationType="fade">
+          <Modal
+            visible={isAttachMenuVisible}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setIsAttachMenuVisible(false)}
+          >
             <Pressable style={styles.attachModalOverlay} onPress={() => setIsAttachMenuVisible(false)}>
-              <View style={styles.attachMenuCard}>
+              <Pressable style={styles.attachMenuCard} onPress={(e) => e.stopPropagation()}>
                 <Text style={styles.attachMenuTitle}>Attach Media or Document</Text>
 
-                <TouchableOpacity style={styles.attachOptionRow} onPress={pickImage}>
+                <TouchableOpacity style={styles.attachOptionRow} onPress={pickImage} activeOpacity={0.7}>
                   <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
                     <Ionicons name="image" size={22} color={colors.primary} />
                   </View>
@@ -763,7 +787,7 @@ export default function CommunityScreen() {
                   </View>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.attachOptionRow} onPress={pickVideo}>
+                <TouchableOpacity style={styles.attachOptionRow} onPress={pickVideo} activeOpacity={0.7}>
                   <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
                     <Ionicons name="videocam" size={22} color={colors.primary} />
                   </View>
@@ -773,7 +797,7 @@ export default function CommunityScreen() {
                   </View>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.attachOptionRow} onPress={pickDocument}>
+                <TouchableOpacity style={styles.attachOptionRow} onPress={pickDocument} activeOpacity={0.7}>
                   <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
                     <Ionicons name="document-text" size={22} color={colors.primary} />
                   </View>
@@ -786,7 +810,7 @@ export default function CommunityScreen() {
                 <TouchableOpacity style={styles.attachCancelBtn} onPress={() => setIsAttachMenuVisible(false)}>
                   <Text style={styles.attachCancelBtnText}>Cancel</Text>
                 </TouchableOpacity>
-              </View>
+              </Pressable>
             </Pressable>
           </Modal>
         </KeyboardAvoidingView>
