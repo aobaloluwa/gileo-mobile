@@ -1,475 +1,999 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Easing,
   Image,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { apiRequest } from '../../services/api';
+import { apiRequest, API_BASE_URL, uploadMediaApi } from '../../services/api';
 import { AuthUser, getStoredAccessToken, getStoredUser } from '../../services/auth';
-import { colors, formatKobo } from '../../theme/colors';
+import { colors } from '../../theme/colors';
 
-type Conversation = {
+export type Conversation = {
   id: string;
   title: string;
   isGroup: boolean;
+  avatarUrl?: string;
   updatedAt: number;
-  lastMessage?: { text: string; senderName: string; createdAt: number } | null;
+  unreadCount?: number;
+  lastMessage?: { text?: string; senderName: string; createdAt: number } | null;
   membersCount: number;
+  isFavorite?: boolean;
 };
 
-type ChatMessage = {
+export type ChatMessage = {
   id: string;
   senderId: string;
   senderName: string;
-  message: string;
+  senderAvatar?: string;
+  message?: string;
+  mediaUrl?: string | null;
+  mediaType?: 'image' | 'video' | 'document' | string | null;
+  mediaName?: string | null;
   createdAt: number;
   isMe: boolean;
 };
 
-type ElevateCourse = {
-  id: string;
-  title: string;
-  category: string;
-  duration: string;
-  instructor: string;
-  description: string;
+type AttachedFile = {
+  uri: string;
+  type: 'image' | 'video' | 'document';
+  name: string;
 };
 
-const defaultConversations: Conversation[] = [
+const DEFAULT_CONVERSATIONS: Conversation[] = [
   {
-    id: 'default-nurses-room',
-    title: 'Gileo General Nurses Room',
+    id: 'general-verified-group',
+    title: 'GILEO Verified Professionals Group',
     isGroup: true,
-    updatedAt: Date.now(),
-    membersCount: 1,
-    lastMessage: { text: 'Welcome to the Gileo Nurses Community chat!', senderName: 'Gileo Desk', createdAt: Date.now() },
+    avatarUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=150',
+    updatedAt: Date.now() - 1000 * 60 * 2,
+    unreadCount: 3,
+    membersCount: 42,
+    lastMessage: {
+      text: 'Welcome all! Feel free to discuss clinical cases, shift updates & best practices.',
+      senderName: 'Dr. Sarah Jenkins',
+      createdAt: Date.now() - 1000 * 60 * 2,
+    },
+    isFavorite: true,
   },
   {
-    id: 'default-clinical-network',
-    title: 'Clinical Peer Network',
-    isGroup: true,
-    updatedAt: Date.now(),
-    membersCount: 1,
-    lastMessage: { text: 'Discuss patient care protocols and shift handovers here.', senderName: 'Coordinator', createdAt: Date.now() },
+    id: 'alex-thompson',
+    title: 'Alex Thompson',
+    isGroup: false,
+    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    updatedAt: Date.now() - 1000 * 60 * 5,
+    unreadCount: 1,
+    membersCount: 2,
+    lastMessage: {
+      text: "How's yesterday meet-up?",
+      senderName: 'Alex Thompson',
+      createdAt: Date.now() - 1000 * 60 * 5,
+    },
+    isFavorite: true,
+  },
+  {
+    id: 'jordan-lee',
+    title: 'Jordan Lee',
+    isGroup: false,
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+    updatedAt: Date.now() - 1000 * 60 * 25,
+    unreadCount: 2,
+    membersCount: 2,
+    lastMessage: {
+      text: 'Looking forward to our project...',
+      senderName: 'Jordan Lee',
+      createdAt: Date.now() - 1000 * 60 * 25,
+    },
+    isFavorite: true,
+  },
+  {
+    id: 'samantha-green',
+    title: 'Samantha Green',
+    isGroup: false,
+    avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+    updatedAt: Date.now() - 1000 * 60 * 70,
+    unreadCount: 3,
+    membersCount: 2,
+    lastMessage: {
+      text: 'Can we discuss the design fe...',
+      senderName: 'Samantha Green',
+      createdAt: Date.now() - 1000 * 60 * 70,
+    },
+    isFavorite: true,
+  },
+  {
+    id: 'michael-brown',
+    title: 'Michael Brown',
+    isGroup: false,
+    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+    updatedAt: Date.now() - 1000 * 60 * 180,
+    unreadCount: 4,
+    membersCount: 2,
+    lastMessage: {
+      text: 'Will you be attending the wor...',
+      senderName: 'Michael Brown',
+      createdAt: Date.now() - 1000 * 60 * 180,
+    },
+    isFavorite: false,
   },
 ];
 
+const DEFAULT_MESSAGES_MAP: Record<string, ChatMessage[]> = {
+  'general-verified-group': [
+    {
+      id: 'msg-g1',
+      senderId: 'user-dr-sarah',
+      senderName: 'Dr. Sarah Jenkins',
+      senderAvatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=150',
+      message: 'Hello everyone! Welcome to the GILEO General Group Chat for Verified Professionals.',
+      createdAt: Date.now() - 1000 * 60 * 60,
+      isMe: false,
+    },
+    {
+      id: 'msg-g2',
+      senderId: 'user-alex',
+      senderName: 'Alex Thompson',
+      senderAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      message: 'Great to be connected here! Looking forward to sharing shift protocols and insights.',
+      createdAt: Date.now() - 1000 * 60 * 45,
+      isMe: false,
+    },
+    {
+      id: 'msg-g3',
+      senderId: 'user-me',
+      senderName: 'You',
+      message: 'Glad to join the group! Excited to collaborate with fellow verified nurses & clinicians.',
+      createdAt: Date.now() - 1000 * 60 * 15,
+      isMe: true,
+    },
+  ],
+  'alex-thompson': [
+    {
+      id: 'msg-a1',
+      senderId: 'alex-thompson',
+      senderName: 'Alex Thompson',
+      message: 'Hey! How are you?',
+      createdAt: Date.now() - 1000 * 60 * 12,
+      isMe: false,
+    },
+    {
+      id: 'msg-a2',
+      senderId: 'user-me',
+      senderName: 'You',
+      message: "Hi Alex! I'm good, thanks! How about you?",
+      createdAt: Date.now() - 1000 * 60 * 10,
+      isMe: true,
+    },
+    {
+      id: 'msg-a3',
+      senderId: 'alex-thompson',
+      senderName: 'Alex Thompson',
+      message: 'Great! Just finished work 🎉',
+      createdAt: Date.now() - 1000 * 60 * 8,
+      isMe: false,
+    },
+    {
+      id: 'msg-a4',
+      senderId: 'user-me',
+      senderName: 'You',
+      message: 'Nice! Wanna grab coffee later?',
+      createdAt: Date.now() - 1000 * 60 * 6,
+      isMe: true,
+    },
+    {
+      id: 'msg-a5',
+      senderId: 'alex-thompson',
+      senderName: 'Alex Thompson',
+      message: 'Sounds perfect! Where?',
+      createdAt: Date.now() - 1000 * 60 * 5,
+      isMe: false,
+    },
+  ],
+};
+
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [activeTab, setActiveTab] = useState<'chats' | 'elevate'>('chats');
+  const navigation = useNavigation();
 
-  const [conversations, setConversations] = useState<Conversation[]>(defaultConversations);
-  const [activeConversation, setActiveConversation] = useState<Conversation | null>(defaultConversations[0]);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isVerifiedProf, setIsVerifiedProf] = useState(false);
+
+  // Single Chat detail view (null = showing the Chats List screen)
+  const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
+
+  // Search & Filter state (Removed 'Groups' pill per requirements)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState<'All' | 'Unread' | 'Favorites'>('All');
+
+  // Conversations & Messages Data
+  const [conversations, setConversations] = useState<Conversation[]>(DEFAULT_CONVERSATIONS);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
-  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
 
-  const [elevateCourses, setElevateCourses] = useState<ElevateCourse[]>([]);
+  // Media Attachment State
+  const [attachedFile, setAttachedFile] = useState<AttachedFile | null>(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const [isAttachMenuVisible, setIsAttachMenuVisible] = useState(false);
+
+  // Create Group Modal
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [newGroupTitle, setNewGroupTitle] = useState('');
+  const [newGroupDesc, setNewGroupDesc] = useState('');
+  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+
+  // Loading & Refresh
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const scrollViewRef = useRef<any>(null);
 
-  const loadCommunityData = async () => {
+  // 1. Hide bottom navigation bar when opening a chat
+  useEffect(() => {
+    navigation.setOptions({
+      tabBarStyle: activeConversation
+        ? { display: 'none' }
+        : {
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
+            borderTopWidth: 1,
+            height: 62 + insets.bottom,
+            paddingTop: 7,
+            paddingBottom: Math.max(insets.bottom, 8),
+          },
+    });
+  }, [activeConversation, navigation, insets.bottom]);
+
+  // 2. Automatic general group chat creation / auto-join logic for verified professionals
+  const checkAndJoinVerifiedGeneralGroup = async () => {
     try {
       const u = await getStoredUser();
       setUser(u);
 
-      const [convsRes, elevateRes] = await Promise.allSettled([
-        apiRequest<Conversation[]>('/community/conversations'),
-        apiRequest<ElevateCourse[]>('/community/elevate'),
-      ]);
+      const profile = await apiRequest<any>('/profile/me').catch(() => null);
+      const isVerified = Boolean(
+        profile?.isVerifiedProfessional ||
+        profile?.isHealthcareProvider ||
+        profile?.role === 'ADMIN' ||
+        u?.role === 'ADMIN'
+      );
+      setIsVerifiedProf(isVerified);
 
-      if (convsRes.status === 'fulfilled' && Array.isArray(convsRes.value)) {
-        let list = convsRes.value;
-        if (list.length === 0) {
-          list = defaultConversations;
-        }
-        setConversations(list);
-        if (!activeConversation || !list.some((c) => c.id === activeConversation.id)) {
-          setActiveConversation(list[0]);
-        }
+      if (isVerified) {
+        await apiRequest('/community/conversations/join-general', {
+          method: 'POST',
+        }).catch(() => {});
       }
 
-      if (elevateRes.status === 'fulfilled' && Array.isArray(elevateRes.value)) {
-        setElevateCourses(elevateRes.value);
+      const apiConvs = await apiRequest<Conversation[]>('/community/conversations').catch(() => null);
+      if (Array.isArray(apiConvs) && apiConvs.length > 0) {
+        setConversations(apiConvs);
+      } else {
+        setConversations(DEFAULT_CONVERSATIONS);
       }
     } catch {
+      setConversations(DEFAULT_CONVERSATIONS);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const loadMessages = async (convId: string) => {
+  const loadMessagesForConversation = async (convId: string, silent = false) => {
     try {
-      const msgs = await apiRequest<ChatMessage[]>(`/community/conversations/${convId}/messages`);
-      if (Array.isArray(msgs)) {
-        setMessages(msgs);
+      const apiMsgs = await apiRequest<ChatMessage[]>(`/community/conversations/${convId}/messages`).catch(() => null);
+      if (Array.isArray(apiMsgs) && apiMsgs.length > 0) {
+        setMessages(apiMsgs);
+      } else if (!silent) {
+        setMessages(DEFAULT_MESSAGES_MAP[convId] || []);
       }
     } catch {
-      // Fallback starter messages if endpoint is empty
-      setMessages([
-        {
-          id: 'welcome-msg',
-          senderId: 'system',
-          senderName: 'Gileo Community Desk',
-          message: 'Welcome to the secure GILEO Nurses Community chat! Connect, network, and discuss professional clinical care.',
-          createdAt: Date.now(),
-          isMe: false,
-        },
-      ]);
+      if (!silent) {
+        setMessages(DEFAULT_MESSAGES_MAP[convId] || []);
+      }
     }
   };
 
   useEffect(() => {
-    void loadCommunityData();
+    void checkAndJoinVerifiedGeneralGroup();
   }, []);
 
+  // 3. Real-time background listener for chat messages
   useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | null = null;
+    let eventSource: any = null;
+
     if (activeConversation) {
-      if (activeConversation.id.startsWith('default-')) {
-        setMessages([
-          {
-            id: 'welcome-msg',
-            senderId: 'system',
-            senderName: 'Gileo Community Desk',
-            message: `Welcome to ${activeConversation.title}! You are connected with verified professional nurses.`,
-            createdAt: Date.now(),
-            isMe: false,
-          },
-        ]);
-      } else {
-        void loadMessages(activeConversation.id);
-      }
+      void loadMessagesForConversation(activeConversation.id);
+
+      // Listen via Server-Sent Events (SSE) if supported or fallback to fast poll
+      try {
+        const streamUrl = `${API_BASE_URL}/community/conversations/${activeConversation.id}/stream`;
+        if (typeof EventSource !== 'undefined') {
+          eventSource = new EventSource(streamUrl);
+          eventSource.onmessage = (event: any) => {
+            try {
+              const data = JSON.parse(event.data);
+              if (data && data.id) {
+                setMessages((prev) => {
+                  if (prev.some((m) => m.id === data.id)) return prev;
+                  return [...prev, data];
+                });
+              }
+            } catch {}
+          };
+        }
+      } catch {}
+
+      // Fast auto-sync listener every 2.5 seconds so messages load automatically
+      interval = setInterval(() => {
+        void loadMessagesForConversation(activeConversation.id, true);
+      }, 2500);
     }
+
+    return () => {
+      if (interval) clearInterval(interval);
+      if (eventSource && eventSource.close) eventSource.close();
+    };
   }, [activeConversation]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    try {
-      await loadCommunityData();
-      if (activeConversation && !activeConversation.id.startsWith('default-')) {
-        await loadMessages(activeConversation.id);
-      }
-    } finally {
-      setRefreshing(false);
+    await checkAndJoinVerifiedGeneralGroup();
+    if (activeConversation) {
+      await loadMessagesForConversation(activeConversation.id);
     }
+    setRefreshing(false);
   };
 
+  // 4. Media Pickers (Image, Video, Document)
+  const pickImage = async () => {
+    setIsAttachMenuVisible(false);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const asset = result.assets[0];
+        setAttachedFile({
+          uri: asset.uri,
+          type: 'image',
+          name: asset.fileName || `image_${Date.now()}.jpg`,
+        });
+      }
+    } catch {}
+  };
+
+  const pickVideo = async () => {
+    setIsAttachMenuVisible(false);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['videos'],
+        allowsEditing: true,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const asset = result.assets[0];
+        setAttachedFile({
+          uri: asset.uri,
+          type: 'video',
+          name: asset.fileName || `video_${Date.now()}.mp4`,
+        });
+      }
+    } catch {}
+  };
+
+  const pickDocument = async () => {
+    setIsAttachMenuVisible(false);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: '*/*',
+        copyToCacheDirectory: true,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const doc = result.assets[0];
+        setAttachedFile({
+          uri: doc.uri,
+          type: 'document',
+          name: doc.name || `document_${Date.now()}.pdf`,
+        });
+      }
+    } catch {}
+  };
+
+  // 5. Send Message (with attached Media + text)
   const handleSendMessage = async () => {
-    if (!messageInput.trim() || !activeConversation) return;
+    if ((!messageInput.trim() && !attachedFile) || !activeConversation) return;
+
     const text = messageInput.trim();
+    const currentAttachment = attachedFile;
+
     setMessageInput('');
+    setAttachedFile(null);
+    setIsUploadingMedia(true);
 
-    if (activeConversation.id.startsWith('default-')) {
-      // Local append for demo/fallback rooms
-      const newMsg: ChatMessage = {
-        id: `local-${Date.now()}`,
-        senderId: user?.id || 'me',
-        senderName: user?.displayName || 'Nurse',
-        message: text,
-        createdAt: Date.now(),
-        isMe: true,
+    let mediaUrl: string | undefined = undefined;
+    let mediaType: 'image' | 'video' | 'document' | undefined = undefined;
+    let mediaName: string | undefined = undefined;
+
+    if (currentAttachment) {
+      try {
+        const uploadRes = await uploadMediaApi(
+          currentAttachment.uri,
+          currentAttachment.type,
+          currentAttachment.name
+        );
+        mediaUrl = uploadRes.url;
+        mediaType = currentAttachment.type;
+        mediaName = currentAttachment.name;
+      } catch (err: any) {
+        console.error('Failed to upload media:', err);
+      } finally {
+        setIsUploadingMedia(false);
+      }
+    }
+
+    const tempId = `msg-local-${Date.now()}`;
+    const newMsg: ChatMessage = {
+      id: tempId,
+      senderId: user?.id || 'me',
+      senderName: user?.displayName || 'You',
+      message: text,
+      mediaUrl: mediaUrl || currentAttachment?.uri,
+      mediaType: mediaType || currentAttachment?.type,
+      mediaName: mediaName || currentAttachment?.name,
+      createdAt: Date.now(),
+      isMe: true,
+    };
+
+    setMessages((prev) => [...prev, newMsg]);
+
+    setConversations((prev) =>
+      prev.map((c) =>
+        c.id === activeConversation.id
+          ? {
+              ...c,
+              updatedAt: Date.now(),
+              lastMessage: {
+                text: text || (mediaType ? `[${mediaType.toUpperCase()}]` : 'Sent media'),
+                senderName: 'You',
+                createdAt: Date.now(),
+              },
+            }
+          : c
+      )
+    );
+
+    try {
+      await apiRequest(`/community/conversations/${activeConversation.id}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          message: text,
+          mediaUrl,
+          mediaType,
+          mediaName,
+        }),
+      });
+      void loadMessagesForConversation(activeConversation.id, true);
+    } catch {}
+  };
+
+  const handleCreateGroupChat = async () => {
+    if (!newGroupTitle.trim()) return;
+    setIsCreatingGroup(true);
+
+    try {
+      const created = await apiRequest<Conversation>('/community/conversations', {
+        method: 'POST',
+        body: JSON.stringify({ title: newGroupTitle.trim(), description: newGroupDesc.trim(), isGroup: true }),
+      }).catch(() => null);
+
+      const newConv: Conversation = created || {
+        id: `group-${Date.now()}`,
+        title: newGroupTitle.trim(),
+        isGroup: true,
+        updatedAt: Date.now(),
+        unreadCount: 0,
+        membersCount: 1,
+        lastMessage: { text: 'Group chat created. Welcome everyone!', senderName: user?.displayName || 'Host', createdAt: Date.now() },
+        isFavorite: false,
       };
-      setMessages((prev) => [...prev, newMsg]);
-      return;
-    }
 
-    try {
-      if (editingMessageId) {
-        await apiRequest(`/community/messages/${editingMessageId}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ message: text }),
-        });
-        setEditingMessageId(null);
-      } else {
-        await apiRequest(`/community/conversations/${activeConversation.id}/messages`, {
-          method: 'POST',
-          body: JSON.stringify({ message: text }),
-        });
-      }
-      await loadMessages(activeConversation.id);
-    } catch {}
+      setConversations((prev) => [newConv, ...prev]);
+      setActiveConversation(newConv);
+      setIsModalVisible(false);
+      setNewGroupTitle('');
+      setNewGroupDesc('');
+    } finally {
+      setIsCreatingGroup(false);
+    }
   };
 
-  const handleDeleteMessage = async (msgId: string) => {
-    if (msgId.startsWith('local-')) {
-      setMessages((prev) => prev.filter((m) => m.id !== msgId));
-      return;
-    }
-    try {
-      await apiRequest(`/community/messages/${msgId}`, { method: 'DELETE' });
-      if (activeConversation) {
-        await loadMessages(activeConversation.id);
-      }
-    } catch {}
-  };
+  // Filter conversations based on search and active tab pill (Groups removed)
+  const filteredConversations = conversations.filter((conv) => {
+    const matchesSearch =
+      conv.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (conv.lastMessage?.text || '').toLowerCase().includes(searchQuery.toLowerCase());
 
-  const firstName = user?.displayName || 'Nurse';
+    if (!matchesSearch) return false;
+
+    if (activeFilter === 'Unread') return (conv.unreadCount || 0) > 0;
+    if (activeFilter === 'Favorites') return Boolean(conv.isFavorite);
+    return true; // 'All'
+  });
+
+  const totalUnreadCount = conversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0);
+  const totalFavoritesCount = conversations.filter((c) => c.isFavorite).length;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* Header */}
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeftContainer}>
-          <View style={styles.headerAvatarCircle}>
-            <Text style={styles.headerAvatarInitial}>
-              {firstName.charAt(0).toUpperCase()}
-            </Text>
-          </View>
-          <View style={styles.headerTextGroup}>
-            <Text style={styles.headerHelloText} numberOfLines={1}>Nurses Community</Text>
-            <Text style={styles.headerSubText} numberOfLines={1}>
-              Secure professional clinical network & chat
-            </Text>
-          </View>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/notifications')}
-          style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+      {/* SCREEN 2: Chat Detail View (Bottom tab bar hidden when activeConversation is set) */}
+      {activeConversation ? (
+        <KeyboardAvoidingView
+          style={styles.chatDetailScreen}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
         >
-          <Ionicons name="notifications-outline" size={20} color="#0F172A" />
-        </Pressable>
-      </View>
+          {/* Header */}
+          <View style={styles.chatDetailHeader}>
+            <TouchableOpacity
+              style={styles.backBtn}
+              onPress={() => setActiveConversation(null)}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <Ionicons name="chevron-back" size={24} color={colors.text} />
+            </TouchableOpacity>
 
-      {/* Main Tab Switcher */}
-      <View style={styles.mainTabRow}>
-        <Pressable
-          style={[styles.mainTabBtn, activeTab === 'chats' && styles.mainTabBtnActive]}
-          onPress={() => setActiveTab('chats')}
-        >
-          <Ionicons
-            name="chatbubbles-outline"
-            size={16}
-            color={activeTab === 'chats' ? '#FFFFFF' : '#64748B'}
-          />
-          <Text style={[styles.mainTabText, activeTab === 'chats' && styles.mainTabTextActive]}>
-            Secure Chats
-          </Text>
-        </Pressable>
-
-        <Pressable
-          style={[styles.mainTabBtn, activeTab === 'elevate' && styles.mainTabBtnActive]}
-          onPress={() => setActiveTab('elevate')}
-        >
-          <Ionicons
-            name="school-outline"
-            size={16}
-            color={activeTab === 'elevate' ? '#FFFFFF' : '#64748B'}
-          />
-          <Text style={[styles.mainTabText, activeTab === 'elevate' && styles.mainTabTextActive]}>
-            GILEO Elevate
-          </Text>
-        </Pressable>
-      </View>
-
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading professional community...</Text>
-        </View>
-      ) : activeTab === 'chats' ? (
-        /* WHATSAPP STYLE CHAT INTERFACE */
-        <View style={styles.chatContainer}>
-          {/* Conversations Sidebar / List */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.convListRow}
-          >
-            {conversations.map((conv) => {
-              const isActive = activeConversation?.id === conv.id;
-              return (
-                <Pressable
-                  key={conv.id}
-                  onPress={() => setActiveConversation(conv)}
-                  style={[styles.convPill, isActive && styles.convPillActive]}
-                >
-                  <Ionicons
-                    name="people"
-                    size={16}
-                    color={isActive ? '#FFFFFF' : colors.primary}
-                  />
-                  <Text style={[styles.convPillText, isActive && styles.convPillTextActive]}>
-                    {conv.title}
+            <View style={styles.chatDetailHeaderAvatar}>
+              {activeConversation.avatarUrl ? (
+                <Image source={{ uri: activeConversation.avatarUrl }} style={styles.avatarImg} />
+              ) : (
+                <View style={styles.avatarFallbackCircle}>
+                  <Text style={styles.avatarInitial}>
+                    {activeConversation.title.charAt(0).toUpperCase()}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-
-          {/* Active Chat Room */}
-          {activeConversation ? (
-            <View style={styles.chatRoomBox}>
-              <View style={styles.chatRoomHeader}>
-                <View style={styles.chatRoomIcon}>
-                  <Ionicons name="chatbubbles" size={18} color="#FFFFFF" />
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.chatRoomTitle} numberOfLines={1}>{activeConversation.title}</Text>
-                  <Text style={styles.chatRoomSub}>{activeConversation.membersCount} verified members online</Text>
+              )}
+            </View>
+
+            <View style={styles.chatDetailHeaderTextGroup}>
+              <Text style={styles.chatDetailTitle} numberOfLines={1}>
+                {activeConversation.title}
+              </Text>
+              <Text style={styles.chatDetailSubtitle}>
+                {activeConversation.isGroup
+                  ? `${activeConversation.membersCount} Members • Online`
+                  : 'Online'}
+              </Text>
+            </View>
+
+            <View style={styles.chatDetailHeaderActions}>
+              <TouchableOpacity style={styles.headerActionIconBtn}>
+                <Ionicons name="call-outline" size={20} color={colors.text} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.headerActionIconBtn}>
+                <Ionicons name="videocam-outline" size={20} color={colors.text} />
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.headerActionIconBtn}>
+                <Ionicons name="ellipsis-vertical" size={20} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Messages Body ScrollView */}
+          <ScrollView
+            ref={scrollViewRef}
+            contentContainerStyle={styles.messagesContainer}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+          >
+            {/* Center Date Badge */}
+            <View style={styles.dateBadgeContainer}>
+              <View style={styles.dateBadge}>
+                <Text style={styles.dateBadgeText}>Today</Text>
+              </View>
+            </View>
+
+            {messages.map((msg) => (
+              <View
+                key={msg.id}
+                style={[
+                  styles.msgBubbleWrapper,
+                  msg.isMe ? styles.msgBubbleWrapperMe : styles.msgBubbleWrapperOther,
+                ]}
+              >
+                {!msg.isMe && activeConversation.isGroup && (
+                  <Text style={styles.groupSenderName}>{msg.senderName}</Text>
+                )}
+
+                <View
+                  style={[
+                    styles.msgBubble,
+                    msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
+                  ]}
+                >
+                  {/* Render Attached Media (Images, Videos, Documents) */}
+                  {msg.mediaUrl && (
+                    <View style={styles.msgMediaBox}>
+                      {msg.mediaType === 'image' ? (
+                        <Image
+                          source={{ uri: msg.mediaUrl }}
+                          style={styles.msgMediaImage}
+                          resizeMode="cover"
+                        />
+                      ) : msg.mediaType === 'video' ? (
+                        <View style={styles.msgVideoBox}>
+                          <Ionicons name="play-circle" size={42} color="#FFFFFF" />
+                          <Text style={styles.msgMediaNameText} numberOfLines={1}>
+                            {msg.mediaName || 'Video file'}
+                          </Text>
+                        </View>
+                      ) : (
+                        <TouchableOpacity
+                          style={styles.msgDocBox}
+                          onPress={() => {
+                            if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                          }}
+                        >
+                          <Ionicons name="document-text" size={28} color={msg.isMe ? '#FFFFFF' : colors.primary} />
+                          <View style={{ flex: 1 }}>
+                            <Text style={[styles.msgDocName, msg.isMe && { color: '#FFFFFF' }]} numberOfLines={1}>
+                              {msg.mediaName || 'Attached Document'}
+                            </Text>
+                            <Text style={[styles.msgDocSub, msg.isMe && { color: 'rgba(255,255,255,0.8)' }]}>
+                              Tap to view document
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  )}
+
+                  {Boolean(msg.message) && (
+                    <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
+                      {msg.message}
+                    </Text>
+                  )}
+
+                  <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
+                    {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </Text>
                 </View>
               </View>
+            ))}
+          </ScrollView>
 
-              {/* Messages ScrollView */}
-              <ScrollView
-                ref={scrollViewRef}
-                contentContainerStyle={styles.messagesScroll}
-                showsVerticalScrollIndicator={false}
-                onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+          {/* Attached Media Preview Banner before sending */}
+          {attachedFile && (
+            <View style={styles.attachmentBannerRow}>
+              <View style={styles.attachmentBannerContent}>
+                <Ionicons
+                  name={attachedFile.type === 'image' ? 'image' : attachedFile.type === 'video' ? 'videocam' : 'document-attach'}
+                  size={20}
+                  color={colors.primary}
+                />
+                <Text style={styles.attachmentBannerText} numberOfLines={1}>
+                  {attachedFile.name}
+                </Text>
+              </View>
+
+              <TouchableOpacity onPress={() => setAttachedFile(null)} hitSlop={8}>
+                <Ionicons name="close-circle" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Bottom Dock Input Bar */}
+          <View style={[styles.bottomInputBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+            <TouchableOpacity
+              style={styles.inputAttachBtn}
+              onPress={() => setIsAttachMenuVisible(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="add" size={26} color={colors.primary} />
+            </TouchableOpacity>
+
+            <View style={styles.textInputContainer}>
+              <TextInput
+                value={messageInput}
+                onChangeText={setMessageInput}
+                placeholder="Message"
+                placeholderTextColor="#94A3B8"
+                style={styles.messageTextInput}
+                multiline
+              />
+            </View>
+
+            {messageInput.trim().length > 0 || attachedFile ? (
+              <TouchableOpacity
+                style={styles.sendMsgBtn}
+                onPress={handleSendMessage}
+                disabled={isUploadingMedia}
+                activeOpacity={0.8}
               >
-                {messages.length === 0 ? (
-                  <View style={styles.emptyChatBox}>
-                    <Ionicons name="chatbubble-ellipses-outline" size={40} color="#94A3B8" />
-                    <Text style={styles.emptyChatTitle}>No messages yet</Text>
-                    <Text style={styles.emptyChatSub}>Start the professional conversation with your fellow verified nurses.</Text>
-                  </View>
+                {isUploadingMedia ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  messages.map((msg) => (
-                    <View
-                      key={msg.id}
-                      style={[
-                        styles.messageBubbleWrapper,
-                        msg.isMe ? styles.messageBubbleWrapperMe : styles.messageBubbleWrapperOther,
-                      ]}
-                    >
-                      {!msg.isMe && (
-                        <Text style={styles.senderNameLabel}>{msg.senderName}</Text>
-                      )}
-                      <View
-                        style={[
-                          styles.messageBubble,
-                          msg.isMe ? styles.messageBubbleMe : styles.messageBubbleOther,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.messageText,
-                            msg.isMe ? styles.messageTextMe : styles.messageTextOther,
-                          ]}
-                        >
-                          {msg.message}
-                        </Text>
-                      </View>
+                  <Ionicons name="send" size={18} color="#FFFFFF" />
+                )}
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.inputMediaActions}>
+                <TouchableOpacity style={styles.mediaIconBtn} onPress={pickVideo} activeOpacity={0.7}>
+                  <Ionicons name="videocam-outline" size={24} color="#64748B" />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.mediaIconBtn} onPress={pickImage} activeOpacity={0.7}>
+                  <Ionicons name="camera-outline" size={24} color="#64748B" />
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
 
-                      <View style={styles.messageFooterRow}>
-                        <Text style={styles.messageTimeText}>
-                          {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </Text>
-                        {msg.isMe && (
-                          <View style={styles.messageActionsRow}>
-                            <Pressable
-                              onPress={() => {
-                                setEditingMessageId(msg.id);
-                                setMessageInput(msg.message);
-                              }}
-                              hitSlop={6}
-                            >
-                              <Text style={styles.msgActionText}>Edit</Text>
-                            </Pressable>
-                            <Text style={styles.msgActionDot}>•</Text>
-                            <Pressable onPress={() => handleDeleteMessage(msg.id)} hitSlop={6}>
-                              <Text style={[styles.msgActionText, { color: '#EF4444' }]}>Delete</Text>
-                            </Pressable>
+          {/* Attachment Selector Modal Sheet */}
+          <Modal visible={isAttachMenuVisible} transparent animationType="fade">
+            <Pressable style={styles.attachModalOverlay} onPress={() => setIsAttachMenuVisible(false)}>
+              <View style={styles.attachMenuCard}>
+                <Text style={styles.attachMenuTitle}>Attach Media or Document</Text>
+
+                <TouchableOpacity style={styles.attachOptionRow} onPress={pickImage}>
+                  <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
+                    <Ionicons name="image" size={22} color={colors.primary} />
+                  </View>
+                  <View>
+                    <Text style={styles.attachOptionLabel}>Photo / Image</Text>
+                    <Text style={styles.attachOptionSub}>Share photos or clinical diagrams</Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.attachOptionRow} onPress={pickVideo}>
+                  <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
+                    <Ionicons name="videocam" size={22} color={colors.primary} />
+                  </View>
+                  <View>
+                    <Text style={styles.attachOptionLabel}>Video</Text>
+                    <Text style={styles.attachOptionSub}>Recordings or video clips</Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.attachOptionRow} onPress={pickDocument}>
+                  <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
+                    <Ionicons name="document-text" size={22} color={colors.primary} />
+                  </View>
+                  <View>
+                    <Text style={styles.attachOptionLabel}>Document / PDF</Text>
+                    <Text style={styles.attachOptionSub}>Clinical files, PDFs, or docs</Text>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={styles.attachCancelBtn} onPress={() => setIsAttachMenuVisible(false)}>
+                  <Text style={styles.attachCancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Modal>
+        </KeyboardAvoidingView>
+      ) : (
+        /* SCREEN 1: Chats List Screen */
+        <View style={styles.chatsListScreen}>
+          {/* Top Header: "Chats" Title & Brand Red Plus FAB */}
+          <View style={styles.chatsHeaderRow}>
+            <Text style={styles.chatsTitle}>Chats</Text>
+
+            <TouchableOpacity
+              style={styles.redAddFab}
+              onPress={() => setIsModalVisible(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="add" size={22} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Search Bar */}
+          <View style={styles.searchBarBox}>
+            <Ionicons name="search-outline" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search"
+              placeholderTextColor="#94A3B8"
+              style={styles.searchInputField}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <Ionicons name="close-circle" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Filter Pills Row (Removed 'Groups' label) */}
+          <View style={styles.filterPillsWrapper}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsRow}>
+              <TouchableOpacity
+                style={[styles.filterPill, activeFilter === 'All' && styles.filterPillActive]}
+                onPress={() => setActiveFilter('All')}
+              >
+                <Text style={[styles.filterPillText, activeFilter === 'All' && styles.filterPillTextActive]}>
+                  All
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.filterPill, activeFilter === 'Unread' && styles.filterPillActive]}
+                onPress={() => setActiveFilter('Unread')}
+              >
+                <Text style={[styles.filterPillText, activeFilter === 'Unread' && styles.filterPillTextActive]}>
+                  Unread {totalUnreadCount > 0 ? totalUnreadCount : ''}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.filterPill, activeFilter === 'Favorites' && styles.filterPillActive]}
+                onPress={() => setActiveFilter('Favorites')}
+              >
+                <Text style={[styles.filterPillText, activeFilter === 'Favorites' && styles.filterPillTextActive]}>
+                  Favorites {totalFavoritesCount > 0 ? totalFavoritesCount : ''}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.filterPillPlus}
+                onPress={() => setIsModalVisible(true)}
+              >
+                <Ionicons name="add" size={16} color="#64748B" />
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+
+          {/* Conversations List */}
+          {isLoading ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="large" color={colors.primary} />
+              <Text style={styles.loadingText}>Loading chats...</Text>
+            </View>
+          ) : (
+            <ScrollView
+              contentContainerStyle={styles.convsScrollContent}
+              showsVerticalScrollIndicator={false}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
+            >
+              {filteredConversations.length === 0 ? (
+                <View style={styles.emptyStateContainer}>
+                  <Ionicons name="chatbubbles-outline" size={48} color="#CBD5E1" />
+                  <Text style={styles.emptyStateTitle}>No chats found</Text>
+                  <Text style={styles.emptyStateSub}>
+                    Try searching for another contact or create a new group chat.
+                  </Text>
+                </View>
+              ) : (
+                filteredConversations.map((conv) => {
+                  const unread = conv.unreadCount || 0;
+                  const timeFormatted = new Date(conv.updatedAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+
+                  return (
+                    <TouchableOpacity
+                      key={conv.id}
+                      style={styles.convItemRow}
+                      onPress={() => {
+                        setConversations((prev) =>
+                          prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
+                        );
+                        setActiveConversation(conv);
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      {/* Avatar */}
+                      <View style={styles.convAvatarCircle}>
+                        {conv.avatarUrl ? (
+                          <Image source={{ uri: conv.avatarUrl }} style={styles.avatarImg} />
+                        ) : (
+                          <View style={styles.avatarFallbackCircle}>
+                            <Ionicons
+                              name={conv.isGroup ? 'people' : 'person'}
+                              size={22}
+                              color={colors.primary}
+                            />
+                          </View>
+                        )}
+                        {conv.isGroup && (
+                          <View style={styles.groupBadgeDot}>
+                            <Ionicons name="people" size={8} color="#FFFFFF" />
                           </View>
                         )}
                       </View>
-                    </View>
-                  ))
-                )}
-              </ScrollView>
 
-              {/* Message Input Bar */}
-              <View style={styles.messageInputBar}>
-                {editingMessageId && (
-                  <View style={styles.editingBanner}>
-                    <Text style={styles.editingBannerText}>Editing message...</Text>
-                    <Pressable onPress={() => { setEditingMessageId(null); setMessageInput(''); }}>
-                      <Ionicons name="close" size={16} color="#64748B" />
-                    </Pressable>
-                  </View>
-                )}
-                <View style={styles.inputBarInner}>
-                  <TextInput
-                    value={messageInput}
-                    onChangeText={setMessageInput}
-                    placeholder="Type professional secure message..."
-                    placeholderTextColor="#94A3B8"
-                    style={styles.chatTextInput}
-                    multiline
-                  />
-                  <Pressable
-                    style={styles.sendBtn}
-                    onPress={handleSendMessage}
-                  >
-                    <Ionicons name="send" size={16} color="#FFFFFF" />
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.emptyChatBox}>
-              <Text style={styles.emptyChatTitle}>Select a conversation</Text>
-            </View>
+                      {/* Title & Preview */}
+                      <View style={styles.convTextCol}>
+                        <Text style={styles.convTitleText} numberOfLines={1}>
+                          {conv.title}
+                        </Text>
+                        <Text style={styles.convPreviewText} numberOfLines={1}>
+                          {conv.lastMessage?.text || 'No messages yet'}
+                        </Text>
+                      </View>
+
+                      {/* Time & Brand Red Unread Badge */}
+                      <View style={styles.convMetaCol}>
+                        <Text style={styles.convTimeText}>{timeFormatted}</Text>
+                        {unread > 0 ? (
+                          <View style={styles.unreadBadge}>
+                            <Text style={styles.unreadBadgeText}>{unread}</Text>
+                          </View>
+                        ) : (
+                          <View style={{ height: 20 }} />
+                        )}
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })
+              )}
+            </ScrollView>
           )}
-        </View>
-      ) : (
-        /* GILEO ELEVATE SECTION */
-        <ScrollView contentContainerStyle={styles.elevateScrollContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.elevateHeroCard}>
-            <View style={styles.elevateHeroIcon}>
-              <Ionicons name="school" size={28} color="#FFFFFF" />
-            </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={styles.elevateHeroTitle}>GILEO Elevate</Text>
-              <Text style={styles.elevateHeroSub}>Professional development, CPD masterclasses, and clinical mentorship.</Text>
-            </View>
-          </View>
 
-          <Text style={styles.sectionHeading}>Available Courses & Masterclasses</Text>
-          <View style={{ gap: 12 }}>
-            {elevateCourses.map((course) => (
-              <View key={course.id} style={styles.courseCard}>
-                <View style={styles.courseTopRow}>
-                  <View style={styles.courseBadge}>
-                    <Text style={styles.courseBadgeText}>{course.category}</Text>
-                  </View>
-                  <Text style={styles.courseDuration}>{course.duration}</Text>
+          {/* Modal for Creating New Group Chat */}
+          <Modal visible={isModalVisible} transparent animationType="slide">
+            <View style={styles.modalOverlay}>
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>Create New Group Chat</Text>
+                  <TouchableOpacity onPress={() => setIsModalVisible(false)}>
+                    <Ionicons name="close" size={22} color="#64748B" />
+                  </TouchableOpacity>
                 </View>
 
-                <Text style={styles.courseTitle}>{course.title}</Text>
-                <Text style={styles.courseInstructor}>Instructor: {course.instructor}</Text>
-                <Text style={styles.courseDesc}>{course.description}</Text>
+                <Text style={styles.modalLabel}>Group Title</Text>
+                <TextInput
+                  value={newGroupTitle}
+                  onChangeText={setNewGroupTitle}
+                  placeholder="e.g. Clinical Peer Network, Shift Handovers"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
 
-                <Pressable
-                  style={styles.enrollBtn}
-                  onPress={() => {
-                    // Enroll / open course
-                  }}
+                <Text style={styles.modalLabel}>Description (Optional)</Text>
+                <TextInput
+                  value={newGroupDesc}
+                  onChangeText={setNewGroupDesc}
+                  placeholder="Briefly describe the purpose of this group..."
+                  placeholderTextColor="#94A3B8"
+                  style={[styles.modalInput, { height: 70 }]}
+                  multiline
+                />
+
+                <TouchableOpacity
+                  style={[styles.modalSubmitBtn, isCreatingGroup && { opacity: 0.7 }]}
+                  onPress={handleCreateGroupChat}
+                  disabled={isCreatingGroup}
                 >
-                  <Text style={styles.enrollBtnText}>Access Learning Module</Text>
-                  <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
-                </Pressable>
+                  {isCreatingGroup ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.modalSubmitBtnText}>Create Group Chat</Text>
+                  )}
+                </TouchableOpacity>
               </View>
-            ))}
-          </View>
-        </ScrollView>
+            </View>
+          </Modal>
+        </View>
       )}
     </SafeAreaView>
   );
@@ -478,13 +1002,14 @@ export default function CommunityScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F5F6F8',
+    backgroundColor: '#FFFFFF',
   },
-  pressed: {
-    opacity: 0.85,
-    transform: [{ scale: 0.98 }],
+  // Screen 1: Chats List Screen
+  chatsListScreen: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
   },
-  headerRow: {
+  chatsHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -492,393 +1017,538 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 12,
   },
-  headerLeftContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-    marginRight: 10,
+  chatsTitle: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#0F172A',
+    letterSpacing: -0.5,
   },
-  headerAvatarCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  redAddFab: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 3,
   },
-  headerAvatarInitial: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  headerTextGroup: {
-    flex: 1,
-  },
-  headerHelloText: {
-    color: '#0F172A',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  headerSubText: {
-    color: '#64748B',
-    fontSize: 11,
-    fontWeight: '500',
-    marginTop: 2,
-  },
-  headerIconButton: {
-    width: 44,
+  searchBarBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    marginHorizontal: 20,
+    paddingHorizontal: 14,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: 14,
   },
-  mainTabRow: {
-    flexDirection: 'row',
+  searchInputField: {
+    flex: 1,
+    fontSize: 14,
+    color: '#0F172A',
+    height: '100%',
+  },
+  filterPillsWrapper: {
+    marginBottom: 16,
+  },
+  filterPillsRow: {
     paddingHorizontal: 20,
     gap: 10,
-    marginBottom: 12,
-  },
-  mainTabBtn: {
-    flex: 1,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
   },
-  mainTabBtnActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  mainTabText: {
-    color: '#64748B',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  mainTabTextActive: {
-    color: '#FFFFFF',
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    color: '#64748B',
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  chatContainer: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    gap: 12,
-  },
-  convListRow: {
-    gap: 8,
-    paddingVertical: 4,
-  },
-  convPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 999,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  convPillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  convPillText: {
-    color: '#0F172A',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  convPillTextActive: {
-    color: '#FFFFFF',
-  },
-  chatRoomBox: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  chatRoomHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    backgroundColor: '#0F172A',
-    gap: 12,
-  },
-  chatRoomIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chatRoomTitle: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  chatRoomSub: {
-    color: '#94A3B8',
-    fontSize: 11,
-  },
-  messagesScroll: {
-    padding: 16,
-    gap: 12,
-  },
-  emptyChatBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-    gap: 8,
-  },
-  emptyChatTitle: {
-    color: '#0F172A',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  emptyChatSub: {
-    color: '#64748B',
-    fontSize: 12,
-    textAlign: 'center',
-    paddingHorizontal: 20,
-  },
-  messageBubbleWrapper: {
-    maxWidth: '80%',
-    gap: 2,
-  },
-  messageBubbleWrapperMe: {
-    alignSelf: 'flex-end',
-  },
-  messageBubbleWrapperOther: {
-    alignSelf: 'flex-start',
-  },
-  senderNameLabel: {
-    color: '#64748B',
-    fontSize: 10,
-    fontWeight: '700',
-    marginLeft: 4,
-  },
-  messageBubble: {
-    padding: 12,
-    borderRadius: 18,
-  },
-  messageBubbleMe: {
-    backgroundColor: colors.primary,
-    borderBottomRightRadius: 4,
-  },
-  messageBubbleOther: {
+  filterPill: {
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 20,
     backgroundColor: '#F1F5F9',
-    borderBottomLeftRadius: 4,
   },
-  messageText: {
+  filterPillActive: {
+    backgroundColor: colors.primary,
+  },
+  filterPillText: {
     fontSize: 13,
-    lineHeight: 18,
+    fontWeight: '600',
+    color: '#475569',
   },
-  messageTextMe: {
+  filterPillTextActive: {
     color: '#FFFFFF',
+    fontWeight: '700',
   },
-  messageTextOther: {
-    color: '#0F172A',
+  filterPillPlus: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  messageFooterRow: {
+  convsScrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 24,
+  },
+  convItemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginHorizontal: 4,
-    marginTop: 2,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
   },
-  messageTimeText: {
-    color: '#94A3B8',
-    fontSize: 10,
+  convAvatarCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    position: 'relative',
+    marginRight: 14,
   },
-  messageActionsRow: {
-    flexDirection: 'row',
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 26,
+  },
+  avatarFallbackCircle: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 26,
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarInitial: {
+    color: colors.primary,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  groupBadgeDot: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  convTextCol: {
+    flex: 1,
     gap: 4,
   },
-  msgActionText: {
-    color: '#64748B',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  msgActionDot: {
-    color: '#94A3B8',
-    fontSize: 10,
-  },
-  messageInputBar: {
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    backgroundColor: '#FFFFFF',
-    padding: 10,
-  },
-  editingBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    marginBottom: 6,
-  },
-  editingBannerText: {
-    color: '#475569',
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  inputBarInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  chatTextInput: {
-    flex: 1,
-    backgroundColor: '#F8F9FA',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingTop: 10,
-    paddingBottom: 10,
-    maxHeight: 100,
+  convTitleText: {
+    fontSize: 16,
+    fontWeight: '700',
     color: '#0F172A',
-    fontSize: 13,
   },
-  sendBtn: {
+  convPreviewText: {
+    fontSize: 13,
+    color: '#64748B',
+  },
+  convMetaCol: {
+    alignItems: 'flex-end',
+    gap: 6,
+    marginLeft: 8,
+  },
+  convTimeText: {
+    fontSize: 12,
+    color: '#94A3B8',
+    fontWeight: '500',
+  },
+  unreadBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+
+  // Screen 2: Chat Detail Screen
+  chatDetailScreen: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  chatDetailHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+    gap: 10,
+  },
+  backBtn: {
+    paddingRight: 4,
+  },
+  chatDetailHeaderAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  elevateScrollContent: {
-    padding: 20,
-    gap: 16,
+  chatDetailHeaderTextGroup: {
+    flex: 1,
   },
-  elevateHeroCard: {
-    backgroundColor: '#0F172A',
-    borderRadius: 24,
-    padding: 20,
+  chatDetailTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  chatDetailSubtitle: {
+    fontSize: 12,
+    color: colors.primary,
+    fontWeight: '600',
+  },
+  chatDetailHeaderActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 12,
   },
-  elevateHeroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+  headerActionIconBtn: {
+    padding: 4,
+  },
+  messagesContainer: {
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    gap: 12,
+  },
+  dateBadgeContainer: {
+    alignItems: 'center',
+    marginVertical: 10,
+  },
+  dateBadge: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  dateBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+  msgBubbleWrapper: {
+    maxWidth: '82%',
+    marginVertical: 2,
+  },
+  msgBubbleWrapperMe: {
+    alignSelf: 'flex-end',
+  },
+  msgBubbleWrapperOther: {
+    alignSelf: 'flex-start',
+  },
+  groupSenderName: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+    marginBottom: 3,
+    marginLeft: 4,
+  },
+  msgBubble: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 18,
+  },
+  msgBubbleMe: {
+    backgroundColor: colors.primary,
+    borderBottomRightRadius: 4,
+  },
+  msgBubbleOther: {
+    backgroundColor: '#F1F5F9',
+    borderBottomLeftRadius: 4,
+  },
+  msgText: {
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  msgTextMe: {
+    color: '#FFFFFF',
+  },
+  msgTextOther: {
+    color: '#0F172A',
+  },
+  msgTime: {
+    fontSize: 10,
+    marginTop: 4,
+    alignSelf: 'flex-end',
+  },
+  msgTimeMe: {
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
+  msgTimeOther: {
+    color: '#94A3B8',
+  },
+  msgMediaBox: {
+    marginBottom: 6,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  msgMediaImage: {
+    width: 200,
+    height: 150,
+    borderRadius: 12,
+  },
+  msgVideoBox: {
+    width: 200,
+    height: 120,
+    borderRadius: 12,
+    backgroundColor: '#0F172A',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 10,
+    gap: 6,
   },
-  elevateHeroTitle: {
+  msgMediaNameText: {
     color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '800',
+    fontSize: 11,
+    fontWeight: '600',
   },
-  elevateHeroSub: {
-    color: '#94A3B8',
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  sectionHeading: {
-    color: '#0F172A',
-    fontSize: 16,
-    fontWeight: '800',
-    marginTop: 4,
-  },
-  courseCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 18,
+  msgDocBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: 'rgba(0,0,0,0.05)',
     gap: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  courseTopRow: {
+  msgDocName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  msgDocSub: {
+    fontSize: 10,
+    color: '#64748B',
+  },
+
+  // Attachment Banner before sending
+  attachmentBannerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#FFE0E0',
   },
-  courseBadge: {
-    backgroundColor: '#FFF1F2',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  courseBadgeText: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  courseDuration: {
-    color: '#64748B',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  courseTitle: {
-    color: '#0F172A',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  courseInstructor: {
-    color: '#475569',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  courseDesc: {
-    color: '#64748B',
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  enrollBtn: {
-    backgroundColor: colors.primary,
+  attachmentBannerContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 8,
-    paddingVertical: 11,
-    borderRadius: 999,
-    marginTop: 4,
+    flex: 1,
+    marginRight: 10,
   },
-  enrollBtnText: {
-    color: '#FFFFFF',
+  attachmentBannerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.primary,
+    flex: 1,
+  },
+
+  // Bottom Input Bar
+  bottomInputBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    backgroundColor: '#FFFFFF',
+    gap: 12,
+  },
+  inputAttachBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textInputContainer: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    minHeight: 48,
+    justifyContent: 'center',
+    maxHeight: 120,
+  },
+  messageTextInput: {
+    fontSize: 15,
+    color: '#0F172A',
+    padding: 0,
+    lineHeight: 20,
+  },
+  inputMediaActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mediaIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendMsgBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+
+  // Attachment Picker Modal
+  attachModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  attachMenuCard: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    gap: 16,
+  },
+  attachMenuTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  attachOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 6,
+  },
+  attachOptionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachOptionLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  attachOptionSub: {
+    fontSize: 12,
+    color: '#64748B',
+  },
+  attachCancelBtn: {
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+  },
+  attachCancelBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+
+  // Common loading / empty state
+  loadingBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  loadingText: {
     fontSize: 13,
+    color: '#64748B',
+  },
+  emptyStateContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+    gap: 10,
+  },
+  emptyStateTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  emptyStateSub: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
+    paddingHorizontal: 30,
+  },
+
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    gap: 12,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  modalLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  modalInput: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#0F172A',
+  },
+  modalSubmitBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  modalSubmitBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
     fontWeight: '700',
   },
 });

@@ -157,3 +157,68 @@ export async function uploadImageApi(
 
   return data as { url: string; publicId?: string };
 }
+
+export async function uploadMediaApi(
+  uri: string,
+  fileType: 'image' | 'video' | 'document',
+  customName?: string,
+): Promise<{ url: string; publicId?: string }> {
+  if (uri.startsWith('data:') || uri.startsWith('http://') || uri.startsWith('https://')) {
+    return { url: uri };
+  }
+
+  const token = await getStoredAccessToken();
+  const formData = new FormData();
+
+  const filename = customName || uri.split('/').pop() || `file_${Date.now()}`;
+  const match = /\.(\w+)$/.exec(filename);
+  const ext = match ? match[1].toLowerCase() : (fileType === 'image' ? 'jpg' : fileType === 'video' ? 'mp4' : 'pdf');
+
+  let mimeType = 'application/octet-stream';
+  if (fileType === 'image') {
+    mimeType = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+  } else if (fileType === 'video') {
+    mimeType = ext === 'mov' ? 'video/quicktime' : 'video/mp4';
+  } else if (fileType === 'document') {
+    mimeType = ext === 'pdf' ? 'application/pdf' : 'application/msword';
+  }
+
+  const normalizedUri = Platform.OS === 'ios' && !uri.startsWith('file://') && !uri.startsWith('content://')
+    ? `file://${uri}`
+    : uri;
+
+  const fileToUpload = {
+    uri: normalizedUri,
+    name: filename,
+    type: mimeType,
+  } as any;
+
+  formData.append('file', fileToUpload);
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/admin/upload/cloudinary`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+  } catch {
+    throw new Error(`Unable to connect to upload server at ${API_BASE_URL}.`);
+  }
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const message = data?.message ?? data?.error ?? 'Media upload failed';
+    throw new Error(Array.isArray(message) ? message.join(', ') : String(message));
+  }
+
+  return data as { url: string; publicId?: string };
+}
