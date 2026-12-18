@@ -928,40 +928,18 @@ export default function CommunityScreen() {
               {playingVideoUrl && (
                 <WebView
                   originWhitelist={['*']}
+                  source={{ uri: playingVideoUrl }}
                   allowsInlineMediaPlayback
+                  allowsFullscreenVideo
+                  allowFileAccess
+                  allowUniversalAccessFromFileURLs
+                  mixedContentMode="always"
                   mediaPlaybackRequiresUserAction={false}
                   javaScriptEnabled
                   domStorageEnabled
                   style={{ flex: 1, backgroundColor: '#000000' }}
-                  source={{
-                    html: `
-                      <!DOCTYPE html>
-                      <html>
-                        <head>
-                          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-                          <style>
-                            body, html {
-                              margin: 0;
-                              padding: 0;
-                              width: 100%;
-                              height: 100%;
-                              background-color: #000000;
-                              display: flex;
-                              align-items: center;
-                              justify-content: center;
-                            }
-                            video {
-                              width: 100%;
-                              height: 100%;
-                              object-fit: contain;
-                            }
-                          </style>
-                        </head>
-                        <body>
-                          <video src="${playingVideoUrl}" controls autoplay playsinline></video>
-                        </body>
-                      </html>
-                    `,
+                  onError={() => {
+                    alert('Unable to load video stream for this file.');
                   }}
                 />
               )}
