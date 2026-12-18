@@ -252,6 +252,17 @@ export default function CommunityScreen() {
     }, 600);
   };
 
+  const handlePlayVideo = (videoUrl?: string | null) => {
+    if (!videoUrl) return;
+    if (videoUrl.startsWith('http://') || videoUrl.startsWith('https://')) {
+      setPlayingVideoUrl(videoUrl);
+    } else {
+      void Linking.openURL(videoUrl).catch(() => {
+        setPlayingVideoUrl(videoUrl);
+      });
+    }
+  };
+
   // Loading & Refresh
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -742,11 +753,7 @@ export default function CommunityScreen() {
                       ) : msg.mediaType === 'video' ? (
                         <TouchableOpacity
                           style={styles.msgVideoBox}
-                          onPress={() => {
-                            if (msg.mediaUrl) {
-                              setPlayingVideoUrl(msg.mediaUrl);
-                            }
-                          }}
+                          onPress={() => handlePlayVideo(msg.mediaUrl)}
                           activeOpacity={0.85}
                         >
                           <Ionicons name="play-circle" size={48} color="#FFFFFF" />
@@ -928,7 +935,6 @@ export default function CommunityScreen() {
               {playingVideoUrl && (
                 <WebView
                   originWhitelist={['*']}
-                  source={{ uri: playingVideoUrl }}
                   allowsInlineMediaPlayback
                   allowsFullscreenVideo
                   allowFileAccess
@@ -938,8 +944,36 @@ export default function CommunityScreen() {
                   javaScriptEnabled
                   domStorageEnabled
                   style={{ flex: 1, backgroundColor: '#000000' }}
+                  source={
+                    playingVideoUrl.startsWith('http://') || playingVideoUrl.startsWith('https://')
+                      ? { uri: playingVideoUrl }
+                      : {
+                          html: `
+                            <!DOCTYPE html>
+                            <html>
+                              <head>
+                                <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+                                <style>
+                                  body, html {
+                                    margin: 0; padding: 0; width: 100%; height: 100%;
+                                    background-color: #000000; display: flex; align-items: center; justify-content: center;
+                                  }
+                                  video { width: 100%; height: 100%; object-fit: contain; }
+                                </style>
+                              </head>
+                              <body>
+                                <video src="${playingVideoUrl}" controls autoplay playsinline preload="auto"></video>
+                              </body>
+                            </html>
+                          `,
+                        }
+                  }
                   onError={() => {
-                    alert('Unable to load video stream for this file.');
+                    if (playingVideoUrl) {
+                      const urlToOpen = playingVideoUrl;
+                      setPlayingVideoUrl(null);
+                      void Linking.openURL(urlToOpen).catch(() => {});
+                    }
                   }}
                 />
               )}
