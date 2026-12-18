@@ -21,6 +21,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 import { apiRequest, API_BASE_URL, uploadMediaApi } from '../../services/api';
 import { AuthUser, getStoredAccessToken, getStoredUser } from '../../services/auth';
 import { colors } from '../../theme/colors';
@@ -227,10 +228,11 @@ export default function CommunityScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
 
-  // Media Attachment State
+  // Media Attachment & Video Playback State
   const [attachedFile, setAttachedFile] = useState<AttachedFile | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isAttachMenuVisible, setIsAttachMenuVisible] = useState(false);
+  const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
 
   // Create Group Modal
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -742,9 +744,7 @@ export default function CommunityScreen() {
                           style={styles.msgVideoBox}
                           onPress={() => {
                             if (msg.mediaUrl) {
-                              void Linking.openURL(msg.mediaUrl).catch(() => {
-                                alert('Unable to open video player for this file.');
-                              });
+                              setPlayingVideoUrl(msg.mediaUrl);
                             }
                           }}
                           activeOpacity={0.85}
@@ -902,6 +902,70 @@ export default function CommunityScreen() {
                 </TouchableOpacity>
               </Pressable>
             </Pressable>
+          </Modal>
+
+          {/* In-App Video Player Modal */}
+          <Modal
+            visible={Boolean(playingVideoUrl)}
+            transparent={false}
+            animationType="slide"
+            onRequestClose={() => setPlayingVideoUrl(null)}
+          >
+            <SafeAreaView style={styles.inAppVideoSafeArea}>
+              <View style={styles.inAppVideoHeader}>
+                <TouchableOpacity
+                  style={styles.inAppVideoCloseBtn}
+                  onPress={() => setPlayingVideoUrl(null)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                >
+                  <Ionicons name="close" size={26} color="#FFFFFF" />
+                </TouchableOpacity>
+                <Text style={styles.inAppVideoTitle} numberOfLines={1}>
+                  Video Playback
+                </Text>
+              </View>
+
+              {playingVideoUrl && (
+                <WebView
+                  originWhitelist={['*']}
+                  allowsInlineMediaPlayback
+                  mediaPlaybackRequiresUserAction={false}
+                  javaScriptEnabled
+                  domStorageEnabled
+                  style={{ flex: 1, backgroundColor: '#000000' }}
+                  source={{
+                    html: `
+                      <!DOCTYPE html>
+                      <html>
+                        <head>
+                          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+                          <style>
+                            body, html {
+                              margin: 0;
+                              padding: 0;
+                              width: 100%;
+                              height: 100%;
+                              background-color: #000000;
+                              display: flex;
+                              align-items: center;
+                              justify-content: center;
+                            }
+                            video {
+                              width: 100%;
+                              height: 100%;
+                              object-fit: contain;
+                            }
+                          </style>
+                        </head>
+                        <body>
+                          <video src="${playingVideoUrl}" controls autoplay playsinline></video>
+                        </body>
+                      </html>
+                    `,
+                  }}
+                />
+              )}
+            </SafeAreaView>
           </Modal>
         </KeyboardAvoidingView>
       ) : (
@@ -1695,5 +1759,28 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+
+  // In-App Video Player
+  inAppVideoSafeArea: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  inAppVideoHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#0F172A',
+    gap: 12,
+  },
+  inAppVideoCloseBtn: {
+    padding: 4,
+  },
+  inAppVideoTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    flex: 1,
   },
 });
