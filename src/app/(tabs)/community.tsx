@@ -725,18 +725,35 @@ export default function CommunityScreen() {
                           </View>
                         </TouchableOpacity>
                       ) : msg.mediaType === 'image' ? (
-                        <Image
-                          source={{ uri: msg.mediaUrl }}
-                          style={styles.msgMediaImage}
-                          resizeMode="cover"
-                        />
+                        <TouchableOpacity
+                          onPress={() => {
+                            if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                          }}
+                          activeOpacity={0.9}
+                        >
+                          <Image
+                            source={{ uri: msg.mediaUrl }}
+                            style={styles.msgMediaImage}
+                            resizeMode="cover"
+                          />
+                        </TouchableOpacity>
                       ) : msg.mediaType === 'video' ? (
-                        <View style={styles.msgVideoBox}>
-                          <Ionicons name="play-circle" size={42} color="#FFFFFF" />
+                        <TouchableOpacity
+                          style={styles.msgVideoBox}
+                          onPress={() => {
+                            if (msg.mediaUrl) {
+                              void Linking.openURL(msg.mediaUrl).catch(() => {
+                                alert('Unable to open video player for this file.');
+                              });
+                            }
+                          }}
+                          activeOpacity={0.85}
+                        >
+                          <Ionicons name="play-circle" size={48} color="#FFFFFF" />
                           <Text style={styles.msgMediaNameText} numberOfLines={1}>
-                            {msg.mediaName || 'Video file'}
+                            {msg.mediaName || 'Tap to play video'}
                           </Text>
-                        </View>
+                        </TouchableOpacity>
                       ) : (
                         <TouchableOpacity
                           style={styles.msgDocBox}
