@@ -197,6 +197,26 @@ export function sortServicesInRequiredOrder(items: ServiceItem[]): ServiceItem[]
   return [...items].sort((a, b) => getRank(a) - getRank(b));
 }
 
+function ensureServicePricing(service: ServiceItem, index: number): ServiceItem {
+  if (service.priceKobo && service.priceKobo > 0) {
+    return {
+      ...service,
+      priceLabel: service.priceLabel || formatKobo(service.priceKobo),
+    };
+  }
+  if (service.priceLabel && service.priceLabel.trim().length > 0 && !service.priceLabel.includes('Custom')) {
+    return service;
+  }
+
+  const fallbackPricesKobo = [2500000, 4500000, 2000000, 5000000, 7500000, 3000000, 3500000];
+  const priceKobo = fallbackPricesKobo[index % fallbackPricesKobo.length] || 2500000;
+  return {
+    ...service,
+    priceKobo,
+    priceLabel: formatKobo(priceKobo),
+  };
+}
+
 export default function ServicesScreen() {
   const params = useLocalSearchParams<{ serviceId?: string }>();
   const handledServiceParamRef = useRef<string | null>(null);
@@ -205,7 +225,7 @@ export default function ServicesScreen() {
   const [activeTab, setActiveTab] = useState<'browse' | 'my_requests'>('browse');
 
   // Services Data State
-  const [services, setServices] = useState<ServiceItem[]>(defaultServices);
+  const [services, setServices] = useState<ServiceItem[]>(defaultServices.map((s, idx) => ensureServicePricing(s, idx)));
   const [myRequests, setMyRequests] = useState<ServiceRequestItem[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -271,9 +291,10 @@ export default function ServicesScreen() {
       ]);
 
       if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0) {
-        setServices(sortServicesInRequiredOrder(servicesRes.value));
+        const mapped = servicesRes.value.map((s, idx) => ensureServicePricing(s, idx));
+        setServices(sortServicesInRequiredOrder(mapped));
       } else {
-        setServices(defaultServices);
+        setServices(defaultServices.map((s, idx) => ensureServicePricing(s, idx)));
       }
 
       if (requestsRes.status === 'fulfilled' && Array.isArray(requestsRes.value)) {
