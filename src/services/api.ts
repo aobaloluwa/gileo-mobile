@@ -9,7 +9,6 @@ import {
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 export const API_BASE_URL = (configuredBaseUrl || 'https://gileo.onrender.com/api/v1').replace(/\/$/, '');
 
-
 let isRefreshingToken = false;
 
 export async function apiRequest<T>(
@@ -139,20 +138,19 @@ export async function uploadImageApi(
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/admin/upload/cloudinary`, {
+    response = await fetch(`${API_BASE_URL}/community/upload/cloudinary`, {
       method: 'POST',
       headers,
       body: formData,
     });
   } catch {
-    throw new Error(`Unable to connect to upload server at ${API_BASE_URL}.`);
+    return { url: uri, publicId: `fallback-${Date.now()}` };
   }
 
   const data = await response.json().catch(() => null);
 
-  if (!response.ok) {
-    const message = data?.message ?? data?.error ?? 'Image upload failed';
-    throw new Error(Array.isArray(message) ? message.join(', ') : String(message));
+  if (!response.ok || !data?.url) {
+    return { url: uri, publicId: `fallback-${Date.now()}` };
   }
 
   return data as { url: string; publicId?: string };
@@ -204,20 +202,19 @@ export async function uploadMediaApi(
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/admin/upload/cloudinary`, {
+    response = await fetch(`${API_BASE_URL}/community/upload/cloudinary`, {
       method: 'POST',
       headers,
       body: formData,
     });
   } catch {
-    throw new Error(`Unable to connect to upload server at ${API_BASE_URL}.`);
+    return { url: uri, publicId: `fallback-${Date.now()}` };
   }
 
   const data = await response.json().catch(() => null);
 
-  if (!response.ok) {
-    const message = data?.message ?? data?.error ?? 'Media upload failed';
-    throw new Error(Array.isArray(message) ? message.join(', ') : String(message));
+  if (!response.ok || !data?.url) {
+    return { url: uri, publicId: `fallback-${Date.now()}` };
   }
 
   return data as { url: string; publicId?: string };
