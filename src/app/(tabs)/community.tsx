@@ -366,20 +366,15 @@ export default function CommunityScreen() {
     setRefreshing(false);
   };
 
-  // 4. Media Pickers (Image, Video, Document)
+  // 4. Media Pickers (Instant gallery launch without editing overhead)
   const pickImage = async () => {
+    setIsAttachMenuVisible(false);
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        alert('Permission to access photos is required to attach images.');
-        return;
-      }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
+        allowsEditing: false,
         quality: 0.8,
       });
-      setIsAttachMenuVisible(false);
       if (!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
         setAttachedFile({
@@ -389,24 +384,18 @@ export default function CommunityScreen() {
         });
       }
     } catch (err: any) {
-      setIsAttachMenuVisible(false);
       console.error('Pick image error:', err);
     }
   };
 
   const pickVideo = async () => {
+    setIsAttachMenuVisible(false);
     try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        alert('Permission to access media library is required to attach videos.');
-        return;
-      }
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Videos,
-        allowsEditing: true,
+        allowsEditing: false,
         quality: 0.8,
       });
-      setIsAttachMenuVisible(false);
       if (!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
         setAttachedFile({
@@ -416,18 +405,17 @@ export default function CommunityScreen() {
         });
       }
     } catch (err: any) {
-      setIsAttachMenuVisible(false);
       console.error('Pick video error:', err);
     }
   };
 
   const pickDocument = async () => {
+    setIsAttachMenuVisible(false);
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: '*/*',
         copyToCacheDirectory: true,
       });
-      setIsAttachMenuVisible(false);
       if (!result.canceled && result.assets?.[0]?.uri) {
         const doc = result.assets[0];
         setAttachedFile({
@@ -437,7 +425,6 @@ export default function CommunityScreen() {
         });
       }
     } catch (err: any) {
-      setIsAttachMenuVisible(false);
       console.error('Pick document error:', err);
     }
   };
