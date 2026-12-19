@@ -408,15 +408,12 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* UPGRADED HOMEPAGE SECTION FOR HEALTHCARE PROVIDERS */}
-            {Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
-              <ProviderDashboardSection searchQuery={searchQuery} />
-            )}
-
-            {/* UPGRADED HOMEPAGE SECTION FOR GILEO INTERNAL STAFF */}
-            {Boolean(user?.isStaff || user?.department) && (
+            {/* UPGRADED HOMEPAGE SECTION FOR GILEO INTERNAL STAFF OR HEALTHCARE PROVIDER */}
+            {Boolean(user?.isStaff || user?.department) ? (
               <StaffDashboardSection searchQuery={searchQuery} />
-            )}
+            ) : Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) ? (
+              <ProviderDashboardSection searchQuery={searchQuery} />
+            ) : null}
 
             {isSearching ? (
               <View style={styles.searchResultsContainer}>
