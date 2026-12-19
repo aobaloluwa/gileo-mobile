@@ -17,6 +17,9 @@ export type AuthUser = {
   role?: 'CUSTOMER' | 'ADMIN';
   isHealthcareProvider?: boolean;
   isVerifiedProfessional?: boolean;
+  isStaff?: boolean;
+  department?: string;
+  jobTitle?: string;
 };
 
 async function migrateLegacySession(): Promise<void> {

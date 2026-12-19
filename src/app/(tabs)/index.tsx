@@ -25,6 +25,7 @@ import { colors, formatKobo, formatNaira, spacing } from '../../theme/colors';
 import { AdminDashboardView } from '../../components/admin/AdminDashboardView';
 import { CustomerHomeSkeleton } from '../../components/customer/CustomerHomeSkeleton';
 import { ProviderDashboardSection } from '../../components/provider/ProviderDashboardView';
+import { StaffDashboardSection } from '../../components/staff/StaffDashboardSection';
 
 type LiveProduct = {
   id: string;
@@ -218,6 +219,9 @@ export default function HomeScreen() {
           role: profile.role,
           isHealthcareProvider: Boolean(profile.isHealthcareProvider),
           isVerifiedProfessional: Boolean(profile.isVerifiedProfessional),
+          isStaff: Boolean(profile.isStaff),
+          department: profile.department,
+          jobTitle: profile.jobTitle,
         };
         setUser(u);
         const access = await getStoredAccessToken();
@@ -354,7 +358,9 @@ export default function HomeScreen() {
                 <View style={styles.headerTextGroup}>
                   <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
                   <Text style={styles.headerSubText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)
+                    {user?.isStaff
+                      ? 'Internal Staff Operations Portal'
+                      : Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)
                       ? 'Healthcare Provider Portal'
                       : 'What would you like to do today?'}
                   </Text>
@@ -405,6 +411,11 @@ export default function HomeScreen() {
             {/* UPGRADED HOMEPAGE SECTION FOR HEALTHCARE PROVIDERS */}
             {Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
               <ProviderDashboardSection searchQuery={searchQuery} />
+            )}
+
+            {/* UPGRADED HOMEPAGE SECTION FOR GILEO INTERNAL STAFF */}
+            {Boolean(user?.isStaff || user?.department) && (
+              <StaffDashboardSection searchQuery={searchQuery} />
             )}
 
             {isSearching ? (

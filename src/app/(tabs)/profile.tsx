@@ -241,6 +241,15 @@ export default function ProfileScreen() {
                       </Text>
                     </View>
                   )}
+
+                  {Boolean(dbProfile?.isStaff || dbProfile?.department) && (
+                    <View style={[styles.roleBadgePill, { backgroundColor: '#F3E8FF' }]}>
+                      <Ionicons name="briefcase" size={11} color="#9333EA" />
+                      <Text style={[styles.roleBadgeText, { color: '#9333EA' }]}>
+                        Internal Staff ({dbProfile?.department || 'Operations'})
+                      </Text>
+                    </View>
+                  )}
                 </View>
               </View>
             </View>
