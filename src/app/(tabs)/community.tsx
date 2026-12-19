@@ -332,6 +332,32 @@ export default function CommunityScreen() {
   const [realMembers, setRealMembers] = useState<typeof DUMMY_MEMBERS>([]);
   const [isSearchingInChat, setIsSearchingInChat] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
+  const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
+
+  // Compute search match IDs
+  const matchingMessageIds = chatSearchQuery.trim()
+    ? messages
+        .filter(
+          (m) =>
+            !m.isSystem &&
+            ((m.message || '').toLowerCase().includes(chatSearchQuery.toLowerCase()) ||
+              (m.senderName || '').toLowerCase().includes(chatSearchQuery.toLowerCase()))
+        )
+        .map((m) => m.id)
+    : [];
+
+  const totalMatches = matchingMessageIds.length;
+  const activeMatchId = totalMatches > 0 ? matchingMessageIds[currentMatchIndex % totalMatches] : null;
+
+  const handleSearchPrev = () => {
+    if (totalMatches === 0) return;
+    setCurrentMatchIndex((prev) => (prev > 0 ? prev - 1 : totalMatches - 1));
+  };
+
+  const handleSearchNext = () => {
+    if (totalMatches === 0) return;
+    setCurrentMatchIndex((prev) => (prev < totalMatches - 1 ? prev + 1 : 0));
+  };
 
   // Loading & Refresh
   const [isLoading, setIsLoading] = useState(true);
@@ -970,23 +996,56 @@ export default function CommunityScreen() {
               </View>
             </View>
 
-            {/* In-Chat Message Search Bar */}
+            {/* In-Chat Message Search Bar with WhatsApp-style Up/Down Controls */}
             {isSearchingInChat && (
               <View style={styles.inChatSearchRow}>
-                <Ionicons name="search-outline" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
+                <Ionicons name="search-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
                 <TextInput
                   value={chatSearchQuery}
-                  onChangeText={setChatSearchQuery}
+                  onChangeText={(t) => {
+                    setChatSearchQuery(t);
+                    setCurrentMatchIndex(0);
+                  }}
                   placeholder="Search messages..."
                   placeholderTextColor="#94A3B8"
                   style={styles.inChatSearchInput}
                   autoFocus
                 />
-                {chatSearchQuery.length > 0 && (
-                  <TouchableOpacity onPress={() => setChatSearchQuery('')}>
-                    <Ionicons name="close-circle" size={18} color="#94A3B8" />
-                  </TouchableOpacity>
+
+                {chatSearchQuery.trim().length > 0 && (
+                  <View style={styles.searchMatchesControls}>
+                    <Text style={styles.searchMatchCountText}>
+                      {totalMatches > 0 ? `${(currentMatchIndex % totalMatches) + 1} of ${totalMatches}` : '0 of 0'}
+                    </Text>
+
+                    <TouchableOpacity
+                      style={styles.searchNavBtn}
+                      onPress={handleSearchPrev}
+                      disabled={totalMatches === 0}
+                    >
+                      <Ionicons name="chevron-up" size={18} color={totalMatches > 0 ? colors.primary : '#CBD5E1'} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.searchNavBtn}
+                      onPress={handleSearchNext}
+                      disabled={totalMatches === 0}
+                    >
+                      <Ionicons name="chevron-down" size={18} color={totalMatches > 0 ? colors.primary : '#CBD5E1'} />
+                    </TouchableOpacity>
+                  </View>
                 )}
+
+                <TouchableOpacity
+                  style={{ marginLeft: 6 }}
+                  onPress={() => {
+                    setChatSearchQuery('');
+                    setIsSearchingInChat(false);
+                    setCurrentMatchIndex(0);
+                  }}
+                >
+                  <Ionicons name="close" size={20} color="#64748B" />
+                </TouchableOpacity>
               </View>
             )}
 
@@ -1005,14 +1064,7 @@ export default function CommunityScreen() {
               </View>
             </View>
 
-            {(chatSearchQuery.trim()
-              ? messages.filter(
-                  (m) =>
-                    (m.message || '').toLowerCase().includes(chatSearchQuery.toLowerCase()) ||
-                    (m.senderName || '').toLowerCase().includes(chatSearchQuery.toLowerCase())
-                )
-              : messages
-            ).map((msg) => {
+            {messages.map((msg) => {
               if (msg.isSystem) {
                 return (
                   <View key={msg.id} style={styles.systemMsgRow}>
@@ -1023,6 +1075,9 @@ export default function CommunityScreen() {
                   </View>
                 );
               }
+
+              const isMatch = chatSearchQuery.trim().length > 0 && matchingMessageIds.includes(msg.id);
+              const isActiveMatch = msg.id === activeMatchId;
 
               return (
                 <SwipeableMessageRow key={msg.id} isMe={msg.isMe} onSwipeReply={() => setReplyToMessage(msg)}>
@@ -1040,6 +1095,8 @@ export default function CommunityScreen() {
                       style={[
                         styles.msgBubble,
                         msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
+                        isMatch && (msg.isMe ? styles.msgBubbleMatchMe : styles.msgBubbleMatchOther),
+                        isActiveMatch && styles.msgBubbleActiveSearchMatch,
                       ]}
                       onLongPress={() => setReplyToMessage(msg)}
                       activeOpacity={0.9}
@@ -1253,38 +1310,6 @@ export default function CommunityScreen() {
               </Pressable>
             </Pressable>
           </Modal>
-
-          {/* In-App Fullscreen Image Viewer Modal */}
-          <Modal
-            visible={Boolean(viewingImageUrl)}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setViewingImageUrl(null)}
-          >
-            <View style={styles.imageViewerOverlay}>
-              <SafeAreaView style={styles.imageViewerSafeArea}>
-                <View style={styles.imageViewerHeader}>
-                  <TouchableOpacity
-                    style={styles.imageViewerCloseBtn}
-                    onPress={() => setViewingImageUrl(null)}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                  >
-                    <Ionicons name="close" size={26} color="#FFFFFF" />
-                  </TouchableOpacity>
-                </View>
-
-                {viewingImageUrl && (
-                  <View style={styles.imageViewerBody}>
-                    <Image
-                      source={{ uri: viewingImageUrl }}
-                      style={styles.imageViewerFullImage}
-                      resizeMode="contain"
-                    />
-                  </View>
-                )}
-              </SafeAreaView>
-            </View>
-          </Modal>
         </KeyboardAvoidingView>
         )
       ) : (
@@ -1493,6 +1518,38 @@ export default function CommunityScreen() {
           </Modal>
         </View>
       )}
+
+      {/* Root-Level In-App Fullscreen Image Viewer Modal (Opens on top of any screen!) */}
+      <Modal
+        visible={Boolean(viewingImageUrl)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setViewingImageUrl(null)}
+      >
+        <View style={styles.imageViewerOverlay}>
+          <SafeAreaView style={styles.imageViewerSafeArea}>
+            <View style={styles.imageViewerHeader}>
+              <TouchableOpacity
+                style={styles.imageViewerCloseBtn}
+                onPress={() => setViewingImageUrl(null)}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              >
+                <Ionicons name="close" size={26} color="#FFFFFF" />
+              </TouchableOpacity>
+            </View>
+
+            {viewingImageUrl && (
+              <View style={styles.imageViewerBody}>
+                <Image
+                  source={{ uri: viewingImageUrl }}
+                  style={styles.imageViewerFullImage}
+                  resizeMode="contain"
+                />
+              </View>
+            )}
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -2155,7 +2212,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // In-Chat Search Bar
+  // In-Chat Search Bar & Navigation Controls
   inChatSearchRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2163,13 +2220,52 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginVertical: 8,
     paddingHorizontal: 14,
-    height: 40,
-    borderRadius: 20,
+    height: 44,
+    borderRadius: 22,
   },
   inChatSearchInput: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     color: '#0F172A',
+  },
+  searchMatchesControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 16,
+  },
+  searchMatchCountText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+    marginRight: 4,
+  },
+  searchNavBtn: {
+    padding: 2,
+  },
+
+  // Highlight Styles for Search Matches
+  msgBubbleMatchMe: {
+    borderWidth: 2,
+    borderColor: '#FEF08A',
+    backgroundColor: '#DC2626',
+  },
+  msgBubbleMatchOther: {
+    borderWidth: 2,
+    borderColor: colors.primary,
+    backgroundColor: '#FFE4E6',
+  },
+  msgBubbleActiveSearchMatch: {
+    borderWidth: 3,
+    borderColor: '#FACC15',
+    shadowColor: '#FACC15',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 6,
   },
 
   // Mute Notifications Pill Button
