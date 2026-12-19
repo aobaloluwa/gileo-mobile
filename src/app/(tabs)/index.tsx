@@ -24,6 +24,7 @@ import { getFirstName } from './profile';
 import { colors, formatKobo, formatNaira, spacing } from '../../theme/colors';
 import { AdminDashboardView } from '../../components/admin/AdminDashboardView';
 import { CustomerHomeSkeleton } from '../../components/customer/CustomerHomeSkeleton';
+import { ProviderDashboardView } from '../../components/provider/ProviderDashboardView';
 
 type LiveProduct = {
   id: string;
@@ -208,13 +209,15 @@ export default function HomeScreen() {
         apiRequest<any[]>('/services'),
       ]);
 
-      if (profileRes.status === 'fulfilled' && profileRes.value?.role) {
+      if (profileRes.status === 'fulfilled' && profileRes.value) {
         const profile = profileRes.value;
         u = {
           id: profile.id || u?.id || '',
           email: profile.email || u?.email || '',
           displayName: profile.displayName || u?.displayName || null,
           role: profile.role,
+          isHealthcareProvider: Boolean(profile.isHealthcareProvider),
+          isVerifiedProfessional: Boolean(profile.isVerifiedProfessional),
         };
         setUser(u);
         const access = await getStoredAccessToken();
@@ -306,6 +309,10 @@ export default function HomeScreen() {
 
   if (user?.role === 'ADMIN') {
     return <AdminDashboardView />;
+  }
+
+  if (Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)) {
+    return <ProviderDashboardView />;
   }
 
   const isSearching = searchQuery.trim().length > 0;
