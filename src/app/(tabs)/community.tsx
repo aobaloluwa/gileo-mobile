@@ -279,12 +279,73 @@ const DUMMY_MEMBERS = [
   { id: 'm15', name: 'Nurse Kevin Hart', role: 'Verified Outpatient Specialist', avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150' },
 ];
 
+export type ElevateCourse = {
+  id: string;
+  title: string;
+  category: string;
+  duration: string;
+  instructor: string;
+  description: string;
+  iconName: string;
+};
+
+const DEFAULT_ELEVATE_COURSES: ElevateCourse[] = [
+  {
+    id: 'el-1',
+    title: 'Advanced Nursing Clinical Masterclass',
+    category: 'Masterclass',
+    duration: '4 Hours • CPD Certified',
+    instructor: 'Dr. Elizabeth Vance, RN, PhD',
+    description: 'Comprehensive advanced clinical care masterclass for professional nurses and practitioners.',
+    iconName: 'ribbon-outline',
+  },
+  {
+    id: 'el-2',
+    title: 'Emergency Triage & Patient Safety Workshop',
+    category: 'Workshop',
+    duration: '2 Days • Hands-on Lab',
+    instructor: 'Chief Nurse Marcus Brody',
+    description: 'Intensive emergency response triage protocol training and hospital-grade safety standards.',
+    iconName: 'medkit-outline',
+  },
+  {
+    id: 'el-3',
+    title: 'Pediatric Intensive Care Specialization',
+    category: 'Training & Course',
+    duration: '6 Weeks • Self-Paced',
+    instructor: 'Prof. Sarah Jenkins',
+    description: 'Specialized neonatal and pediatric clinical care modules with verified professional certification.',
+    iconName: 'school-outline',
+  },
+  {
+    id: 'el-4',
+    title: 'Clinical Leadership & Career Mentorship Program',
+    category: 'Mentorship',
+    duration: '1-on-1 Sessions • Ongoing',
+    instructor: 'Senior Clinical Directorate',
+    description: 'Personalized career growth guidance, executive nursing mentorship, and international career resources.',
+    iconName: 'people-outline',
+  },
+  {
+    id: 'el-5',
+    title: 'International Nursing Licensing & Migration Guide',
+    category: 'Career & Learning Resource',
+    duration: 'Downloadable PDF & Video Guide',
+    instructor: 'GILEO Career Desk',
+    description: 'Complete step-by-step documentation, verification, and accreditation guide for international clinical roles.',
+    iconName: 'document-text-outline',
+  },
+];
+
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isVerifiedProf, setIsVerifiedProf] = useState(false);
+
+  // Sub-Section State: 'chats' or 'elevate'
+  const [activeSubSection, setActiveSubSection] = useState<'chats' | 'elevate'>('chats');
 
   // Single Chat detail view (null = showing the Chats List screen)
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
@@ -1347,7 +1408,7 @@ export default function CommunityScreen() {
         </KeyboardAvoidingView>
         )
       ) : (
-        /* SCREEN 1: Chats List Screen */
+        /* SCREEN 1: Gileo Community Screen */
         <View style={styles.chatsListScreen}>
           {/* Top Header: "Gileo Community" Title & Brand Red Plus FAB */}
           <View style={styles.chatsHeaderRow}>
@@ -1362,147 +1423,265 @@ export default function CommunityScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Search Bar */}
-          <View style={styles.searchBarBox}>
-            <Ionicons name="search-outline" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search"
-              placeholderTextColor="#94A3B8"
-              style={styles.searchInputField}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={16} color="#94A3B8" />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Filter Pills Row (Removed 'Groups' label) */}
-          <View style={styles.filterPillsWrapper}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsRow}>
-              <TouchableOpacity
-                style={[styles.filterPill, activeFilter === 'All' && styles.filterPillActive]}
-                onPress={() => setActiveFilter('All')}
-              >
-                <Text style={[styles.filterPillText, activeFilter === 'All' && styles.filterPillTextActive]}>
-                  All
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.filterPill, activeFilter === 'Unread' && styles.filterPillActive]}
-                onPress={() => setActiveFilter('Unread')}
-              >
-                <Text style={[styles.filterPillText, activeFilter === 'Unread' && styles.filterPillTextActive]}>
-                  Unread {totalUnreadCount > 0 ? totalUnreadCount : ''}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.filterPill, activeFilter === 'Favorites' && styles.filterPillActive]}
-                onPress={() => setActiveFilter('Favorites')}
-              >
-                <Text style={[styles.filterPillText, activeFilter === 'Favorites' && styles.filterPillTextActive]}>
-                  Favorites {totalFavoritesCount > 0 ? totalFavoritesCount : ''}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.filterPillPlus}
-                onPress={() => setIsModalVisible(true)}
-              >
-                <Ionicons name="add" size={16} color="#64748B" />
-              </TouchableOpacity>
-            </ScrollView>
-          </View>
-
-          {/* Conversations List */}
-          {isLoading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={styles.loadingText}>Loading chats...</Text>
-            </View>
-          ) : (
-            <ScrollView
-              contentContainerStyle={styles.convsScrollContent}
-              showsVerticalScrollIndicator={false}
-              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
+          {/* Sub-Section Switcher Tabs: Community Chats vs GILEO Elevate */}
+          <View style={styles.mainTabRow}>
+            <TouchableOpacity
+              style={[styles.mainTabBtn, activeSubSection === 'chats' && styles.mainTabBtnActive]}
+              onPress={() => setActiveSubSection('chats')}
+              activeOpacity={0.8}
             >
-              {filteredConversations.length === 0 ? (
-                <View style={styles.emptyStateContainer}>
-                  <Ionicons name="chatbubbles-outline" size={48} color="#CBD5E1" />
-                  <Text style={styles.emptyStateTitle}>No chats found</Text>
-                  <Text style={styles.emptyStateSub}>
-                    Try searching for another contact or create a new group chat.
-                  </Text>
+              <Ionicons
+                name="chatbubbles"
+                size={16}
+                color={activeSubSection === 'chats' ? '#FFFFFF' : '#64748B'}
+              />
+              <Text style={[styles.mainTabText, activeSubSection === 'chats' && styles.mainTabTextActive]}>
+                Community Chats
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.mainTabBtn, activeSubSection === 'elevate' && styles.mainTabBtnActive]}
+              onPress={() => setActiveSubSection('elevate')}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="school"
+                size={16}
+                color={activeSubSection === 'elevate' ? '#FFFFFF' : '#64748B'}
+              />
+              <Text style={[styles.mainTabText, activeSubSection === 'elevate' && styles.mainTabTextActive]}>
+                GILEO Elevate
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {activeSubSection === 'chats' ? (
+            /* COMMUNITY CHATS LIST VIEW */
+            <>
+              {/* Search Bar */}
+              <View style={styles.searchBarBox}>
+                <Ionicons name="search-outline" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="Search"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.searchInputField}
+                />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setSearchQuery('')}>
+                    <Ionicons name="close-circle" size={16} color="#94A3B8" />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Filter Pills Row */}
+              <View style={styles.filterPillsWrapper}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsRow}>
+                  <TouchableOpacity
+                    style={[styles.filterPill, activeFilter === 'All' && styles.filterPillActive]}
+                    onPress={() => setActiveFilter('All')}
+                  >
+                    <Text style={[styles.filterPillText, activeFilter === 'All' && styles.filterPillTextActive]}>
+                      All
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.filterPill, activeFilter === 'Unread' && styles.filterPillActive]}
+                    onPress={() => setActiveFilter('Unread')}
+                  >
+                    <Text style={[styles.filterPillText, activeFilter === 'Unread' && styles.filterPillTextActive]}>
+                      Unread {totalUnreadCount > 0 ? totalUnreadCount : ''}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.filterPill, activeFilter === 'Favorites' && styles.filterPillActive]}
+                    onPress={() => setActiveFilter('Favorites')}
+                  >
+                    <Text style={[styles.filterPillText, activeFilter === 'Favorites' && styles.filterPillTextActive]}>
+                      Favorites {totalFavoritesCount > 0 ? totalFavoritesCount : ''}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.filterPillPlus}
+                    onPress={() => setIsModalVisible(true)}
+                  >
+                    <Ionicons name="add" size={16} color="#64748B" />
+                  </TouchableOpacity>
+                </ScrollView>
+              </View>
+
+              {/* Conversations List */}
+              {isLoading ? (
+                <View style={styles.loadingBox}>
+                  <ActivityIndicator size="large" color={colors.primary} />
+                  <Text style={styles.loadingText}>Loading chats...</Text>
                 </View>
               ) : (
-                filteredConversations.map((conv) => {
-                  const unread = conv.unreadCount || 0;
-                  const timeFormatted = new Date(conv.updatedAt).toLocaleTimeString([], {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  });
+                <ScrollView
+                  contentContainerStyle={styles.convsScrollContent}
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
+                >
+                  {filteredConversations.length === 0 ? (
+                    <View style={styles.emptyStateContainer}>
+                      <Ionicons name="chatbubbles-outline" size={48} color="#CBD5E1" />
+                      <Text style={styles.emptyStateTitle}>No chats found</Text>
+                      <Text style={styles.emptyStateSub}>
+                        Try searching for another contact or create a new group chat.
+                      </Text>
+                    </View>
+                  ) : (
+                    filteredConversations.map((conv) => {
+                      const unread = conv.unreadCount || 0;
+                      const timeFormatted = new Date(conv.updatedAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      });
 
-                  return (
-                    <TouchableOpacity
-                      key={conv.id}
-                      style={styles.convItemRow}
-                      onPress={() => {
-                        setConversations((prev) =>
-                          prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
-                        );
-                        setActiveConversation(conv);
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      {/* Avatar */}
-                      <View style={styles.convAvatarCircle}>
-                        {conv.avatarUrl ? (
-                          <Image source={{ uri: conv.avatarUrl }} style={styles.avatarImg} />
-                        ) : (
-                          <View style={styles.avatarFallbackCircle}>
-                            <Ionicons
-                              name={conv.isGroup ? 'people' : 'person'}
-                              size={22}
-                              color={colors.primary}
-                            />
+                      return (
+                        <TouchableOpacity
+                          key={conv.id}
+                          style={styles.convItemRow}
+                          onPress={() => {
+                            setConversations((prev) =>
+                              prev.map((c) => (c.id === conv.id ? { ...c, unreadCount: 0 } : c))
+                            );
+                            setActiveConversation(conv);
+                          }}
+                          activeOpacity={0.7}
+                        >
+                          {/* Avatar */}
+                          <View style={styles.convAvatarCircle}>
+                            {conv.avatarUrl ? (
+                              <Image source={{ uri: conv.avatarUrl }} style={styles.avatarImg} />
+                            ) : (
+                              <View style={styles.avatarFallbackCircle}>
+                                <Ionicons
+                                  name={conv.isGroup ? 'people' : 'person'}
+                                  size={22}
+                                  color={colors.primary}
+                                />
+                              </View>
+                            )}
+                            {conv.isGroup && (
+                              <View style={styles.groupBadgeDot}>
+                                <Ionicons name="people" size={8} color="#FFFFFF" />
+                              </View>
+                            )}
                           </View>
-                        )}
-                        {conv.isGroup && (
-                          <View style={styles.groupBadgeDot}>
-                            <Ionicons name="people" size={8} color="#FFFFFF" />
-                          </View>
-                        )}
-                      </View>
 
-                      {/* Title & Preview */}
-                      <View style={styles.convTextCol}>
-                        <Text style={styles.convTitleText} numberOfLines={1}>
-                          {conv.title}
-                        </Text>
-                        <Text style={styles.convPreviewText} numberOfLines={1}>
-                          {conv.lastMessage?.text || 'No messages yet'}
-                        </Text>
-                      </View>
-
-                      {/* Time & Brand Red Unread Badge */}
-                      <View style={styles.convMetaCol}>
-                        <Text style={styles.convTimeText}>{timeFormatted}</Text>
-                        {unread > 0 ? (
-                          <View style={styles.unreadBadge}>
-                            <Text style={styles.unreadBadgeText}>{unread}</Text>
+                          {/* Title & Preview */}
+                          <View style={styles.convTextCol}>
+                            <Text style={styles.convTitleText} numberOfLines={1}>
+                              {conv.title}
+                            </Text>
+                            <Text style={styles.convPreviewText} numberOfLines={1}>
+                              {conv.lastMessage?.text || 'No messages yet'}
+                            </Text>
                           </View>
-                        ) : (
-                          <View style={{ height: 20 }} />
-                        )}
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })
+
+                          {/* Time & Brand Red Unread Badge */}
+                          <View style={styles.convMetaCol}>
+                            <Text style={styles.convTimeText}>{timeFormatted}</Text>
+                            {unread > 0 ? (
+                              <View style={styles.unreadBadge}>
+                                <Text style={styles.unreadBadgeText}>{unread}</Text>
+                              </View>
+                            ) : (
+                              <View style={{ height: 20 }} />
+                            )}
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
+                </ScrollView>
               )}
+            </>
+          ) : (
+            /* GILEO ELEVATE SECTION (Integrated inside Gileo Community) */
+            <ScrollView contentContainerStyle={styles.elevateScrollContent} showsVerticalScrollIndicator={false}>
+              {/* Hero Banner Card */}
+              <View style={styles.elevateHeroCard}>
+                <View style={styles.elevateHeroIconCircle}>
+                  <Ionicons name="school" size={28} color="#FFFFFF" />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={styles.elevateHeroTitle}>GILEO Elevate</Text>
+                  <Text style={styles.elevateHeroSub}>
+                    Professional development, CPD masterclasses, clinical mentorship & career resources within the GILEO Nurses Community.
+                  </Text>
+                </View>
+              </View>
+
+              {/* Important Distinction Banner */}
+              <View style={styles.distinctionNoticeBox}>
+                <View style={styles.distinctionHeaderRow}>
+                  <Ionicons name="information-circle" size={20} color={colors.primary} />
+                  <Text style={styles.distinctionTitle}>Important Distinction</Text>
+                </View>
+                <Text style={styles.distinctionBodyText}>
+                  Being a verified nurse or a member of the GILEO Nurses Community does not automatically make someone a GILEO employee or healthcare provider.
+                </Text>
+              </View>
+
+              {/* Learning Activities Categories Grid */}
+              <Text style={styles.elevateSectionHeading}>Professional Activities & Offerings</Text>
+              <View style={styles.activitiesGridRow}>
+                <View style={styles.activityChip}>
+                  <Ionicons name="ribbon-outline" size={16} color={colors.primary} />
+                  <Text style={styles.activityChipText}>Training & Courses</Text>
+                </View>
+                <View style={styles.activityChip}>
+                  <Ionicons name="medkit-outline" size={16} color={colors.primary} />
+                  <Text style={styles.activityChipText}>Workshops</Text>
+                </View>
+                <View style={styles.activityChip}>
+                  <Ionicons name="star-outline" size={16} color={colors.primary} />
+                  <Text style={styles.activityChipText}>Masterclasses</Text>
+                </View>
+                <View style={styles.activityChip}>
+                  <Ionicons name="people-outline" size={16} color={colors.primary} />
+                  <Text style={styles.activityChipText}>Mentorship</Text>
+                </View>
+                <View style={styles.activityChip}>
+                  <Ionicons name="briefcase-outline" size={16} color={colors.primary} />
+                  <Text style={styles.activityChipText}>Career & Learning Resources</Text>
+                </View>
+              </View>
+
+              {/* Available Masterclasses & Learning Modules */}
+              <Text style={styles.elevateSectionHeading}>Available Learning Modules & Resources</Text>
+              <View style={{ gap: 14 }}>
+                {DEFAULT_ELEVATE_COURSES.map((course) => (
+                  <View key={course.id} style={styles.courseCard}>
+                    <View style={styles.courseTopRow}>
+                      <View style={styles.courseBadge}>
+                        <Text style={styles.courseBadgeText}>{course.category}</Text>
+                      </View>
+                      <Text style={styles.courseDuration}>{course.duration}</Text>
+                    </View>
+
+                    <Text style={styles.courseTitle}>{course.title}</Text>
+                    <Text style={styles.courseInstructor}>Instructor: {course.instructor}</Text>
+                    <Text style={styles.courseDesc}>{course.description}</Text>
+
+                    <TouchableOpacity
+                      style={styles.accessModuleBtn}
+                      onPress={() => alert(`Accessing ${course.title}...`)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.accessModuleBtnText}>Access Learning Module</Text>
+                      <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
             </ScrollView>
           )}
 
@@ -2590,5 +2769,179 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#0F172A',
+  },
+
+  // GILEO Elevate Styles
+  mainTabRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    gap: 10,
+    marginBottom: 12,
+  },
+  mainTabBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#F1F5F9',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  mainTabBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  mainTabText: {
+    color: '#64748B',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  mainTabTextActive: {
+    color: '#FFFFFF',
+  },
+  elevateScrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+    gap: 16,
+  },
+  elevateHeroCard: {
+    backgroundColor: colors.wine,
+    borderRadius: 24,
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  elevateHeroIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  elevateHeroTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  elevateHeroSub: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  distinctionNoticeBox: {
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: '#FFE0E0',
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+  },
+  distinctionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  distinctionTitle: {
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  distinctionBodyText: {
+    color: '#334155',
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  elevateSectionHeading: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 6,
+  },
+  activitiesGridRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  activityChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+  },
+  activityChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  courseCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  courseTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  courseBadge: {
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  courseBadgeText: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  courseDuration: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  courseTitle: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+  courseInstructor: {
+    color: '#475569',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  courseDesc: {
+    color: '#64748B',
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  accessModuleBtn: {
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 999,
+    marginTop: 4,
+  },
+  accessModuleBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
