@@ -328,6 +328,11 @@ export default function CommunityScreen() {
     }, 600);
   };
 
+  // Real Members & In-Chat Search State
+  const [realMembers, setRealMembers] = useState<typeof DUMMY_MEMBERS>([]);
+  const [isSearchingInChat, setIsSearchingInChat] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState('');
+
   // Loading & Refresh
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -369,6 +374,19 @@ export default function CommunityScreen() {
         await apiRequest('/community/conversations/join-general', {
           method: 'POST',
         }).catch(() => {});
+      }
+
+      // Fetch Real Community Members from Backend API
+      const apiMembers = await apiRequest<any[]>('/community/members').catch(() => null);
+      if (Array.isArray(apiMembers) && apiMembers.length > 0) {
+        const mappedMembers = apiMembers.map((m: any, idx: number) => ({
+          id: m.id || `m-${idx}`,
+          name: m.displayName || m.email?.split('@')[0] || 'Verified Member',
+          role: m.role === 'ADMIN' ? 'Group Admin • Verified Clinical Lead' : 'Verified Healthcare Professional',
+          avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(m.displayName || 'Member')}&background=F10505&color=fff`,
+          isAdmin: m.role === 'ADMIN',
+        }));
+        setRealMembers(mappedMembers);
       }
 
       const apiConvs = await apiRequest<Conversation[]>('/community/conversations').catch(() => null);
@@ -792,17 +810,20 @@ export default function CommunityScreen() {
                 )}
               </View>
 
-              {/* Members Section (10 by default + "Show More" button!) */}
+              {/* Members Section (10 by default + "Show More" button with Real Members!) */}
               {activeConversation.isGroup && (
                 <View style={styles.profileSectionBox}>
                   <View style={styles.profileSectionHeaderRow}>
                     <Text style={styles.profileSectionTitle}>
-                      Group Members ({activeConversation.membersCount})
+                      Group Members ({(realMembers.length > 0 ? realMembers : DUMMY_MEMBERS).length})
                     </Text>
                   </View>
 
                   <View style={styles.membersListContainer}>
-                    {(showAllMembers ? DUMMY_MEMBERS : DUMMY_MEMBERS.slice(0, 10)).map((member) => (
+                    {((showAllMembers
+                      ? (realMembers.length > 0 ? realMembers : DUMMY_MEMBERS)
+                      : (realMembers.length > 0 ? realMembers : DUMMY_MEMBERS).slice(0, 10)
+                    )).map((member) => (
                       <View key={member.id} style={styles.memberRowItem}>
                         <Image source={{ uri: member.avatar }} style={styles.memberAvatarImg} />
                         <View style={{ flex: 1, gap: 2 }}>
@@ -821,13 +842,13 @@ export default function CommunityScreen() {
                     ))}
                   </View>
 
-                  {!showAllMembers && DUMMY_MEMBERS.length > 10 && (
+                  {!showAllMembers && (realMembers.length > 0 ? realMembers : DUMMY_MEMBERS).length > 10 && (
                     <TouchableOpacity
                       style={styles.showMoreMembersBtn}
                       onPress={() => setShowAllMembers(true)}
                     >
                       <Text style={styles.showMoreMembersText}>
-                        Show More Members (+{DUMMY_MEMBERS.length - 10} more)
+                        Show More Members (+{(realMembers.length > 0 ? realMembers : DUMMY_MEMBERS).length - 10} more)
                       </Text>
                       <Ionicons name="chevron-down" size={16} color={colors.primary} />
                     </TouchableOpacity>
@@ -837,14 +858,23 @@ export default function CommunityScreen() {
 
               {/* Chat Settings & Management Options */}
               <View style={styles.profileSectionBox}>
-                <TouchableOpacity
-                  style={styles.optionRowItem}
-                  onPress={() => setIsMuted((prev) => !prev)}
-                >
-                  <Ionicons name="notifications-outline" size={20} color="#0F172A" />
-                  <Text style={styles.optionRowText}>Mute Notifications</Text>
-                  <Ionicons name={isMuted ? 'toggle' : 'toggle-outline'} size={24} color={isMuted ? colors.primary : '#94A3B8'} />
-                </TouchableOpacity>
+                <View style={styles.mutePillOptionRow}>
+                  <Text style={styles.optionRowText}>Notifications</Text>
+                  <TouchableOpacity
+                    style={[styles.mutePillOption, isMuted && styles.mutePillOptionActive]}
+                    onPress={() => setIsMuted((prev) => !prev)}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={isMuted ? 'notifications-off' : 'notifications-outline'}
+                      size={14}
+                      color={isMuted ? '#FFFFFF' : colors.primary}
+                    />
+                    <Text style={[styles.mutePillOptionText, isMuted && styles.mutePillOptionTextActive]}>
+                      {isMuted ? 'Muted' : 'Mute'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
 
                 <View style={styles.optionRowItem}>
                   <Ionicons name="shield-checkmark-outline" size={20} color={colors.primary} />
@@ -917,13 +947,20 @@ export default function CommunityScreen() {
                   </Text>
                   <Text style={styles.chatDetailSubtitle}>
                     {activeConversation.isGroup
-                      ? `${activeConversation.membersCount} Members • Online`
-                      : 'Online'}
+                      ? `${activeConversation.membersCount} Verified Members`
+                      : 'Verified Clinical Professional'}
                   </Text>
                 </View>
               </TouchableOpacity>
 
               <View style={styles.chatDetailHeaderActions}>
+                <TouchableOpacity
+                  style={styles.headerActionIconBtn}
+                  onPress={() => setIsSearchingInChat((prev) => !prev)}
+                >
+                  <Ionicons name="search-outline" size={20} color={colors.text} />
+                </TouchableOpacity>
+
                 <TouchableOpacity
                   style={styles.headerActionIconBtn}
                   onPress={() => setIsViewingChatProfile(true)}
@@ -932,6 +969,26 @@ export default function CommunityScreen() {
                 </TouchableOpacity>
               </View>
             </View>
+
+            {/* In-Chat Message Search Bar */}
+            {isSearchingInChat && (
+              <View style={styles.inChatSearchRow}>
+                <Ionicons name="search-outline" size={18} color="#94A3B8" style={{ marginRight: 8 }} />
+                <TextInput
+                  value={chatSearchQuery}
+                  onChangeText={setChatSearchQuery}
+                  placeholder="Search messages..."
+                  placeholderTextColor="#94A3B8"
+                  style={styles.inChatSearchInput}
+                  autoFocus
+                />
+                {chatSearchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setChatSearchQuery('')}>
+                    <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
 
           {/* Messages Body ScrollView */}
           <ScrollView
@@ -948,7 +1005,14 @@ export default function CommunityScreen() {
               </View>
             </View>
 
-            {messages.map((msg) => {
+            {(chatSearchQuery.trim()
+              ? messages.filter(
+                  (m) =>
+                    (m.message || '').toLowerCase().includes(chatSearchQuery.toLowerCase()) ||
+                    (m.senderName || '').toLowerCase().includes(chatSearchQuery.toLowerCase())
+                )
+              : messages
+            ).map((msg) => {
               if (msg.isSystem) {
                 return (
                   <View key={msg.id} style={styles.systemMsgRow}>
@@ -2089,6 +2153,53 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+
+  // In-Chat Search Bar
+  inChatSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    marginHorizontal: 16,
+    marginVertical: 8,
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: 20,
+  },
+  inChatSearchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: '#0F172A',
+  },
+
+  // Mute Notifications Pill Button
+  mutePillOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+  },
+  mutePillOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+  },
+  mutePillOptionActive: {
+    backgroundColor: colors.primary,
+  },
+  mutePillOptionText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  mutePillOptionTextActive: {
+    color: '#FFFFFF',
   },
 
   // In-App Fullscreen Image Viewer Modal
