@@ -397,18 +397,24 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
                       setNewProgress(task.progressPct);
                       setUpdateContent('');
                     }}
+                    activeOpacity={0.8}
                   >
-                    <Ionicons name="create-outline" size={16} color={colors.primary} />
-                    <Text style={styles.postUpdateBtnText}>Log Progress & Report</Text>
+                    <Ionicons name="create-outline" size={15} color={colors.primary} />
+                    <Text style={styles.postUpdateBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                      Log Progress & Report
+                    </Text>
                   </TouchableOpacity>
 
                   {!isCompleted && (
                     <TouchableOpacity
                       style={styles.markCompleteBtn}
                       onPress={() => handleUpdateTaskStatus(task.id, 'COMPLETED', 100)}
+                      activeOpacity={0.8}
                     >
-                      <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
-                      <Text style={styles.markCompleteBtnText}>Mark Complete</Text>
+                      <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
+                      <Text style={styles.markCompleteBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                        Mark Complete
+                      </Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -861,43 +867,42 @@ const styles = StyleSheet.create({
   taskActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
     gap: 8,
     marginTop: 4,
   },
   postUpdateBtn: {
-    flex: 1,
-    minWidth: 150,
+    flex: 1.2,
     backgroundColor: colors.primarySoft,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     borderRadius: 12,
   },
   postUpdateBtnText: {
     color: colors.primary,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
+    flexShrink: 1,
   },
   markCompleteBtn: {
     flex: 1,
-    minWidth: 130,
     backgroundColor: '#16A34A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     borderRadius: 12,
   },
   markCompleteBtnText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
+    flexShrink: 1,
   },
   approvalCard: {
     backgroundColor: '#FFFFFF',
