@@ -328,11 +328,19 @@ export default function CommunityScreen() {
     }, 600);
   };
 
-  // Real Members & In-Chat Search State
+  // Real Members & In-Chat Search State & Y-Position Map
   const [realMembers, setRealMembers] = useState<typeof DUMMY_MEMBERS>([]);
   const [isSearchingInChat, setIsSearchingInChat] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
+
+  const messageYPositions = useRef<Record<string, number>>({});
+  const scrollViewRef = useRef<any>(null);
+
+  // Reset Y positions when conversation changes
+  useEffect(() => {
+    messageYPositions.current = {};
+  }, [activeConversation]);
 
   // Compute search match IDs
   const matchingMessageIds = chatSearchQuery.trim()
@@ -349,21 +357,31 @@ export default function CommunityScreen() {
   const totalMatches = matchingMessageIds.length;
   const activeMatchId = totalMatches > 0 ? matchingMessageIds[currentMatchIndex % totalMatches] : null;
 
+  const scrollToMatch = (targetId: string | null) => {
+    if (!targetId) return;
+    const y = messageYPositions.current[targetId];
+    if (typeof y === 'number' && scrollViewRef.current) {
+      scrollViewRef.current.scrollTo({ y: Math.max(0, y - 24), animated: true });
+    }
+  };
+
   const handleSearchPrev = () => {
     if (totalMatches === 0) return;
-    setCurrentMatchIndex((prev) => (prev > 0 ? prev - 1 : totalMatches - 1));
+    const nextIdx = currentMatchIndex > 0 ? currentMatchIndex - 1 : totalMatches - 1;
+    setCurrentMatchIndex(nextIdx);
+    scrollToMatch(matchingMessageIds[nextIdx]);
   };
 
   const handleSearchNext = () => {
     if (totalMatches === 0) return;
-    setCurrentMatchIndex((prev) => (prev < totalMatches - 1 ? prev + 1 : 0));
+    const nextIdx = currentMatchIndex < totalMatches - 1 ? currentMatchIndex + 1 : 0;
+    setCurrentMatchIndex(nextIdx);
+    scrollToMatch(matchingMessageIds[nextIdx]);
   };
 
   // Loading & Refresh
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-
-  const scrollViewRef = useRef<any>(null);
 
   // 1. Hide bottom navigation bar when opening a chat
   useEffect(() => {
@@ -1005,6 +1023,19 @@ export default function CommunityScreen() {
                   onChangeText={(t) => {
                     setChatSearchQuery(t);
                     setCurrentMatchIndex(0);
+                    const matches = t.trim()
+                      ? messages
+                          .filter(
+                            (m) =>
+                              !m.isSystem &&
+                              ((m.message || '').toLowerCase().includes(t.toLowerCase()) ||
+                                (m.senderName || '').toLowerCase().includes(t.toLowerCase()))
+                          )
+                          .map((m) => m.id)
+                      : [];
+                    if (matches.length > 0) {
+                      setTimeout(() => scrollToMatch(matches[0]), 50);
+                    }
                   }}
                   placeholder="Search messages..."
                   placeholderTextColor="#94A3B8"
@@ -1082,6 +1113,9 @@ export default function CommunityScreen() {
               return (
                 <SwipeableMessageRow key={msg.id} isMe={msg.isMe} onSwipeReply={() => setReplyToMessage(msg)}>
                   <View
+                    onLayout={(e) => {
+                      messageYPositions.current[msg.id] = e.nativeEvent.layout.y;
+                    }}
                     style={[
                       styles.msgBubbleWrapper,
                       msg.isMe ? styles.msgBubbleWrapperMe : styles.msgBubbleWrapperOther,
