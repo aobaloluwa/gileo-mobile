@@ -431,59 +431,55 @@ export default function HomeScreen() {
               </View>
             ) : (
               <>
-                {/* Quick Action Buttons Row (Hidden for Healthcare Providers) */}
-                {!Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
-                  <View style={styles.quickActionsRow}>
-                    <Pressable
-                      style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/services')}
-                    >
-                      <View style={styles.actionIconCircle}>
-                        <Ionicons name="medical-outline" size={20} color={colors.primary} />
-                      </View>
-                      <Text style={styles.actionLabel}>Book Care</Text>
-                    </Pressable>
+                {/* Quick Action Buttons Row (4 Rounded Icon Buttons) */}
+                <View style={styles.quickActionsRow}>
+                  <Pressable
+                    style={styles.quickActionButton}
+                    onPress={() => router.push('/(tabs)/services')}
+                  >
+                    <View style={styles.actionIconCircle}>
+                      <Ionicons name="medical-outline" size={20} color={colors.primary} />
+                    </View>
+                    <Text style={styles.actionLabel}>Book Care</Text>
+                  </Pressable>
 
-                    <Pressable
-                      style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/marketplace')}
-                    >
-                      <View style={styles.actionIconCircle}>
-                        <Ionicons name="bag-handle-outline" size={20} color={colors.primary} />
-                      </View>
-                      <Text style={styles.actionLabel}>Shop</Text>
-                    </Pressable>
+                  <Pressable
+                    style={styles.quickActionButton}
+                    onPress={() => router.push('/(tabs)/marketplace')}
+                  >
+                    <View style={styles.actionIconCircle}>
+                      <Ionicons name="bag-handle-outline" size={20} color={colors.primary} />
+                    </View>
+                    <Text style={styles.actionLabel}>Shop</Text>
+                  </Pressable>
 
-                    <Pressable
-                      style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/services')}
-                    >
-                      <View style={styles.actionIconCircle}>
-                        <Ionicons name="time-outline" size={20} color={colors.primary} />
-                      </View>
-                      <Text style={styles.actionLabel}>Requests</Text>
-                    </Pressable>
+                  <Pressable
+                    style={styles.quickActionButton}
+                    onPress={() => router.push('/(tabs)/services')}
+                  >
+                    <View style={styles.actionIconCircle}>
+                      <Ionicons name="time-outline" size={20} color={colors.primary} />
+                    </View>
+                    <Text style={styles.actionLabel}>Requests</Text>
+                  </Pressable>
 
-                    <Pressable
-                      style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/profile')}
-                    >
-                      <View style={styles.actionIconCircle}>
-                        <Ionicons name="ellipsis-horizontal" size={20} color={colors.primary} />
-                      </View>
-                      <Text style={styles.actionLabel}>More</Text>
-                    </Pressable>
-                  </View>
-                )}
+                  <Pressable
+                    style={styles.quickActionButton}
+                    onPress={() => router.push('/(tabs)/profile')}
+                  >
+                    <View style={styles.actionIconCircle}>
+                      <Ionicons name="ellipsis-horizontal" size={20} color={colors.primary} />
+                    </View>
+                    <Text style={styles.actionLabel}>More</Text>
+                  </Pressable>
+                </View>
 
                 {/* REAL BACKEND ORDERS & BOOKINGS TRACKER SECTION */}
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>My Orders & Healthcare Bookings</Text>
-                  {!Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
-                    <Pressable onPress={() => router.push('/(tabs)/services')}>
-                      <Text style={styles.seeAllText}>View History</Text>
-                    </Pressable>
-                  )}
+                  <Pressable onPress={() => router.push('/(tabs)/services')}>
+                    <Text style={styles.seeAllText}>View</Text>
+                  </Pressable>
                 </View>
 
                 <View style={styles.trackerSectionCard}>

@@ -53,6 +53,8 @@ export default function ProfileScreen() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(18)).current;
 
+  const [dbProfile, setDbProfile] = useState<any>(null);
+
   const loadProfileData = async () => {
     setIsLoading(true);
     let storedUser = await getStoredUser();
@@ -63,20 +65,23 @@ export default function ProfileScreen() {
 
     try {
       const profileRes = await apiRequest<any>('/profile/me');
-      if (profileRes?.role) {
-        const profile = profileRes;
-        storedUser = {
-          id: profile.id || storedUser?.id || '',
-          email: profile.email || storedUser?.email || '',
-          displayName: profile.displayName || storedUser?.displayName || null,
-          role: profile.role,
-        };
-        setUser(storedUser);
-        if (storedUser.displayName) setEditName(storedUser.displayName);
-        const access = await getStoredAccessToken();
-        const refresh = await getStoredRefreshToken();
-        if (access && refresh) {
-          void storeAuthSession({ accessToken: access, refreshToken: refresh, user: storedUser });
+      if (profileRes) {
+        setDbProfile(profileRes);
+        if (profileRes.role) {
+          const profile = profileRes;
+          storedUser = {
+            id: profile.id || storedUser?.id || '',
+            email: profile.email || storedUser?.email || '',
+            displayName: profile.displayName || storedUser?.displayName || null,
+            role: profile.role,
+          };
+          setUser(storedUser);
+          if (storedUser.displayName) setEditName(storedUser.displayName);
+          const access = await getStoredAccessToken();
+          const refresh = await getStoredRefreshToken();
+          if (access && refresh) {
+            void storeAuthSession({ accessToken: access, refreshToken: refresh, user: storedUser });
+          }
         }
       }
     } catch {
@@ -209,6 +214,34 @@ export default function ProfileScreen() {
               <View style={styles.bioTextCol}>
                 <Text style={styles.bioName} numberOfLines={1}>{fullName}</Text>
                 <Text style={styles.bioEmail} numberOfLines={1}>{emailVal}</Text>
+
+                {/* Live Database Role & Verification Badges */}
+                <View style={styles.roleBadgesRow}>
+                  <View style={styles.roleBadgePill}>
+                    <Ionicons name="shield-checkmark" size={11} color={colors.primary} />
+                    <Text style={styles.roleBadgeText}>
+                      Role: {dbProfile?.role || user?.role || 'CUSTOMER'}
+                    </Text>
+                  </View>
+
+                  {Boolean(dbProfile?.isHealthcareProvider) && (
+                    <View style={[styles.roleBadgePill, { backgroundColor: '#DCFCE7' }]}>
+                      <Ionicons name="medical" size={11} color="#16A34A" />
+                      <Text style={[styles.roleBadgeText, { color: '#16A34A' }]}>
+                        Healthcare Provider
+                      </Text>
+                    </View>
+                  )}
+
+                  {Boolean(dbProfile?.isVerifiedProfessional) && (
+                    <View style={[styles.roleBadgePill, { backgroundColor: '#DBEAFE' }]}>
+                      <Ionicons name="checkmark-circle" size={11} color="#2563EB" />
+                      <Text style={[styles.roleBadgeText, { color: '#2563EB' }]}>
+                        Verified Professional
+                      </Text>
+                    </View>
+                  )}
+                </View>
               </View>
             </View>
 
@@ -485,6 +518,26 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontSize: 12,
     fontWeight: '500',
+  },
+  roleBadgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  roleBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  roleBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.primary,
   },
   sectionGroup: {
     gap: 10,
