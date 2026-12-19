@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Linking,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   RefreshControl,
@@ -212,6 +213,53 @@ const DEFAULT_MESSAGES_MAP: Record<string, ChatMessage[]> = {
     },
   ],
 };
+
+function SwipeableMessageRow({
+  children,
+  onSwipeReply,
+  isMe,
+}: {
+  children: React.ReactNode;
+  onSwipeReply: () => void;
+  isMe: boolean;
+}) {
+  const panX = useRef(new Animated.Value(0)).current;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return Math.abs(gestureState.dx) > Math.abs(gestureState.dy) && Math.abs(gestureState.dx) > 8;
+      },
+      onPanResponderMove: (_, gestureState) => {
+        const swipeDistance = isMe
+          ? Math.min(0, Math.max(-70, gestureState.dx))
+          : Math.max(0, Math.min(70, gestureState.dx));
+        panX.setValue(swipeDistance);
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (Math.abs(gestureState.dx) > 40) {
+          onSwipeReply();
+        }
+        Animated.spring(panX, {
+          toValue: 0,
+          useNativeDriver: true,
+          bounciness: 6,
+        }).start();
+      },
+    })
+  ).current;
+
+  return (
+    <Animated.View
+      {...panResponder.panHandlers}
+      style={{
+        transform: [{ translateX: panX }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
@@ -669,116 +717,117 @@ export default function CommunityScreen() {
               }
 
               return (
-                <View
-                  key={msg.id}
-                  style={[
-                    styles.msgBubbleWrapper,
-                    msg.isMe ? styles.msgBubbleWrapperMe : styles.msgBubbleWrapperOther,
-                  ]}
-                >
-                  {!msg.isMe && activeConversation.isGroup && (
-                    <Text style={styles.groupSenderName}>{msg.senderName}</Text>
-                  )}
-
-                  <TouchableOpacity
+                <SwipeableMessageRow key={msg.id} isMe={msg.isMe} onSwipeReply={() => setReplyToMessage(msg)}>
+                  <View
                     style={[
-                      styles.msgBubble,
-                      msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
+                      styles.msgBubbleWrapper,
+                      msg.isMe ? styles.msgBubbleWrapperMe : styles.msgBubbleWrapperOther,
                     ]}
-                    onLongPress={() => setReplyToMessage(msg)}
-                    activeOpacity={0.9}
                   >
-                    {/* Quoted Reply Box if replying to another message */}
-                    {Boolean(msg.replyToSenderName) && (
-                      <View style={[styles.quotedReplyBox, msg.isMe ? styles.quotedReplyBoxMe : styles.quotedReplyBoxOther]}>
-                        <Text style={[styles.quotedReplySender, msg.isMe && { color: '#FFFFFF' }]}>
-                          {msg.replyToSenderName}
-                        </Text>
-                        <Text style={[styles.quotedReplyText, msg.isMe && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={2}>
-                          {msg.replyToText || 'Message'}
-                        </Text>
-                      </View>
+                    {!msg.isMe && activeConversation.isGroup && (
+                      <Text style={styles.groupSenderName}>{msg.senderName}</Text>
                     )}
 
-                    {/* Render Attached Media */}
-                    {msg.mediaUrl && (
-                      <View style={styles.msgMediaBox}>
-                        {!msg.isMe && !downloadedMediaMap[msg.id] ? (
-                          <TouchableOpacity
-                            style={styles.whatsappDownloadCard}
-                            onPress={() => handleDownloadMedia(msg.id)}
-                            activeOpacity={0.8}
-                          >
-                            {downloadingMediaId === msg.id ? (
-                              <ActivityIndicator size="small" color={colors.primary} />
-                            ) : (
-                              <View style={styles.whatsappDownloadCircle}>
-                                <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+                    <TouchableOpacity
+                      style={[
+                        styles.msgBubble,
+                        msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
+                      ]}
+                      onLongPress={() => setReplyToMessage(msg)}
+                      activeOpacity={0.9}
+                    >
+                      {/* Quoted Reply Box if replying to another message */}
+                      {Boolean(msg.replyToSenderName) && (
+                        <View style={[styles.quotedReplyBox, msg.isMe ? styles.quotedReplyBoxMe : styles.quotedReplyBoxOther]}>
+                          <Text style={[styles.quotedReplySender, msg.isMe && { color: '#FFFFFF' }]}>
+                            {msg.replyToSenderName}
+                          </Text>
+                          <Text style={[styles.quotedReplyText, msg.isMe && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={2}>
+                            {msg.replyToText || 'Message'}
+                          </Text>
+                        </View>
+                      )}
+
+                      {/* Render Attached Media */}
+                      {msg.mediaUrl && (
+                        <View style={styles.msgMediaBox}>
+                          {!msg.isMe && !downloadedMediaMap[msg.id] ? (
+                            <TouchableOpacity
+                              style={styles.whatsappDownloadCard}
+                              onPress={() => handleDownloadMedia(msg.id)}
+                              activeOpacity={0.8}
+                            >
+                              {downloadingMediaId === msg.id ? (
+                                <ActivityIndicator size="small" color={colors.primary} />
+                              ) : (
+                                <View style={styles.whatsappDownloadCircle}>
+                                  <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+                                </View>
+                              )}
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.whatsappMediaTitle}>
+                                  {msg.mediaType === 'image' ? 'Photo' : 'Document'}
+                                </Text>
+                                <Text style={styles.whatsappMediaSub}>
+                                  {downloadingMediaId === msg.id ? 'Downloading...' : 'Tap to download'}
+                                </Text>
                               </View>
-                            )}
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.whatsappMediaTitle}>
-                                {msg.mediaType === 'image' ? 'Photo' : 'Document'}
-                              </Text>
-                              <Text style={styles.whatsappMediaSub}>
-                                {downloadingMediaId === msg.id ? 'Downloading...' : 'Tap to download'}
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
-                        ) : msg.mediaType === 'image' ? (
-                          <TouchableOpacity
-                            onPress={() => {
-                              if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
-                            }}
-                            activeOpacity={0.9}
-                          >
-                            <Image
-                              source={{ uri: msg.mediaUrl }}
-                              style={styles.msgMediaImage}
-                              resizeMode="cover"
-                            />
-                          </TouchableOpacity>
-                        ) : (
-                          <TouchableOpacity
-                            style={styles.msgDocBox}
-                            onPress={() => {
-                              if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
-                            }}
-                          >
-                            <Ionicons name="document-text" size={28} color={msg.isMe ? '#FFFFFF' : colors.primary} />
-                            <View style={{ flex: 1 }}>
-                              <Text style={[styles.msgDocName, msg.isMe && { color: '#FFFFFF' }]} numberOfLines={1}>
-                                {msg.mediaName || 'Attached Document'}
-                              </Text>
-                              <Text style={[styles.msgDocSub, msg.isMe && { color: 'rgba(255,255,255,0.8)' }]}>
-                                Tap to view document
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
+                            </TouchableOpacity>
+                          ) : msg.mediaType === 'image' ? (
+                            <TouchableOpacity
+                              onPress={() => {
+                                if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                              }}
+                              activeOpacity={0.9}
+                            >
+                              <Image
+                                source={{ uri: msg.mediaUrl }}
+                                style={styles.msgMediaImage}
+                                resizeMode="cover"
+                              />
+                            </TouchableOpacity>
+                          ) : (
+                            <TouchableOpacity
+                              style={styles.msgDocBox}
+                              onPress={() => {
+                                if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                              }}
+                            >
+                              <Ionicons name="document-text" size={28} color={msg.isMe ? '#FFFFFF' : colors.primary} />
+                              <View style={{ flex: 1 }}>
+                                <Text style={[styles.msgDocName, msg.isMe && { color: '#FFFFFF' }]} numberOfLines={1}>
+                                  {msg.mediaName || 'Attached Document'}
+                                </Text>
+                                <Text style={[styles.msgDocSub, msg.isMe && { color: 'rgba(255,255,255,0.8)' }]}>
+                                  Tap to view document
+                                </Text>
+                              </View>
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      )}
+
+                      {Boolean(msg.message) && (
+                        <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
+                          {msg.message}
+                        </Text>
+                      )}
+
+                      <View style={styles.msgFooterRow}>
+                        <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
+                          {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </Text>
+                        {msg.isMe && (
+                          msg.status === 'sending' ? (
+                            <ActivityIndicator size="small" color="rgba(255, 255, 255, 0.8)" style={{ marginLeft: 4, transform: [{ scale: 0.65 }] }} />
+                          ) : (
+                            <Ionicons name="checkmark-done" size={14} color="rgba(255, 255, 255, 0.9)" style={{ marginLeft: 4 }} />
+                          )
                         )}
                       </View>
-                    )}
-
-                    {Boolean(msg.message) && (
-                      <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
-                        {msg.message}
-                      </Text>
-                    )}
-
-                    <View style={styles.msgFooterRow}>
-                      <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
-                        {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Text>
-                      {msg.isMe && (
-                        msg.status === 'sending' ? (
-                          <ActivityIndicator size="small" color="rgba(255, 255, 255, 0.8)" style={{ marginLeft: 4, transform: [{ scale: 0.65 }] }} />
-                        ) : (
-                          <Ionicons name="checkmark-done" size={14} color="rgba(255, 255, 255, 0.9)" style={{ marginLeft: 4 }} />
-                        )
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                </View>
+                    </TouchableOpacity>
+                  </View>
+                </SwipeableMessageRow>
               );
             })}
           </ScrollView>
