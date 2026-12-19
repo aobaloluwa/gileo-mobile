@@ -206,134 +206,38 @@ export function ProviderDashboardSection() {
   }
 
   return (
-    <View style={{ gap: 16 }}>
-        {/* Top Header Card */}
-        <View style={styles.headerCard}>
-          <View style={styles.headerProfileRow}>
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitial}>
-                {user?.displayName ? user.displayName.charAt(0).toUpperCase() : 'P'}
-              </Text>
-              <View style={styles.onlineBadgeDot} />
-            </View>
-
-            <View style={{ flex: 1, gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text style={styles.providerNameText}>{user?.displayName || 'Healthcare Provider'}</Text>
-                <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
-              </View>
-              <Text style={styles.providerBadgeText}>GILEO Approved Healthcare Professional</Text>
-            </View>
-          </View>
-
-          {/* Interactive Availability Toggle */}
-          <View style={styles.availabilityBox}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-              <View style={[styles.statusDot, isAvailable ? styles.statusDotOnline : styles.statusDotOffline]} />
-              <View>
-                <Text style={styles.availabilityTitle}>
-                  {isAvailable ? 'Available for Job Assignments' : 'Currently Offline / Unavailable'}
-                </Text>
-                <Text style={styles.workingHoursText}>Hours: {workingHours}</Text>
-              </View>
-            </View>
-
-            <TouchableOpacity
-              style={[styles.availabilityTogglePill, isAvailable && styles.availabilityTogglePillActive]}
-              onPress={handleToggleAvailability}
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={isAvailable ? 'radio-button-on' : 'radio-button-off'}
-                size={16}
-                color={isAvailable ? '#FFFFFF' : colors.primary}
-              />
-              <Text style={[styles.availabilityPillText, isAvailable && styles.availabilityPillTextActive]}>
-                {isAvailable ? 'Online' : 'Offline'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+    <View style={{ gap: 16, marginTop: 4 }}>
+      {/* 1. Requested Provider Metric Cards: Pending Response, Active Jobs, Completed, Total Earnings */}
+      <View style={styles.statsGrid}>
+        <View style={styles.statCard}>
+          <Ionicons name="time-outline" size={20} color={colors.primary} />
+          <Text style={styles.statNumber}>{stats.pendingAssignmentsCount}</Text>
+          <Text style={styles.statLabel}>Pending Response</Text>
         </View>
 
-        {/* High-Priority Pending Assignment Notification Banner */}
-        {pendingCount > 0 && (
-          <View style={styles.pendingAlertBanner}>
-            <View style={styles.pendingAlertHeader}>
-              <Ionicons name="notifications-circle" size={24} color="#FFFFFF" />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pendingAlertTitle}>New Healthcare Assignment Request!</Text>
-                <Text style={styles.pendingAlertSub}>
-                  You have {pendingCount} pending job assignment{pendingCount > 1 ? 's' : ''} awaiting response.
-                </Text>
-              </View>
-            </View>
-          </View>
-        )}
-
-        {/* Key Metrics Stats Grid */}
-        <View style={styles.statsGrid}>
-          <View style={styles.statCard}>
-            <Ionicons name="time-outline" size={20} color={colors.primary} />
-            <Text style={styles.statNumber}>{stats.pendingAssignmentsCount}</Text>
-            <Text style={styles.statLabel}>Pending Response</Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <Ionicons name="flash-outline" size={20} color="#2563EB" />
-            <Text style={styles.statNumber}>{stats.activeJobsCount}</Text>
-            <Text style={styles.statLabel}>Active Jobs</Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <Ionicons name="checkmark-done-circle-outline" size={20} color="#16A34A" />
-            <Text style={styles.statNumber}>{stats.completedAssignmentsCount}</Text>
-            <Text style={styles.statLabel}>Completed</Text>
-          </View>
-
-          <View style={styles.statCard}>
-            <Ionicons name="wallet-outline" size={20} color={colors.primary} />
-            <Text style={styles.statNumber}>{formatKobo(stats.totalEarningsKobo)}</Text>
-            <Text style={styles.statLabel}>Total Earnings</Text>
-          </View>
+        <View style={styles.statCard}>
+          <Ionicons name="flash-outline" size={20} color="#2563EB" />
+          <Text style={styles.statNumber}>{stats.activeJobsCount}</Text>
+          <Text style={styles.statLabel}>Active Jobs</Text>
         </View>
 
-        {/* Quick Access to GILEO Nurses Community & Elevate */}
-        <View style={styles.communityShortcutsRow}>
-          <TouchableOpacity
-            style={styles.communityShortcutCard}
-            onPress={() => router.push('/(tabs)/community')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.shortcutIconCircle}>
-              <Ionicons name="chatbubbles" size={18} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.shortcutTitle}>Nurses Community</Text>
-              <Text style={styles.shortcutSub}>Clinical cases & peer chat</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.communityShortcutCard}
-            onPress={() => router.push('/(tabs)/community')}
-            activeOpacity={0.8}
-          >
-            <View style={styles.shortcutIconCircle}>
-              <Ionicons name="school" size={18} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.shortcutTitle}>GILEO Elevate</Text>
-              <Text style={styles.shortcutSub}>Masterclasses & CPD modules</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-          </TouchableOpacity>
+        <View style={styles.statCard}>
+          <Ionicons name="checkmark-done-circle-outline" size={20} color="#16A34A" />
+          <Text style={styles.statNumber}>{stats.completedAssignmentsCount}</Text>
+          <Text style={styles.statLabel}>Completed</Text>
         </View>
 
-        {/* Assignments Section Header & Filter Pills */}
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Healthcare Job Assignments</Text>
+        <View style={styles.statCard}>
+          <Ionicons name="wallet-outline" size={20} color={colors.primary} />
+          <Text style={styles.statNumber}>{formatKobo(stats.totalEarningsKobo)}</Text>
+          <Text style={styles.statLabel}>Total Earnings</Text>
         </View>
+      </View>
+
+      {/* 2. Requested Healthcare Job Assignments Cards Section */}
+      <View style={styles.sectionHeaderRow}>
+        <Text style={styles.sectionTitle}>Healthcare Job Assignments</Text>
+      </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
           <TouchableOpacity
