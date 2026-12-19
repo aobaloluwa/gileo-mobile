@@ -1699,19 +1699,6 @@ export default function CommunityScreen() {
           ) : (
             /* GILEO ELEVATE SECTION (Integrated inside Gileo Community - Minimalist & Spacious) */
             <ScrollView contentContainerStyle={styles.elevateScrollContent} showsVerticalScrollIndicator={false}>
-              {/* Hero Banner Card - Pure Brand Red */}
-              <View style={styles.elevateHeroCard}>
-                <View style={styles.elevateHeroIconCircle}>
-                  <Ionicons name="school" size={26} color={colors.primary} />
-                </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.elevateHeroTitle}>GILEO Elevate</Text>
-                  <Text style={styles.elevateHeroSub}>
-                    Professional development, CPD masterclasses, clinical mentorship & career resources within the GILEO Nurses Community.
-                  </Text>
-                </View>
-              </View>
-
               {/* Admin "+ Add New Elevate Module" Button */}
               {user?.role === 'ADMIN' && (
                 <TouchableOpacity
