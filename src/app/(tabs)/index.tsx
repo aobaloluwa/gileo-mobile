@@ -24,7 +24,7 @@ import { getFirstName } from './profile';
 import { colors, formatKobo, formatNaira, spacing } from '../../theme/colors';
 import { AdminDashboardView } from '../../components/admin/AdminDashboardView';
 import { CustomerHomeSkeleton } from '../../components/customer/CustomerHomeSkeleton';
-import { ProviderDashboardView } from '../../components/provider/ProviderDashboardView';
+import { ProviderDashboardSection } from '../../components/provider/ProviderDashboardView';
 
 type LiveProduct = {
   id: string;
@@ -311,10 +311,6 @@ export default function HomeScreen() {
     return <AdminDashboardView />;
   }
 
-  if (Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)) {
-    return <ProviderDashboardView />;
-  }
-
   const isSearching = searchQuery.trim().length > 0;
   const q = searchQuery.toLowerCase().trim();
 
@@ -382,6 +378,11 @@ export default function HomeScreen() {
                 </Pressable>
               </View>
             </View>
+
+            {/* UPGRADED HOMEPAGE SECTION FOR HEALTHCARE PROVIDERS */}
+            {Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
+              <ProviderDashboardSection />
+            )}
 
             {/* Global Search Bar Card (Top) */}
             <View style={styles.searchCardWrapper}>

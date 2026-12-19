@@ -53,10 +53,9 @@ type AssignmentDetail = {
   careReport?: any;
 };
 
-export function ProviderDashboardView() {
+export function ProviderDashboardSection() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
   // Dashboard state
   const [isAvailable, setIsAvailable] = useState(true);
@@ -102,18 +101,12 @@ export function ProviderDashboardView() {
       }
     } finally {
       setIsLoading(false);
-      setRefreshing(false);
     }
   };
 
   useEffect(() => {
     void fetchProviderDashboard();
   }, []);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    void fetchProviderDashboard();
-  };
 
   const handleToggleAvailability = async () => {
     const nextState = !isAvailable;
@@ -194,7 +187,6 @@ export function ProviderDashboardView() {
     }
   };
 
-  // Filter assignments
   const filteredAssignments = assignments.filter((a) => {
     if (activeFilter === 'PENDING') return a.providerResponse === 'PENDING';
     if (activeFilter === 'ACTIVE') return a.providerResponse === 'ACCEPTED' && a.status !== 'COMPLETED';
@@ -206,22 +198,15 @@ export function ProviderDashboardView() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerLoading}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading Healthcare Provider Portal...</Text>
-        </View>
-      </SafeAreaView>
+      <View style={{ paddingVertical: 20, alignItems: 'center', gap: 6 }}>
+        <ActivityIndicator size="small" color={colors.primary} />
+        <Text style={{ fontSize: 12, color: '#64748B' }}>Loading Healthcare Provider Portal...</Text>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-      >
+    <View style={{ gap: 16 }}>
         {/* Top Header Card */}
         <View style={styles.headerCard}>
           <View style={styles.headerProfileRow}>
@@ -519,7 +504,6 @@ export function ProviderDashboardView() {
             })}
           </View>
         )}
-      </ScrollView>
 
       {/* Client Information & Care Instructions Modal */}
       <Modal visible={Boolean(selectedJobId)} transparent animationType="slide">
@@ -654,7 +638,7 @@ export function ProviderDashboardView() {
           </View>
         </View>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
