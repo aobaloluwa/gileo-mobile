@@ -388,8 +388,8 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
                   </View>
                 )}
 
-                {/* Task Action Bar */}
-                <View style={styles.taskActionsRow}>
+                {/* Task Action Bar - Full Width & Spacious */}
+                <View style={styles.taskActionsColumn}>
                   <TouchableOpacity
                     style={styles.postUpdateBtn}
                     onPress={() => {
@@ -399,8 +399,8 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
                     }}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="create-outline" size={15} color={colors.primary} />
-                    <Text style={styles.postUpdateBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                    <Ionicons name="create-outline" size={18} color={colors.primary} />
+                    <Text style={styles.postUpdateBtnText}>
                       Log Progress & Report
                     </Text>
                   </TouchableOpacity>
@@ -411,9 +411,9 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
                       onPress={() => handleUpdateTaskStatus(task.id, 'COMPLETED', 100)}
                       activeOpacity={0.8}
                     >
-                      <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
-                      <Text style={styles.markCompleteBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                        Mark Complete
+                      <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                      <Text style={styles.markCompleteBtnText}>
+                        Mark Task Complete
                       </Text>
                     </TouchableOpacity>
                   )}
@@ -864,45 +864,41 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#475569',
   },
-  taskActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  taskActionsColumn: {
     gap: 8,
-    marginTop: 4,
+    marginTop: 6,
   },
   postUpdateBtn: {
-    flex: 1.2,
+    width: '100%',
     backgroundColor: colors.primarySoft,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 12,
   },
   postUpdateBtnText: {
     color: colors.primary,
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '700',
-    flexShrink: 1,
   },
   markCompleteBtn: {
-    flex: 1,
+    width: '100%',
     backgroundColor: '#16A34A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     borderRadius: 12,
   },
   markCompleteBtnText: {
     color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '700',
-    flexShrink: 1,
   },
   approvalCard: {
     backgroundColor: '#FFFFFF',
