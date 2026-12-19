@@ -70,14 +70,14 @@ const DEFAULT_CONVERSATIONS: Conversation[] = [
     isGroup: true,
     avatarUrl: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=150',
     updatedAt: Date.now() - 1000 * 60 * 2,
-    unreadCount: 3,
+    unreadCount: 0,
     membersCount: 42,
     lastMessage: {
       text: 'Welcome all! Feel free to discuss clinical cases, shift updates & best practices.',
       senderName: 'Dr. Sarah Jenkins',
       createdAt: Date.now() - 1000 * 60 * 2,
     },
-    isFavorite: true,
+    isFavorite: false,
   },
   {
     id: 'alex-thompson',
@@ -85,14 +85,14 @@ const DEFAULT_CONVERSATIONS: Conversation[] = [
     isGroup: false,
     avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
     updatedAt: Date.now() - 1000 * 60 * 5,
-    unreadCount: 1,
+    unreadCount: 0,
     membersCount: 2,
     lastMessage: {
       text: "How's yesterday meet-up?",
       senderName: 'Alex Thompson',
       createdAt: Date.now() - 1000 * 60 * 5,
     },
-    isFavorite: true,
+    isFavorite: false,
   },
   {
     id: 'jordan-lee',
@@ -100,14 +100,14 @@ const DEFAULT_CONVERSATIONS: Conversation[] = [
     isGroup: false,
     avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
     updatedAt: Date.now() - 1000 * 60 * 25,
-    unreadCount: 2,
+    unreadCount: 0,
     membersCount: 2,
     lastMessage: {
       text: 'Looking forward to our project...',
       senderName: 'Jordan Lee',
       createdAt: Date.now() - 1000 * 60 * 25,
     },
-    isFavorite: true,
+    isFavorite: false,
   },
   {
     id: 'samantha-green',
@@ -115,14 +115,14 @@ const DEFAULT_CONVERSATIONS: Conversation[] = [
     isGroup: false,
     avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
     updatedAt: Date.now() - 1000 * 60 * 70,
-    unreadCount: 3,
+    unreadCount: 0,
     membersCount: 2,
     lastMessage: {
       text: 'Can we discuss the design fe...',
       senderName: 'Samantha Green',
       createdAt: Date.now() - 1000 * 60 * 70,
     },
-    isFavorite: true,
+    isFavorite: false,
   },
   {
     id: 'michael-brown',
@@ -130,7 +130,7 @@ const DEFAULT_CONVERSATIONS: Conversation[] = [
     isGroup: false,
     avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
     updatedAt: Date.now() - 1000 * 60 * 180,
-    unreadCount: 4,
+    unreadCount: 0,
     membersCount: 2,
     lastMessage: {
       text: 'Will you be attending the wor...',
@@ -299,7 +299,7 @@ export default function CommunityScreen() {
   const [activeFilter, setActiveFilter] = useState<'All' | 'Unread' | 'Favorites'>('All');
 
   // Conversations & Messages Data
-  const [conversations, setConversations] = useState<Conversation[]>(DEFAULT_CONVERSATIONS);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
 
