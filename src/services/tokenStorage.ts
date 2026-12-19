@@ -18,6 +18,8 @@ export type AuthUser = {
   isHealthcareProvider?: boolean;
   isVerifiedProfessional?: boolean;
   isStaff?: boolean;
+  isManager?: boolean;
+  isExecutive?: boolean;
   department?: string;
   jobTitle?: string;
 };

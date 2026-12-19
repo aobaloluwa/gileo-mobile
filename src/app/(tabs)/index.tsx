@@ -24,6 +24,7 @@ import { getFirstName } from './profile';
 import { colors, formatKobo, formatNaira, spacing } from '../../theme/colors';
 import { AdminDashboardView } from '../../components/admin/AdminDashboardView';
 import { CustomerHomeSkeleton } from '../../components/customer/CustomerHomeSkeleton';
+import { ManagerDashboardSection } from '../../components/manager/ManagerDashboardSection';
 import { ProviderDashboardSection } from '../../components/provider/ProviderDashboardView';
 import { StaffDashboardSection } from '../../components/staff/StaffDashboardSection';
 
@@ -220,6 +221,8 @@ export default function HomeScreen() {
           isHealthcareProvider: Boolean(profile.isHealthcareProvider),
           isVerifiedProfessional: Boolean(profile.isVerifiedProfessional),
           isStaff: Boolean(profile.isStaff),
+          isManager: Boolean(profile.isManager),
+          isExecutive: Boolean(profile.isExecutive),
           department: profile.department,
           jobTitle: profile.jobTitle,
         };
@@ -358,7 +361,9 @@ export default function HomeScreen() {
                 <View style={styles.headerTextGroup}>
                   <Text style={styles.headerHelloText} numberOfLines={1}>Hello, {firstName}</Text>
                   <Text style={styles.headerSubText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                    {user?.isStaff
+                    {user?.isManager || user?.isExecutive
+                      ? 'Department Management Portal'
+                      : user?.isStaff
                       ? 'Internal Staff Operations Portal'
                       : Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)
                       ? 'Healthcare Provider Portal'
@@ -408,8 +413,10 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* UPGRADED HOMEPAGE SECTION FOR GILEO INTERNAL STAFF OR HEALTHCARE PROVIDER */}
-            {Boolean(user?.isStaff || user?.department) ? (
+            {/* UPGRADED HOMEPAGE SECTION FOR GILEO MANAGEMENT, INTERNAL STAFF, OR HEALTHCARE PROVIDER */}
+            {Boolean(user?.isManager || user?.isExecutive) ? (
+              <ManagerDashboardSection searchQuery={searchQuery} />
+            ) : Boolean(user?.isStaff || user?.department) ? (
               <StaffDashboardSection searchQuery={searchQuery} />
             ) : Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) ? (
               <ProviderDashboardSection searchQuery={searchQuery} />

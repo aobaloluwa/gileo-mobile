@@ -242,6 +242,15 @@ export default function ProfileScreen() {
                     </View>
                   )}
 
+                  {Boolean(dbProfile?.isManager || dbProfile?.isExecutive) && (
+                    <View style={[styles.roleBadgePill, { backgroundColor: '#FEF3C7' }]}>
+                      <Ionicons name="ribbon" size={11} color="#D97706" />
+                      <Text style={[styles.roleBadgeText, { color: '#D97706' }]}>
+                        Department Head / Manager ({dbProfile?.department || 'Operations'})
+                      </Text>
+                    </View>
+                  )}
+
                   {Boolean(dbProfile?.isStaff || dbProfile?.department) && (
                     <View style={[styles.roleBadgePill, { backgroundColor: '#F3E8FF' }]}>
                       <Ionicons name="briefcase" size={11} color="#9333EA" />
