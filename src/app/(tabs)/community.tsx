@@ -261,6 +261,24 @@ function SwipeableMessageRow({
   );
 }
 
+const DUMMY_MEMBERS = [
+  { id: 'm1', name: 'Dr. Sarah Jenkins', role: 'Group Admin • Verified Doctor', avatar: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=150', isAdmin: true },
+  { id: 'm2', name: 'Alex Thompson', role: 'Verified Clinician', avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150' },
+  { id: 'm3', name: 'Jordan Lee', role: 'Verified Staff Nurse', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150' },
+  { id: 'm4', name: 'Samantha Green', role: 'Verified Nurse Practitioner', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150' },
+  { id: 'm5', name: 'Michael Brown', role: 'Verified Clinical Specialist', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150' },
+  { id: 'm6', name: 'Nurse Claire Vance', role: 'Verified Registered Nurse', avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150' },
+  { id: 'm7', name: 'Dr. David Miller', role: 'Verified Medical Specialist', avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150' },
+  { id: 'm8', name: 'Nurse Grace Okafor', role: 'Verified ICU Nurse', avatar: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=150' },
+  { id: 'm9', name: 'Dr. Peter Adams', role: 'Verified Paediatrician', avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150' },
+  { id: 'm10', name: 'Nurse Ruth Daniels', role: 'Verified Triage Nurse', avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150' },
+  { id: 'm11', name: 'Dr. Victor Hugo', role: 'Verified Surgeon', avatar: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=150' },
+  { id: 'm12', name: 'Nurse Hannah Kelly', role: 'Verified Emergency Specialist', avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150' },
+  { id: 'm13', name: 'Nurse Brian O\'Connor', role: 'Verified Clinical Coordinator', avatar: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150' },
+  { id: 'm14', name: 'Dr. Fiona Gallagher', role: 'Verified Anaesthetist', avatar: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=150' },
+  { id: 'm15', name: 'Nurse Kevin Hart', role: 'Verified Outpatient Specialist', avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150' },
+];
+
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -270,6 +288,11 @@ export default function CommunityScreen() {
 
   // Single Chat detail view (null = showing the Chats List screen)
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
+
+  // Chat Profile Screen State
+  const [isViewingChatProfile, setIsViewingChatProfile] = useState(false);
+  const [showAllMembers, setShowAllMembers] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
 
   // Search & Filter state (Removed 'Groups' pill per requirements)
   const [searchQuery, setSearchQuery] = useState('');
@@ -643,52 +666,272 @@ export default function CommunityScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* SCREEN 2: Chat Detail View (Bottom tab bar hidden when activeConversation is set) */}
+      {/* SCREEN 2: Chat Detail View or Chat Profile Screen */}
       {activeConversation ? (
-        <KeyboardAvoidingView
-          style={styles.chatDetailScreen}
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
-        >
-          {/* Header */}
-          <View style={styles.chatDetailHeader}>
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => setActiveConversation(null)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-            >
-              <Ionicons name="chevron-back" size={24} color={colors.text} />
-            </TouchableOpacity>
+        isViewingChatProfile ? (
+          /* CHAT PROFILE SCREEN */
+          <View style={styles.chatProfileScreen}>
+            {/* Header Bar */}
+            <View style={styles.chatProfileHeader}>
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => setIsViewingChatProfile(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="chevron-back" size={24} color={colors.text} />
+              </TouchableOpacity>
+              <Text style={styles.chatProfileHeaderTitle}>
+                {activeConversation.isGroup ? 'Group Info' : 'Contact Info'}
+              </Text>
+              <View style={{ width: 24 }} />
+            </View>
 
-            <View style={styles.chatDetailHeaderAvatar}>
-              {activeConversation.avatarUrl ? (
-                <Image source={{ uri: activeConversation.avatarUrl }} style={styles.avatarImg} />
-              ) : (
-                <View style={styles.avatarFallbackCircle}>
-                  <Text style={styles.avatarInitial}>
-                    {activeConversation.title.charAt(0).toUpperCase()}
+            <ScrollView contentContainerStyle={styles.chatProfileScrollContent} showsVerticalScrollIndicator={false}>
+              {/* Hero Card */}
+              <View style={styles.chatProfileHeroCard}>
+                <View style={styles.chatProfileHeroAvatar}>
+                  {activeConversation.avatarUrl ? (
+                    <Image source={{ uri: activeConversation.avatarUrl }} style={styles.profileHeroAvatarImg} />
+                  ) : (
+                    <View style={styles.profileHeroFallbackCircle}>
+                      <Text style={styles.profileHeroInitial}>
+                        {activeConversation.title.charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
+                  {activeConversation.isGroup && (
+                    <View style={styles.profileVerifiedBadge}>
+                      <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
+                    </View>
+                  )}
+                </View>
+
+                <Text style={styles.chatProfileHeroTitle}>{activeConversation.title}</Text>
+                <Text style={styles.chatProfileHeroSub}>
+                  {activeConversation.isGroup
+                    ? `Group • ${activeConversation.membersCount} Verified Members`
+                    : 'Verified Clinical Professional'}
+                </Text>
+
+                {/* Quick Action Circle Buttons */}
+                <View style={styles.profileActionsRow}>
+                  <TouchableOpacity
+                    style={styles.profileActionBtn}
+                    onPress={() => setIsMuted((prev) => !prev)}
+                  >
+                    <View style={[styles.profileActionIcon, isMuted && { backgroundColor: colors.primarySoft }]}>
+                      <Ionicons
+                        name={isMuted ? 'notifications-off' : 'notifications-outline'}
+                        size={20}
+                        color={isMuted ? colors.primary : '#0F172A'}
+                      />
+                    </View>
+                    <Text style={styles.profileActionLabel}>{isMuted ? 'Muted' : 'Mute'}</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.profileActionBtn}
+                    onPress={() => setIsViewingChatProfile(false)}
+                  >
+                    <View style={styles.profileActionIcon}>
+                      <Ionicons name="search-outline" size={20} color="#0F172A" />
+                    </View>
+                    <Text style={styles.profileActionLabel}>Search</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.profileActionBtn}
+                    onPress={() => alert('Group link copied to clipboard!')}
+                  >
+                    <View style={styles.profileActionIcon}>
+                      <Ionicons name="share-social-outline" size={20} color="#0F172A" />
+                    </View>
+                    <Text style={styles.profileActionLabel}>Share</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Shared Media & Files Section */}
+              <View style={styles.profileSectionBox}>
+                <View style={styles.profileSectionHeaderRow}>
+                  <Text style={styles.profileSectionTitle}>
+                    Shared Media & Docs ({messages.filter((m) => Boolean(m.mediaUrl)).length})
                   </Text>
                 </View>
+
+                {messages.filter((m) => Boolean(m.mediaUrl)).length === 0 ? (
+                  <Text style={styles.emptyMediaText}>No shared media or documents yet</Text>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sharedMediaRow}>
+                    {messages
+                      .filter((m) => Boolean(m.mediaUrl))
+                      .map((msg) => (
+                        <TouchableOpacity
+                          key={msg.id}
+                          style={styles.sharedMediaItem}
+                          onPress={() => {
+                            if (msg.mediaUrl) {
+                              if (msg.mediaType === 'image') setViewingImageUrl(msg.mediaUrl);
+                              else void Linking.openURL(msg.mediaUrl);
+                            }
+                          }}
+                        >
+                          {msg.mediaType === 'image' ? (
+                            <Image source={{ uri: msg.mediaUrl! }} style={styles.sharedMediaThumb} />
+                          ) : (
+                            <View style={styles.sharedDocThumb}>
+                              <Ionicons name="document-text" size={24} color={colors.primary} />
+                              <Text style={styles.sharedDocText} numberOfLines={1}>
+                                {msg.mediaName || 'Doc'}
+                              </Text>
+                            </View>
+                          )}
+                        </TouchableOpacity>
+                      ))}
+                  </ScrollView>
+                )}
+              </View>
+
+              {/* Members Section (10 by default + "Show More" button!) */}
+              {activeConversation.isGroup && (
+                <View style={styles.profileSectionBox}>
+                  <View style={styles.profileSectionHeaderRow}>
+                    <Text style={styles.profileSectionTitle}>
+                      Group Members ({activeConversation.membersCount})
+                    </Text>
+                  </View>
+
+                  <View style={styles.membersListContainer}>
+                    {(showAllMembers ? DUMMY_MEMBERS : DUMMY_MEMBERS.slice(0, 10)).map((member) => (
+                      <View key={member.id} style={styles.memberRowItem}>
+                        <Image source={{ uri: member.avatar }} style={styles.memberAvatarImg} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                            <Text style={styles.memberNameText}>{member.name}</Text>
+                            <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
+                          </View>
+                          <Text style={styles.memberRoleText}>{member.role}</Text>
+                        </View>
+                        {member.isAdmin && (
+                          <View style={styles.adminBadgePill}>
+                            <Text style={styles.adminBadgePillText}>Group Admin</Text>
+                          </View>
+                        )}
+                      </View>
+                    ))}
+                  </View>
+
+                  {!showAllMembers && DUMMY_MEMBERS.length > 10 && (
+                    <TouchableOpacity
+                      style={styles.showMoreMembersBtn}
+                      onPress={() => setShowAllMembers(true)}
+                    >
+                      <Text style={styles.showMoreMembersText}>
+                        Show More Members (+{DUMMY_MEMBERS.length - 10} more)
+                      </Text>
+                      <Ionicons name="chevron-down" size={16} color={colors.primary} />
+                    </TouchableOpacity>
+                  )}
+                </View>
               )}
-            </View>
 
-            <View style={styles.chatDetailHeaderTextGroup}>
-              <Text style={styles.chatDetailTitle} numberOfLines={1}>
-                {activeConversation.title}
-              </Text>
-              <Text style={styles.chatDetailSubtitle}>
-                {activeConversation.isGroup
-                  ? `${activeConversation.membersCount} Members • Online`
-                  : 'Online'}
-              </Text>
-            </View>
+              {/* Chat Settings & Management Options */}
+              <View style={styles.profileSectionBox}>
+                <TouchableOpacity
+                  style={styles.optionRowItem}
+                  onPress={() => setIsMuted((prev) => !prev)}
+                >
+                  <Ionicons name="notifications-outline" size={20} color="#0F172A" />
+                  <Text style={styles.optionRowText}>Mute Notifications</Text>
+                  <Ionicons name={isMuted ? 'toggle' : 'toggle-outline'} size={24} color={isMuted ? colors.primary : '#94A3B8'} />
+                </TouchableOpacity>
 
-            <View style={styles.chatDetailHeaderActions}>
-              <TouchableOpacity style={styles.headerActionIconBtn}>
-                <Ionicons name="ellipsis-vertical" size={20} color={colors.text} />
-              </TouchableOpacity>
-            </View>
+                <View style={styles.optionRowItem}>
+                  <Ionicons name="shield-checkmark-outline" size={20} color={colors.primary} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.optionRowText}>Encryption</Text>
+                    <Text style={{ fontSize: 11, color: '#64748B' }}>End-to-end encrypted between verified members</Text>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.optionRowItem}
+                  onPress={() => alert('Report submitted to GILEO compliance desk.')}
+                >
+                  <Ionicons name="flag-outline" size={20} color="#EF4444" />
+                  <Text style={[styles.optionRowText, { color: '#EF4444' }]}>Report Group</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.optionRowItem, { borderBottomWidth: 0 }]}
+                  onPress={() => {
+                    alert('You have left the group chat.');
+                    setIsViewingChatProfile(false);
+                    setActiveConversation(null);
+                  }}
+                >
+                  <Ionicons name="log-out-outline" size={20} color="#EF4444" />
+                  <Text style={[styles.optionRowText, { color: '#EF4444', fontWeight: '700' }]}>
+                    {activeConversation.isGroup ? 'Exit Group' : 'Delete Chat'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
+        ) : (
+          <KeyboardAvoidingView
+            style={styles.chatDetailScreen}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+          >
+            {/* Header */}
+            <View style={styles.chatDetailHeader}>
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => setActiveConversation(null)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="chevron-back" size={24} color={colors.text} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 }}
+                onPress={() => setIsViewingChatProfile(true)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.chatDetailHeaderAvatar}>
+                  {activeConversation.avatarUrl ? (
+                    <Image source={{ uri: activeConversation.avatarUrl }} style={styles.avatarImg} />
+                  ) : (
+                    <View style={styles.avatarFallbackCircle}>
+                      <Text style={styles.avatarInitial}>
+                        {activeConversation.title.charAt(0).toUpperCase()}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.chatDetailHeaderTextGroup}>
+                  <Text style={styles.chatDetailTitle} numberOfLines={1}>
+                    {activeConversation.title}
+                  </Text>
+                  <Text style={styles.chatDetailSubtitle}>
+                    {activeConversation.isGroup
+                      ? `${activeConversation.membersCount} Members • Online`
+                      : 'Online'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.chatDetailHeaderActions}>
+                <TouchableOpacity
+                  style={styles.headerActionIconBtn}
+                  onPress={() => setIsViewingChatProfile(true)}
+                >
+                  <Ionicons name="ellipsis-vertical" size={20} color={colors.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
 
           {/* Messages Body ScrollView */}
           <ScrollView
@@ -979,6 +1222,7 @@ export default function CommunityScreen() {
             </View>
           </Modal>
         </KeyboardAvoidingView>
+        )
       ) : (
         /* SCREEN 1: Chats List Screen */
         <View style={styles.chatsListScreen}>
@@ -1879,5 +2123,222 @@ const styles = StyleSheet.create({
   imageViewerFullImage: {
     width: '100%',
     height: '100%',
+  },
+
+  // Chat Profile Screen Styles
+  chatProfileScreen: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+  },
+  chatProfileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+  },
+  chatProfileHeaderTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  chatProfileScrollContent: {
+    padding: 20,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  chatProfileHeroCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
+  },
+  chatProfileHeroAvatar: {
+    position: 'relative',
+    marginBottom: 12,
+  },
+  profileHeroAvatarImg: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+  },
+  profileHeroFallbackCircle: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileHeroInitial: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  profileVerifiedBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+  },
+  chatProfileHeroTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  chatProfileHeroSub: {
+    fontSize: 13,
+    color: '#64748B',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  profileActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 24,
+    marginTop: 20,
+    width: '100%',
+  },
+  profileActionBtn: {
+    alignItems: 'center',
+    gap: 6,
+  },
+  profileActionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileActionLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#475569',
+  },
+  profileSectionBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  profileSectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  profileSectionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  emptyMediaText: {
+    fontSize: 13,
+    color: '#94A3B8',
+    fontStyle: 'italic',
+  },
+  sharedMediaRow: {
+    gap: 10,
+  },
+  sharedMediaItem: {
+    width: 76,
+    height: 76,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#F1F5F9',
+  },
+  sharedMediaThumb: {
+    width: '100%',
+    height: '100%',
+  },
+  sharedDocThumb: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 6,
+    backgroundColor: colors.primarySoft,
+  },
+  sharedDocText: {
+    fontSize: 10,
+    color: colors.primary,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  membersListContainer: {
+    gap: 12,
+  },
+  memberRowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  memberAvatarImg: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+  },
+  memberNameText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  memberRoleText: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  adminBadgePill: {
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  adminBadgePillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  showMoreMembersBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    marginTop: 4,
+  },
+  showMoreMembersText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  optionRowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F8FAFC',
+  },
+  optionRowText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0F172A',
   },
 });
