@@ -45,7 +45,7 @@ export type ChatMessage = {
   senderAvatar?: string;
   message?: string;
   mediaUrl?: string | null;
-  mediaType?: 'image' | 'video' | 'document' | string | null;
+  mediaType?: 'image' | 'document' | string | null;
   mediaName?: string | null;
   createdAt: number;
   isMe: boolean;
@@ -54,7 +54,7 @@ export type ChatMessage = {
 
 type AttachedFile = {
   uri: string;
-  type: 'image' | 'video' | 'document';
+  type: 'image' | 'document';
   name: string;
 };
 
@@ -228,11 +228,10 @@ export default function CommunityScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
 
-  // Media Attachment & Video Playback State
+  // Media Attachment State
   const [attachedFile, setAttachedFile] = useState<AttachedFile | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isAttachMenuVisible, setIsAttachMenuVisible] = useState(false);
-  const [playingVideoUrl, setPlayingVideoUrl] = useState<string | null>(null);
 
   // Create Group Modal
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -250,11 +249,6 @@ export default function CommunityScreen() {
       setDownloadedMediaMap((prev) => ({ ...prev, [msgId]: true }));
       setDownloadingMediaId(null);
     }, 600);
-  };
-
-  const handlePlayVideo = (videoUrl?: string | null) => {
-    if (!videoUrl) return;
-    setPlayingVideoUrl(videoUrl);
   };
 
   // Loading & Refresh
@@ -386,7 +380,7 @@ export default function CommunityScreen() {
     setRefreshing(false);
   };
 
-  // 4. Media Pickers (Reliable modal-unmount-safe native gallery launch)
+  // 4. Media Pickers (Photos & Documents)
   const pickImage = async () => {
     setIsAttachMenuVisible(false);
     setTimeout(async () => {
@@ -412,35 +406,6 @@ export default function CommunityScreen() {
       } catch (err: any) {
         console.error('Pick image error:', err);
         alert(`Unable to open photo gallery: ${err?.message || err}`);
-      }
-    }, 150);
-  };
-
-  const pickVideo = async () => {
-    setIsAttachMenuVisible(false);
-    setTimeout(async () => {
-      try {
-        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (!perm.granted) {
-          alert('Media library permission is required to select videos.');
-          return;
-        }
-        const result = await ImagePicker.launchImageLibraryAsync({
-          mediaTypes: ImagePicker.MediaTypeOptions?.Videos || ['videos'],
-          allowsEditing: false,
-          quality: 0.8,
-        });
-        if (!result.canceled && result.assets?.[0]?.uri) {
-          const asset = result.assets[0];
-          setAttachedFile({
-            uri: asset.uri,
-            type: 'video',
-            name: asset.fileName || `video_${Date.now()}.mp4`,
-          });
-        }
-      } catch (err: any) {
-        console.error('Pick video error:', err);
-        alert(`Unable to open video library: ${err?.message || err}`);
       }
     }, 150);
   };
@@ -744,17 +709,6 @@ export default function CommunityScreen() {
                             resizeMode="cover"
                           />
                         </TouchableOpacity>
-                      ) : msg.mediaType === 'video' ? (
-                        <TouchableOpacity
-                          style={styles.msgVideoBox}
-                          onPress={() => handlePlayVideo(msg.mediaUrl)}
-                          activeOpacity={0.85}
-                        >
-                          <Ionicons name="play-circle" size={48} color="#FFFFFF" />
-                          <Text style={styles.msgMediaNameText} numberOfLines={1}>
-                            {msg.mediaName || 'Tap to play video'}
-                          </Text>
-                        </TouchableOpacity>
                       ) : (
                         <TouchableOpacity
                           style={styles.msgDocBox}
@@ -804,7 +758,7 @@ export default function CommunityScreen() {
             <View style={styles.attachmentBannerRow}>
               <View style={styles.attachmentBannerContent}>
                 <Ionicons
-                  name={attachedFile.type === 'image' ? 'image' : attachedFile.type === 'video' ? 'videocam' : 'document-attach'}
+                  name={attachedFile.type === 'image' ? 'image' : 'document-attach'}
                   size={20}
                   color={colors.primary}
                 />
@@ -878,16 +832,6 @@ export default function CommunityScreen() {
                   </View>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.attachOptionRow} onPress={pickVideo} activeOpacity={0.7}>
-                  <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
-                    <Ionicons name="videocam" size={22} color={colors.primary} />
-                  </View>
-                  <View>
-                    <Text style={styles.attachOptionLabel}>Video</Text>
-                    <Text style={styles.attachOptionSub}>Recordings or video clips</Text>
-                  </View>
-                </TouchableOpacity>
-
                 <TouchableOpacity style={styles.attachOptionRow} onPress={pickDocument} activeOpacity={0.7}>
                   <View style={[styles.attachOptionIcon, { backgroundColor: '#FFF0F0' }]}>
                     <Ionicons name="document-text" size={22} color={colors.primary} />
@@ -903,79 +847,6 @@ export default function CommunityScreen() {
                 </TouchableOpacity>
               </Pressable>
             </Pressable>
-          </Modal>
-
-          {/* In-App Video Player Modal */}
-          <Modal
-            visible={Boolean(playingVideoUrl)}
-            transparent={false}
-            animationType="slide"
-            onRequestClose={() => setPlayingVideoUrl(null)}
-          >
-            <SafeAreaView style={styles.inAppVideoSafeArea}>
-              <View style={styles.inAppVideoHeader}>
-                <TouchableOpacity
-                  style={styles.inAppVideoCloseBtn}
-                  onPress={() => setPlayingVideoUrl(null)}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons name="close" size={26} color="#FFFFFF" />
-                </TouchableOpacity>
-                <Text style={styles.inAppVideoTitle} numberOfLines={1}>
-                  Video Playback
-                </Text>
-              </View>
-
-              {playingVideoUrl && (
-                <WebView
-                  originWhitelist={['*']}
-                  allowsInlineMediaPlayback
-                  allowsFullscreenVideo
-                  allowFileAccess
-                  allowUniversalAccessFromFileURLs
-                  allowFileAccessFromFileURLs
-                  mixedContentMode="always"
-                  mediaPlaybackRequiresUserAction={false}
-                  javaScriptEnabled
-                  domStorageEnabled
-                  style={{ flex: 1, backgroundColor: '#000000' }}
-                  source={{
-                    html: `
-                      <!DOCTYPE html>
-                      <html>
-                        <head>
-                          <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-                          <style>
-                            * { margin: 0; padding: 0; box-sizing: border-box; }
-                            body, html {
-                              width: 100%; height: 100%;
-                              background-color: #000000;
-                              display: flex; align-items: center; justify-content: center;
-                              overflow: hidden;
-                            }
-                            video {
-                              width: 100%; height: 100%;
-                              max-width: 100vw; max-height: 100vh;
-                              object-fit: contain;
-                            }
-                          </style>
-                        </head>
-                        <body>
-                          <video
-                            src="${playingVideoUrl}"
-                            controls
-                            autoplay
-                            playsinline
-                            webkit-playsinline
-                            preload="auto"
-                          ></video>
-                        </body>
-                      </html>
-                    `,
-                  }}
-                />
-              )}
-            </SafeAreaView>
           </Modal>
         </KeyboardAvoidingView>
       ) : (
