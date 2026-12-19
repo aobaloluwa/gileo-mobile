@@ -280,11 +280,12 @@ export default function CommunityScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
 
-  // Media Attachment & Reply State
+  // Media Attachment & Image Viewer & Reply State
   const [attachedFile, setAttachedFile] = useState<AttachedFile | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isAttachMenuVisible, setIsAttachMenuVisible] = useState(false);
   const [replyToMessage, setReplyToMessage] = useState<ChatMessage | null>(null);
+  const [viewingImageUrl, setViewingImageUrl] = useState<string | null>(null);
 
   // Create Group Modal
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -776,7 +777,7 @@ export default function CommunityScreen() {
                           ) : msg.mediaType === 'image' ? (
                             <TouchableOpacity
                               onPress={() => {
-                                if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                                if (msg.mediaUrl) setViewingImageUrl(msg.mediaUrl);
                               }}
                               activeOpacity={0.9}
                             >
@@ -944,6 +945,38 @@ export default function CommunityScreen() {
                 </TouchableOpacity>
               </Pressable>
             </Pressable>
+          </Modal>
+
+          {/* In-App Fullscreen Image Viewer Modal */}
+          <Modal
+            visible={Boolean(viewingImageUrl)}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setViewingImageUrl(null)}
+          >
+            <View style={styles.imageViewerOverlay}>
+              <SafeAreaView style={styles.imageViewerSafeArea}>
+                <View style={styles.imageViewerHeader}>
+                  <TouchableOpacity
+                    style={styles.imageViewerCloseBtn}
+                    onPress={() => setViewingImageUrl(null)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  >
+                    <Ionicons name="close" size={26} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </View>
+
+                {viewingImageUrl && (
+                  <View style={styles.imageViewerBody}>
+                    <Image
+                      source={{ uri: viewingImageUrl }}
+                      style={styles.imageViewerFullImage}
+                      resizeMode="contain"
+                    />
+                  </View>
+                )}
+              </SafeAreaView>
+            </View>
           </Modal>
         </KeyboardAvoidingView>
       ) : (
@@ -1814,26 +1847,37 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // In-App Video Player
-  inAppVideoSafeArea: {
+  // In-App Fullscreen Image Viewer Modal
+  imageViewerOverlay: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: 'rgba(0, 0, 0, 0.95)',
   },
-  inAppVideoHeader: {
+  imageViewerSafeArea: {
+    flex: 1,
+  },
+  imageViewerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    justifyContent: 'flex-end',
+    paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: '#0F172A',
-    gap: 12,
   },
-  inAppVideoCloseBtn: {
-    padding: 4,
+  imageViewerCloseBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  inAppVideoTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#FFFFFF',
+  imageViewerBody: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 10,
+  },
+  imageViewerFullImage: {
+    width: '100%',
+    height: '100%',
   },
 });
