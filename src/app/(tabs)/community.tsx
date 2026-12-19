@@ -982,9 +982,9 @@ export default function CommunityScreen() {
       ) : (
         /* SCREEN 1: Chats List Screen */
         <View style={styles.chatsListScreen}>
-          {/* Top Header: "Chats" Title & Brand Red Plus FAB */}
+          {/* Top Header: "Gileo Community" Title & Brand Red Plus FAB */}
           <View style={styles.chatsHeaderRow}>
-            <Text style={styles.chatsTitle}>Chats</Text>
+            <Text style={styles.chatsTitle}>Gileo Community</Text>
 
             <TouchableOpacity
               style={styles.redAddFab}
