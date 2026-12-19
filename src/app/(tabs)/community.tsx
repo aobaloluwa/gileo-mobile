@@ -47,6 +47,10 @@ export type ChatMessage = {
   mediaUrl?: string | null;
   mediaType?: 'image' | 'document' | string | null;
   mediaName?: string | null;
+  replyToId?: string | null;
+  replyToSenderName?: string | null;
+  replyToText?: string | null;
+  isSystem?: boolean;
   createdAt: number;
   isMe: boolean;
   status?: 'sending' | 'sent' | 'error';
@@ -228,10 +232,11 @@ export default function CommunityScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [messageInput, setMessageInput] = useState('');
 
-  // Media Attachment State
+  // Media Attachment & Reply State
   const [attachedFile, setAttachedFile] = useState<AttachedFile | null>(null);
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
   const [isAttachMenuVisible, setIsAttachMenuVisible] = useState(false);
+  const [replyToMessage, setReplyToMessage] = useState<ChatMessage | null>(null);
 
   // Create Group Modal
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -433,16 +438,18 @@ export default function CommunityScreen() {
     }, 150);
   };
 
-  // 5. Send Message (Optimistic 0ms local response + WhatsApp status ticks)
+  // 5. Send Message (Optimistic 0ms local response + WhatsApp status ticks & Replies)
   const handleSendMessage = async () => {
     if ((!messageInput.trim() && !attachedFile) || !activeConversation) return;
 
     const text = messageInput.trim();
     const currentAttachment = attachedFile;
+    const targetReply = replyToMessage;
 
     // Reset input fields immediately for 0ms interface response
     setMessageInput('');
     setAttachedFile(null);
+    setReplyToMessage(null);
 
     // Instant local optimistic message creation with status: 'sending'
     const tempId = `msg-local-${Date.now()}`;
@@ -454,6 +461,9 @@ export default function CommunityScreen() {
       mediaUrl: currentAttachment?.uri,
       mediaType: currentAttachment?.type,
       mediaName: currentAttachment?.name,
+      replyToId: targetReply?.id,
+      replyToSenderName: targetReply?.senderName,
+      replyToText: targetReply?.message || (targetReply?.mediaUrl ? '[Attached File]' : undefined),
       createdAt: Date.now(),
       isMe: true,
       status: 'sending',
@@ -480,7 +490,7 @@ export default function CommunityScreen() {
 
     // Background upload & API post
     let mediaUrl: string | undefined = undefined;
-    let mediaType: 'image' | 'video' | 'document' | undefined = undefined;
+    let mediaType: 'image' | 'document' | undefined = undefined;
     let mediaName: string | undefined = undefined;
 
     if (currentAttachment) {
@@ -509,6 +519,9 @@ export default function CommunityScreen() {
           mediaUrl,
           mediaType,
           mediaName,
+          replyToId: targetReply?.id,
+          replyToSenderName: targetReply?.senderName,
+          replyToText: targetReply?.message || (targetReply?.mediaUrl ? '[Attached File]' : undefined),
         }),
       });
 
@@ -623,12 +636,6 @@ export default function CommunityScreen() {
 
             <View style={styles.chatDetailHeaderActions}>
               <TouchableOpacity style={styles.headerActionIconBtn}>
-                <Ionicons name="call-outline" size={20} color={colors.text} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.headerActionIconBtn}>
-                <Ionicons name="videocam-outline" size={20} color={colors.text} />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.headerActionIconBtn}>
                 <Ionicons name="ellipsis-vertical" size={20} color={colors.text} />
               </TouchableOpacity>
             </View>
@@ -649,109 +656,150 @@ export default function CommunityScreen() {
               </View>
             </View>
 
-            {messages.map((msg) => (
-              <View
-                key={msg.id}
-                style={[
-                  styles.msgBubbleWrapper,
-                  msg.isMe ? styles.msgBubbleWrapperMe : styles.msgBubbleWrapperOther,
-                ]}
-              >
-                {!msg.isMe && activeConversation.isGroup && (
-                  <Text style={styles.groupSenderName}>{msg.senderName}</Text>
-                )}
+            {messages.map((msg) => {
+              if (msg.isSystem) {
+                return (
+                  <View key={msg.id} style={styles.systemMsgRow}>
+                    <View style={styles.systemMsgBadge}>
+                      <Ionicons name="person-add" size={12} color="#64748B" style={{ marginRight: 4 }} />
+                      <Text style={styles.systemMsgText}>{msg.message}</Text>
+                    </View>
+                  </View>
+                );
+              }
 
+              return (
                 <View
+                  key={msg.id}
                   style={[
-                    styles.msgBubble,
-                    msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
+                    styles.msgBubbleWrapper,
+                    msg.isMe ? styles.msgBubbleWrapperMe : styles.msgBubbleWrapperOther,
                   ]}
                 >
-                  {/* Render Attached Media (WhatsApp style Download-on-Demand for incoming media) */}
-                  {msg.mediaUrl && (
-                    <View style={styles.msgMediaBox}>
-                      {!msg.isMe && !downloadedMediaMap[msg.id] ? (
-                        <TouchableOpacity
-                          style={styles.whatsappDownloadCard}
-                          onPress={() => handleDownloadMedia(msg.id)}
-                          activeOpacity={0.8}
-                        >
-                          {downloadingMediaId === msg.id ? (
-                            <ActivityIndicator size="small" color={colors.primary} />
-                          ) : (
-                            <View style={styles.whatsappDownloadCircle}>
-                              <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+                  {!msg.isMe && activeConversation.isGroup && (
+                    <Text style={styles.groupSenderName}>{msg.senderName}</Text>
+                  )}
+
+                  <TouchableOpacity
+                    style={[
+                      styles.msgBubble,
+                      msg.isMe ? styles.msgBubbleMe : styles.msgBubbleOther,
+                    ]}
+                    onLongPress={() => setReplyToMessage(msg)}
+                    activeOpacity={0.9}
+                  >
+                    {/* Quoted Reply Box if replying to another message */}
+                    {Boolean(msg.replyToSenderName) && (
+                      <View style={[styles.quotedReplyBox, msg.isMe ? styles.quotedReplyBoxMe : styles.quotedReplyBoxOther]}>
+                        <Text style={[styles.quotedReplySender, msg.isMe && { color: '#FFFFFF' }]}>
+                          {msg.replyToSenderName}
+                        </Text>
+                        <Text style={[styles.quotedReplyText, msg.isMe && { color: 'rgba(255,255,255,0.85)' }]} numberOfLines={2}>
+                          {msg.replyToText || 'Message'}
+                        </Text>
+                      </View>
+                    )}
+
+                    {/* Render Attached Media */}
+                    {msg.mediaUrl && (
+                      <View style={styles.msgMediaBox}>
+                        {!msg.isMe && !downloadedMediaMap[msg.id] ? (
+                          <TouchableOpacity
+                            style={styles.whatsappDownloadCard}
+                            onPress={() => handleDownloadMedia(msg.id)}
+                            activeOpacity={0.8}
+                          >
+                            {downloadingMediaId === msg.id ? (
+                              <ActivityIndicator size="small" color={colors.primary} />
+                            ) : (
+                              <View style={styles.whatsappDownloadCircle}>
+                                <Ionicons name="arrow-down" size={16} color="#FFFFFF" />
+                              </View>
+                            )}
+                            <View style={{ flex: 1 }}>
+                              <Text style={styles.whatsappMediaTitle}>
+                                {msg.mediaType === 'image' ? 'Photo' : 'Document'}
+                              </Text>
+                              <Text style={styles.whatsappMediaSub}>
+                                {downloadingMediaId === msg.id ? 'Downloading...' : 'Tap to download'}
+                              </Text>
                             </View>
-                          )}
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.whatsappMediaTitle}>
-                              {msg.mediaType === 'image'
-                                ? 'Photo'
-                                : msg.mediaType === 'video'
-                                ? 'Video'
-                                : 'Document'}
-                            </Text>
-                            <Text style={styles.whatsappMediaSub}>
-                              {downloadingMediaId === msg.id ? 'Downloading...' : 'Tap to download'}
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
-                      ) : msg.mediaType === 'image' ? (
-                        <TouchableOpacity
-                          onPress={() => {
-                            if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
-                          }}
-                          activeOpacity={0.9}
-                        >
-                          <Image
-                            source={{ uri: msg.mediaUrl }}
-                            style={styles.msgMediaImage}
-                            resizeMode="cover"
-                          />
-                        </TouchableOpacity>
-                      ) : (
-                        <TouchableOpacity
-                          style={styles.msgDocBox}
-                          onPress={() => {
-                            if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
-                          }}
-                        >
-                          <Ionicons name="document-text" size={28} color={msg.isMe ? '#FFFFFF' : colors.primary} />
-                          <View style={{ flex: 1 }}>
-                            <Text style={[styles.msgDocName, msg.isMe && { color: '#FFFFFF' }]} numberOfLines={1}>
-                              {msg.mediaName || 'Attached Document'}
-                            </Text>
-                            <Text style={[styles.msgDocSub, msg.isMe && { color: 'rgba(255,255,255,0.8)' }]}>
-                              Tap to view document
-                            </Text>
-                          </View>
-                        </TouchableOpacity>
+                          </TouchableOpacity>
+                        ) : msg.mediaType === 'image' ? (
+                          <TouchableOpacity
+                            onPress={() => {
+                              if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                            }}
+                            activeOpacity={0.9}
+                          >
+                            <Image
+                              source={{ uri: msg.mediaUrl }}
+                              style={styles.msgMediaImage}
+                              resizeMode="cover"
+                            />
+                          </TouchableOpacity>
+                        ) : (
+                          <TouchableOpacity
+                            style={styles.msgDocBox}
+                            onPress={() => {
+                              if (msg.mediaUrl) void Linking.openURL(msg.mediaUrl);
+                            }}
+                          >
+                            <Ionicons name="document-text" size={28} color={msg.isMe ? '#FFFFFF' : colors.primary} />
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.msgDocName, msg.isMe && { color: '#FFFFFF' }]} numberOfLines={1}>
+                                {msg.mediaName || 'Attached Document'}
+                              </Text>
+                              <Text style={[styles.msgDocSub, msg.isMe && { color: 'rgba(255,255,255,0.8)' }]}>
+                                Tap to view document
+                              </Text>
+                            </View>
+                          </TouchableOpacity>
+                        )}
+                      </View>
+                    )}
+
+                    {Boolean(msg.message) && (
+                      <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
+                        {msg.message}
+                      </Text>
+                    )}
+
+                    <View style={styles.msgFooterRow}>
+                      <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
+                        {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </Text>
+                      {msg.isMe && (
+                        msg.status === 'sending' ? (
+                          <ActivityIndicator size="small" color="rgba(255, 255, 255, 0.8)" style={{ marginLeft: 4, transform: [{ scale: 0.65 }] }} />
+                        ) : (
+                          <Ionicons name="checkmark-done" size={14} color="rgba(255, 255, 255, 0.9)" style={{ marginLeft: 4 }} />
+                        )
                       )}
                     </View>
-                  )}
-
-                  {Boolean(msg.message) && (
-                    <Text style={[styles.msgText, msg.isMe ? styles.msgTextMe : styles.msgTextOther]}>
-                      {msg.message}
-                    </Text>
-                  )}
-
-                  <View style={styles.msgFooterRow}>
-                    <Text style={[styles.msgTime, msg.isMe ? styles.msgTimeMe : styles.msgTimeOther]}>
-                      {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
-                    {msg.isMe && (
-                      msg.status === 'sending' ? (
-                        <ActivityIndicator size="small" color="rgba(255, 255, 255, 0.8)" style={{ marginLeft: 4, transform: [{ scale: 0.65 }] }} />
-                      ) : (
-                        <Ionicons name="checkmark-done" size={14} color="rgba(255, 255, 255, 0.9)" style={{ marginLeft: 4 }} />
-                      )
-                    )}
-                  </View>
+                  </TouchableOpacity>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </ScrollView>
+
+          {/* WhatsApp-style Reply Preview Banner */}
+          {replyToMessage && (
+            <View style={styles.replyBannerRow}>
+              <View style={styles.replyBannerAccentBar} />
+              <View style={styles.replyBannerContent}>
+                <Text style={styles.replyBannerSender}>
+                  Replying to {replyToMessage.senderName}
+                </Text>
+                <Text style={styles.replyBannerText} numberOfLines={1}>
+                  {replyToMessage.message || (replyToMessage.mediaUrl ? '[Attached File]' : 'Message')}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setReplyToMessage(null)} hitSlop={8}>
+                <Ionicons name="close-circle" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Attached Media Preview Banner before sending */}
           {attachedFile && (
@@ -1335,6 +1383,81 @@ const styles = StyleSheet.create({
   },
   msgTextOther: {
     color: '#0F172A',
+  },
+  // System Join Message Badge
+  systemMsgRow: {
+    alignItems: 'center',
+    marginVertical: 6,
+  },
+  systemMsgBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 14,
+  },
+  systemMsgText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#64748B',
+  },
+
+  // Quoted Reply Box inside Message Bubble
+  quotedReplyBox: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderLeftWidth: 3,
+    marginBottom: 6,
+  },
+  quotedReplyBoxMe: {
+    backgroundColor: 'rgba(0,0,0,0.15)',
+    borderLeftColor: '#FFFFFF',
+  },
+  quotedReplyBoxOther: {
+    backgroundColor: '#E2E8F0',
+    borderLeftColor: colors.primary,
+  },
+  quotedReplySender: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  quotedReplyText: {
+    fontSize: 12,
+    color: '#475569',
+  },
+
+  // Reply Preview Banner above input dock
+  replyBannerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  replyBannerAccentBar: {
+    width: 4,
+    height: '100%',
+    backgroundColor: colors.primary,
+    borderRadius: 2,
+    marginRight: 10,
+  },
+  replyBannerContent: {
+    flex: 1,
+    marginRight: 10,
+  },
+  replyBannerSender: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  replyBannerText: {
+    fontSize: 12,
+    color: '#64748B',
   },
   msgFooterRow: {
     flexDirection: 'row',
