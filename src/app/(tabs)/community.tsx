@@ -1507,8 +1507,17 @@ export default function CommunityScreen() {
           )}
 
           {/* Modal for Creating New Group Chat */}
-          <Modal visible={isModalVisible} transparent animationType="slide">
-            <View style={styles.modalOverlay}>
+          <Modal
+            visible={isModalVisible}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setIsModalVisible(false)}
+          >
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.modalOverlay}
+            >
+              <Pressable style={{ flex: 1 }} onPress={() => setIsModalVisible(false)} />
               <View style={styles.modalContent}>
                 <View style={styles.modalHeader}>
                   <Text style={styles.modalTitle}>Create New Group Chat</Text>
@@ -1548,7 +1557,7 @@ export default function CommunityScreen() {
                   )}
                 </TouchableOpacity>
               </View>
-            </View>
+            </KeyboardAvoidingView>
           </Modal>
         </View>
       )}
