@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -462,8 +464,17 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
       )}
 
       {/* MODAL: Log Task Progress & Report */}
-      <Modal visible={Boolean(selectedTask)} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
+      <Modal
+        visible={Boolean(selectedTask)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSelectedTask(null)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <Pressable style={{ flex: 1 }} onPress={() => setSelectedTask(null)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Log Task Progress & Report</Text>
@@ -472,7 +483,7 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
               <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>{selectedTask?.title}</Text>
 
               <Text style={styles.inputLabel}>Progress Percentage ({newProgress}%)</Text>
@@ -511,12 +522,21 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* MODAL: Submit Approval Request */}
-      <Modal visible={showApprovalModal} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
+      <Modal
+        visible={showApprovalModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowApprovalModal(false)}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
+          <Pressable style={{ flex: 1 }} onPress={() => setShowApprovalModal(false)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Submit Approval Request</Text>
@@ -525,7 +545,7 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
               <Text style={styles.inputLabel}>Request Category</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                 {['Expense Reimbursement', 'Resource Request', 'Leave / Time Off', 'Schedule Change'].map((cat) => (
@@ -581,7 +601,7 @@ export function StaffDashboardSection({ searchQuery = '' }: { searchQuery?: stri
               </TouchableOpacity>
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -600,6 +620,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   deptBadgePill: {
     flexDirection: 'row',
@@ -609,17 +631,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+    maxWidth: '100%',
+    flexShrink: 1,
   },
   deptBadgeText: {
     fontSize: 12,
     fontWeight: '800',
     color: colors.primary,
+    flexShrink: 1,
   },
   staffRolePill: {
     backgroundColor: '#F1F5F9',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
+    alignSelf: 'flex-start',
   },
   staffRolePillText: {
     fontSize: 11,
@@ -835,37 +861,42 @@ const styles = StyleSheet.create({
   taskActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    flexWrap: 'wrap',
+    gap: 8,
     marginTop: 4,
   },
   postUpdateBtn: {
     flex: 1,
+    minWidth: 150,
     backgroundColor: colors.primarySoft,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 12,
   },
   postUpdateBtnText: {
     color: colors.primary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
   },
   markCompleteBtn: {
+    flex: 1,
+    minWidth: 130,
     backgroundColor: '#16A34A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 14,
     paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 12,
   },
   markCompleteBtnText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
   },
   approvalCard: {
