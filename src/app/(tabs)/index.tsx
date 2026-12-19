@@ -379,18 +379,17 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            {/* UPGRADED HOMEPAGE SECTION FOR HEALTHCARE PROVIDERS */}
-            {Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
-              <ProviderDashboardSection />
-            )}
-
-            {/* Global Search Bar Card (Top) */}
+            {/* Global Search Bar Card (Top - Positioned at top under header) */}
             <View style={styles.searchCardWrapper}>
               <Ionicons name="search-outline" size={18} color="#64748B" />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Search services, products, equipment..."
+                placeholder={
+                  Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)
+                    ? 'Search jobs, patients, services, products...'
+                    : 'Search services, products, equipment...'
+                }
                 placeholderTextColor="#94A3B8"
                 style={styles.searchInputField}
               />
@@ -400,6 +399,11 @@ export default function HomeScreen() {
                 </Pressable>
               )}
             </View>
+
+            {/* UPGRADED HOMEPAGE SECTION FOR HEALTHCARE PROVIDERS */}
+            {Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
+              <ProviderDashboardSection searchQuery={searchQuery} />
+            )}
 
             {isSearching ? (
               <View style={styles.searchResultsContainer}>

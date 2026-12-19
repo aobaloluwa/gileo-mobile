@@ -53,7 +53,7 @@ type AssignmentDetail = {
   careReport?: any;
 };
 
-export function ProviderDashboardSection() {
+export function ProviderDashboardSection({ searchQuery = '' }: { searchQuery?: string }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -188,6 +188,19 @@ export function ProviderDashboardSection() {
   };
 
   const filteredAssignments = assignments.filter((a) => {
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        a.reference.toLowerCase().includes(q) ||
+        a.serviceTitle.toLowerCase().includes(q) ||
+        a.patientName.toLowerCase().includes(q) ||
+        (a.location || '').toLowerCase().includes(q) ||
+        a.status.toLowerCase().includes(q) ||
+        a.providerResponse.toLowerCase().includes(q);
+
+      if (!matchesSearch) return false;
+    }
+
     if (activeFilter === 'PENDING') return a.providerResponse === 'PENDING';
     if (activeFilter === 'ACTIVE') return a.providerResponse === 'ACCEPTED' && a.status !== 'COMPLETED';
     if (activeFilter === 'COMPLETED') return a.status === 'COMPLETED';
