@@ -1749,9 +1749,13 @@ export default function CommunityScreen() {
                   <View key={course.id} style={styles.courseCard}>
                     <View style={styles.courseTopRow}>
                       <View style={styles.courseBadge}>
-                        <Text style={styles.courseBadgeText}>{course.category}</Text>
+                        <Text style={styles.courseBadgeText} numberOfLines={1}>
+                          {course.category}
+                        </Text>
                       </View>
-                      <Text style={styles.courseDuration}>{course.duration}</Text>
+                      <Text style={styles.courseDuration} numberOfLines={2}>
+                        {course.duration}
+                      </Text>
                     </View>
 
                     <Text style={styles.courseTitle}>{course.title}</Text>
@@ -3128,14 +3132,18 @@ const styles = StyleSheet.create({
   },
   courseTopRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   courseBadge: {
     backgroundColor: colors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
+    alignSelf: 'flex-start',
+    maxWidth: '60%',
   },
   courseBadgeText: {
     color: colors.primary,
@@ -3144,8 +3152,10 @@ const styles = StyleSheet.create({
   },
   courseDuration: {
     color: '#64748B',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
   },
   courseTitle: {
     color: '#0F172A',
