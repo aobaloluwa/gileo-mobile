@@ -347,6 +347,17 @@ export default function CommunityScreen() {
   // Sub-Section State: 'chats' or 'elevate'
   const [activeSubSection, setActiveSubSection] = useState<'chats' | 'elevate'>('chats');
 
+  // Admin Elevate Module Management state
+  const [elevateModules, setElevateModules] = useState<ElevateCourse[]>(DEFAULT_ELEVATE_COURSES);
+  const [isElevateModalVisible, setIsElevateModalVisible] = useState(false);
+  const [editingModule, setEditingModule] = useState<ElevateCourse | null>(null);
+  const [modTitle, setModTitle] = useState('');
+  const [modCategory, setModCategory] = useState('Masterclass');
+  const [modDuration, setModDuration] = useState('4 Hours');
+  const [modInstructor, setModInstructor] = useState('');
+  const [modDesc, setModDesc] = useState('');
+  const [isSavingModule, setIsSavingModule] = useState(false);
+
   // Single Chat detail view (null = showing the Chats List screen)
   const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
 
@@ -438,6 +449,88 @@ export default function CommunityScreen() {
     const nextIdx = currentMatchIndex < totalMatches - 1 ? currentMatchIndex + 1 : 0;
     setCurrentMatchIndex(nextIdx);
     scrollToMatch(matchingMessageIds[nextIdx]);
+  };
+
+  const fetchElevateModules = async () => {
+    try {
+      const apiModules = await apiRequest<ElevateCourse[]>('/community/elevate').catch(() => null);
+      if (Array.isArray(apiModules) && apiModules.length > 0) {
+        setElevateModules(apiModules);
+      }
+    } catch {}
+  };
+
+  const handleSaveElevateModule = async () => {
+    if (!modTitle.trim() || !modInstructor.trim() || !modDesc.trim()) return;
+    setIsSavingModule(true);
+
+    try {
+      if (editingModule) {
+        const updated = await apiRequest<ElevateCourse>(`/community/elevate/${editingModule.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            title: modTitle.trim(),
+            category: modCategory.trim(),
+            duration: modDuration.trim(),
+            instructor: modInstructor.trim(),
+            description: modDesc.trim(),
+          }),
+        }).catch(() => null);
+
+        setElevateModules((prev) =>
+          prev.map((m) =>
+            m.id === editingModule.id
+              ? updated || {
+                  ...m,
+                  title: modTitle.trim(),
+                  category: modCategory.trim(),
+                  duration: modDuration.trim(),
+                  instructor: modInstructor.trim(),
+                  description: modDesc.trim(),
+                }
+              : m
+          )
+        );
+      } else {
+        const created = await apiRequest<ElevateCourse>('/community/elevate', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: modTitle.trim(),
+            category: modCategory.trim(),
+            duration: modDuration.trim(),
+            instructor: modInstructor.trim(),
+            description: modDesc.trim(),
+          }),
+        }).catch(() => null);
+
+        const newMod: ElevateCourse = created || {
+          id: `el-${Date.now()}`,
+          title: modTitle.trim(),
+          category: modCategory.trim(),
+          duration: modDuration.trim(),
+          instructor: modInstructor.trim(),
+          description: modDesc.trim(),
+          iconName: 'school-outline',
+        };
+
+        setElevateModules((prev) => [newMod, ...prev]);
+      }
+
+      setIsElevateModalVisible(false);
+      setEditingModule(null);
+      setModTitle('');
+      setModInstructor('');
+      setModDesc('');
+    } finally {
+      setIsSavingModule(false);
+    }
+  };
+
+  const handleDeleteElevateModule = async (moduleId: string) => {
+    try {
+      await apiRequest(`/community/elevate/${moduleId}`, { method: 'DELETE' }).catch(() => {});
+      setElevateModules((prev) => prev.filter((m) => m.id !== moduleId));
+    } catch {}
   };
 
   // Loading & Refresh
@@ -1604,12 +1697,12 @@ export default function CommunityScreen() {
               )}
             </>
           ) : (
-            /* GILEO ELEVATE SECTION (Integrated inside Gileo Community) */
+            /* GILEO ELEVATE SECTION (Integrated inside Gileo Community - Minimalist & Spacious) */
             <ScrollView contentContainerStyle={styles.elevateScrollContent} showsVerticalScrollIndicator={false}>
-              {/* Hero Banner Card */}
+              {/* Hero Banner Card - Pure Brand Red */}
               <View style={styles.elevateHeroCard}>
                 <View style={styles.elevateHeroIconCircle}>
-                  <Ionicons name="school" size={28} color="#FFFFFF" />
+                  <Ionicons name="school" size={26} color={colors.primary} />
                 </View>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text style={styles.elevateHeroTitle}>GILEO Elevate</Text>
@@ -1619,38 +1712,45 @@ export default function CommunityScreen() {
                 </View>
               </View>
 
-              {/* Important Distinction Banner */}
-              <View style={styles.distinctionNoticeBox}>
-                <View style={styles.distinctionHeaderRow}>
-                  <Ionicons name="information-circle" size={20} color={colors.primary} />
-                  <Text style={styles.distinctionTitle}>Important Distinction</Text>
-                </View>
-                <Text style={styles.distinctionBodyText}>
-                  Being a verified nurse or a member of the GILEO Nurses Community does not automatically make someone a GILEO employee or healthcare provider.
-                </Text>
-              </View>
+              {/* Admin "+ Add New Elevate Module" Button */}
+              {user?.role === 'ADMIN' && (
+                <TouchableOpacity
+                  style={styles.adminAddModuleBtn}
+                  onPress={() => {
+                    setEditingModule(null);
+                    setModTitle('');
+                    setModInstructor('');
+                    setModDesc('');
+                    setIsElevateModalVisible(true);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="add-circle" size={20} color="#FFFFFF" />
+                  <Text style={styles.adminAddModuleBtnText}>Add New Elevate Module</Text>
+                </TouchableOpacity>
+              )}
 
               {/* Learning Activities Categories Grid */}
               <Text style={styles.elevateSectionHeading}>Professional Activities & Offerings</Text>
               <View style={styles.activitiesGridRow}>
                 <View style={styles.activityChip}>
-                  <Ionicons name="ribbon-outline" size={16} color={colors.primary} />
+                  <Ionicons name="ribbon-outline" size={15} color={colors.primary} />
                   <Text style={styles.activityChipText}>Training & Courses</Text>
                 </View>
                 <View style={styles.activityChip}>
-                  <Ionicons name="medkit-outline" size={16} color={colors.primary} />
+                  <Ionicons name="medkit-outline" size={15} color={colors.primary} />
                   <Text style={styles.activityChipText}>Workshops</Text>
                 </View>
                 <View style={styles.activityChip}>
-                  <Ionicons name="star-outline" size={16} color={colors.primary} />
+                  <Ionicons name="star-outline" size={15} color={colors.primary} />
                   <Text style={styles.activityChipText}>Masterclasses</Text>
                 </View>
                 <View style={styles.activityChip}>
-                  <Ionicons name="people-outline" size={16} color={colors.primary} />
+                  <Ionicons name="people-outline" size={15} color={colors.primary} />
                   <Text style={styles.activityChipText}>Mentorship</Text>
                 </View>
                 <View style={styles.activityChip}>
-                  <Ionicons name="briefcase-outline" size={16} color={colors.primary} />
+                  <Ionicons name="briefcase-outline" size={15} color={colors.primary} />
                   <Text style={styles.activityChipText}>Career & Learning Resources</Text>
                 </View>
               </View>
@@ -1658,7 +1758,7 @@ export default function CommunityScreen() {
               {/* Available Masterclasses & Learning Modules */}
               <Text style={styles.elevateSectionHeading}>Available Learning Modules & Resources</Text>
               <View style={{ gap: 14 }}>
-                {DEFAULT_ELEVATE_COURSES.map((course) => (
+                {elevateModules.map((course) => (
                   <View key={course.id} style={styles.courseCard}>
                     <View style={styles.courseTopRow}>
                       <View style={styles.courseBadge}>
@@ -1671,19 +1771,134 @@ export default function CommunityScreen() {
                     <Text style={styles.courseInstructor}>Instructor: {course.instructor}</Text>
                     <Text style={styles.courseDesc}>{course.description}</Text>
 
-                    <TouchableOpacity
-                      style={styles.accessModuleBtn}
-                      onPress={() => alert(`Accessing ${course.title}...`)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={styles.accessModuleBtnText}>Access Learning Module</Text>
-                      <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
-                    </TouchableOpacity>
+                    {user?.role === 'ADMIN' ? (
+                      /* Admin Actions: Edit & Delete */
+                      <View style={styles.adminModuleActionsRow}>
+                        <TouchableOpacity
+                          style={styles.adminEditBtn}
+                          onPress={() => {
+                            setEditingModule(course);
+                            setModTitle(course.title);
+                            setModCategory(course.category);
+                            setModDuration(course.duration);
+                            setModInstructor(course.instructor);
+                            setModDesc(course.description);
+                            setIsElevateModalVisible(true);
+                          }}
+                        >
+                          <Ionicons name="create-outline" size={16} color={colors.primary} />
+                          <Text style={styles.adminEditBtnText}>Edit Module</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          style={styles.adminDeleteBtn}
+                          onPress={() => handleDeleteElevateModule(course.id)}
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                          <Text style={styles.adminDeleteBtnText}>Delete</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ) : (
+                      /* User Action: Access Module */
+                      <TouchableOpacity
+                        style={styles.accessModuleBtn}
+                        onPress={() => alert(`Accessing ${course.title}...`)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.accessModuleBtnText}>Access Learning Module</Text>
+                        <Ionicons name="arrow-forward" size={14} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    )}
                   </View>
                 ))}
               </View>
             </ScrollView>
           )}
+
+          {/* Admin Modal for Creating / Editing Elevate Modules */}
+          <Modal
+            visible={isElevateModalVisible}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setIsElevateModalVisible(false)}
+          >
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.modalOverlay}
+            >
+              <Pressable style={{ flex: 1 }} onPress={() => setIsElevateModalVisible(false)} />
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>
+                    {editingModule ? 'Edit Elevate Module' : 'Add Elevate Module'}
+                  </Text>
+                  <TouchableOpacity onPress={() => setIsElevateModalVisible(false)}>
+                    <Ionicons name="close" size={22} color="#64748B" />
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.modalLabel}>Module Title</Text>
+                <TextInput
+                  value={modTitle}
+                  onChangeText={setModTitle}
+                  placeholder="e.g. Advanced Clinical Triage Masterclass"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+
+                <Text style={styles.modalLabel}>Category</Text>
+                <TextInput
+                  value={modCategory}
+                  onChangeText={setModCategory}
+                  placeholder="e.g. Masterclass, Workshop, Training, Mentorship"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+
+                <Text style={styles.modalLabel}>Duration & Accreditation</Text>
+                <TextInput
+                  value={modDuration}
+                  onChangeText={setModDuration}
+                  placeholder="e.g. 4 Hours • CPD Certified"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+
+                <Text style={styles.modalLabel}>Instructor / Facilitator</Text>
+                <TextInput
+                  value={modInstructor}
+                  onChangeText={setModInstructor}
+                  placeholder="e.g. Dr. Elizabeth Vance, RN, PhD"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.modalInput}
+                />
+
+                <Text style={styles.modalLabel}>Description</Text>
+                <TextInput
+                  value={modDesc}
+                  onChangeText={setModDesc}
+                  placeholder="Comprehensive description of the learning module..."
+                  placeholderTextColor="#94A3B8"
+                  style={[styles.modalInput, { height: 75 }]}
+                  multiline
+                />
+
+                <TouchableOpacity
+                  style={[styles.modalSubmitBtn, isSavingModule && { opacity: 0.7 }]}
+                  onPress={handleSaveElevateModule}
+                  disabled={isSavingModule}
+                >
+                  {isSavingModule ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.modalSubmitBtnText}>
+                      {editingModule ? 'Save Changes' : 'Create Module'}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </KeyboardAvoidingView>
+          </Modal>
 
           {/* Modal for Creating New Group Chat */}
           <Modal
@@ -2805,7 +3020,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   elevateHeroCard: {
-    backgroundColor: colors.wine,
+    backgroundColor: colors.primary,
     borderRadius: 24,
     padding: 20,
     flexDirection: 'row',
@@ -2813,10 +3028,10 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   elevateHeroIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.primary,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2826,32 +3041,63 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   elevateHeroSub: {
-    color: '#CBD5E1',
+    color: '#FFFFFF',
+    opacity: 0.9,
     fontSize: 12,
     lineHeight: 17,
   },
-  distinctionNoticeBox: {
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: '#FFE0E0',
-    borderRadius: 18,
-    padding: 16,
-    gap: 8,
-  },
-  distinctionHeaderRow: {
+  adminAddModuleBtn: {
+    backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
+    paddingVertical: 14,
+    borderRadius: 16,
+    marginVertical: 4,
   },
-  distinctionTitle: {
-    color: colors.primary,
+  adminAddModuleBtnText: {
+    color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  distinctionBodyText: {
-    color: '#334155',
+  adminModuleActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 12,
+    marginTop: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  adminEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: colors.primarySoft,
+  },
+  adminEditBtnText: {
+    color: colors.primary,
     fontSize: 12,
-    lineHeight: 18,
+    fontWeight: '700',
+  },
+  adminDeleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#FEF2F2',
+  },
+  adminDeleteBtnText: {
+    color: '#EF4444',
+    fontSize: 12,
+    fontWeight: '700',
   },
   elevateSectionHeading: {
     color: '#0F172A',
