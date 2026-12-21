@@ -31,24 +31,28 @@ type StaffItem = {
 
 export default function StaffManagementScreen() {
   const [staffList, setStaffList] = useState<StaffItem[]>([]);
+  const [allUsers, setAllUsers] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   // Modal: Create Staff / Appoint Manager
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [email, setEmail] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [selectedTargetUserId, setSelectedTargetUserId] = useState('');
   const [department, setDepartment] = useState('Operations');
   const [jobTitle, setJobTitle] = useState('Operations Officer');
   const [isManager, setIsManager] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fetchStaff = async () => {
+  const fetchStaffData = async () => {
     try {
       const res = await apiRequest<any>('/admin/dashboard').catch(() => null);
       if (res && Array.isArray(res.users)) {
+        setAllUsers(res.users);
         const filtered = res.users.filter((u: any) => u.isStaff || u.isManager);
         setStaffList(filtered);
+        if (res.users.length > 0 && !selectedTargetUserId) {
+          setSelectedTargetUserId(res.users[0].id);
+        }
       }
     } finally {
       setIsLoading(false);
@@ -57,17 +61,22 @@ export default function StaffManagementScreen() {
   };
 
   useEffect(() => {
-    void fetchStaff();
+    void fetchStaffData();
   }, []);
 
   const onRefresh = () => {
     setRefreshing(true);
-    void fetchStaff();
+    void fetchStaffData();
   };
 
   const handleCreateStaff = async () => {
-    if (!email.trim() || !displayName.trim()) {
-      Alert.alert('Required Fields', 'Please enter email and full name.');
+    if (!selectedTargetUserId) {
+      Alert.alert('Required Fields', 'Please select a registered user account.');
+      return;
+    }
+
+    if (!department.trim() || !jobTitle.trim()) {
+      Alert.alert('Required Fields', 'Please enter department and job title.');
       return;
     }
 
@@ -76,25 +85,31 @@ export default function StaffManagementScreen() {
       await apiRequest('/admin/staff/create', {
         method: 'POST',
         body: JSON.stringify({
-          email: email.trim(),
-          displayName: displayName.trim(),
+          targetUserId: selectedTargetUserId,
           department: department.trim(),
           jobTitle: jobTitle.trim(),
           isManager,
         }),
       });
 
-      Alert.alert('Success', `Staff account created/upgraded for ${email}.`);
+      Alert.alert('Success', `Staff onboarding completed successfully.`);
       setShowCreateModal(false);
-      setEmail('');
-      setDisplayName('');
-      void fetchStaff();
+      void fetchStaffData();
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Failed to create staff account.');
+      Alert.alert('Error', err?.message || 'Failed to appoint staff account.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const renderToggleSwitch = (isOn: boolean, onPress: () => void) => (
+    <Pressable
+      style={[styles.switchTrack, isOn ? styles.switchTrackOn : styles.switchTrackOff]}
+      onPress={onPress}
+    >
+      <View style={[styles.switchThumb, isOn ? styles.switchThumbOn : styles.switchThumbOff]} />
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -123,7 +138,7 @@ export default function StaffManagementScreen() {
           activeOpacity={0.8}
         >
           <Ionicons name="add-circle" size={20} color="#FFFFFF" />
-          <Text style={styles.createStaffHeroBtnText}>+ Create Staff or Appoint Manager</Text>
+          <Text style={styles.createStaffHeroBtnText}>Create Staff or Appoint Manager</Text>
         </TouchableOpacity>
 
         {isLoading ? (
@@ -157,39 +172,45 @@ export default function StaffManagementScreen() {
         )}
       </ScrollView>
 
-      {/* Modal: Create Staff Account */}
+      {/* Modal: Onboard Existing Registered User as Staff or Appoint Manager */}
       <Modal visible={showCreateModal} transparent animationType="slide" onRequestClose={() => setShowCreateModal(false)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <Pressable style={{ flex: 1 }} onPress={() => setShowCreateModal(false)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Create Staff / Appoint Manager</Text>
+              <Text style={styles.modalTitle}>Appoint Staff or Department Manager</Text>
               <TouchableOpacity onPress={() => setShowCreateModal(false)}>
                 <Ionicons name="close" size={24} color="#64748B" />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
-              <Text style={styles.inputLabel}>Staff Email *</Text>
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="staff@gileomedicals.com"
-                placeholderTextColor="#94A3B8"
-                autoCapitalize="none"
-                style={styles.modalInput}
-              />
+              <Text style={styles.inputLabel}>Select Registered User Account *</Text>
+              <View style={{ gap: 6, maxHeight: 180 }}>
+                <ScrollView nestedScrollEnabled style={{ maxHeight: 180 }}>
+                  <View style={{ gap: 6 }}>
+                    {allUsers.map((u) => (
+                      <TouchableOpacity
+                        key={u.id}
+                        style={[styles.userOptionCard, selectedTargetUserId === u.id && styles.userOptionCardActive]}
+                        onPress={() => setSelectedTargetUserId(u.id)}
+                      >
+                        <Ionicons
+                          name={selectedTargetUserId === u.id ? 'checkmark-circle' : 'ellipse-outline'}
+                          size={18}
+                          color={selectedTargetUserId === u.id ? colors.primary : '#94A3B8'}
+                        />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.userOptionName}>{u.displayName}</Text>
+                          <Text style={styles.userOptionEmail}>{u.email}</Text>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
 
-              <Text style={styles.inputLabel}>Full Name *</Text>
-              <TextInput
-                value={displayName}
-                onChangeText={setDisplayName}
-                placeholder="Full Name"
-                placeholderTextColor="#94A3B8"
-                style={styles.modalInput}
-              />
-
-              <Text style={styles.inputLabel}>Assigned Department</Text>
+              <Text style={styles.inputLabel}>Assigned Department *</Text>
               <TextInput
                 value={department}
                 onChangeText={setDepartment}
@@ -198,7 +219,7 @@ export default function StaffManagementScreen() {
                 style={styles.modalInput}
               />
 
-              <Text style={styles.inputLabel}>Job Title</Text>
+              <Text style={styles.inputLabel}>Job Title *</Text>
               <TextInput
                 value={jobTitle}
                 onChangeText={setJobTitle}
@@ -207,14 +228,13 @@ export default function StaffManagementScreen() {
                 style={styles.modalInput}
               />
 
+              {/* Appoint Manager Toggle Switch */}
               <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>Appoint as Department Head / Manager</Text>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, isManager && styles.toggleBtnActive]}
-                  onPress={() => setIsManager(!isManager)}
-                >
-                  <Text style={styles.toggleBtnText}>{isManager ? 'YES' : 'NO'}</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.toggleLabel}>Appoint as Department Head / Manager</Text>
+                  <Text style={styles.toggleSub}>Grants department management & approval authority</Text>
+                </View>
+                {renderToggleSwitch(isManager, () => setIsManager(!isManager))}
               </View>
 
               <TouchableOpacity
@@ -225,7 +245,7 @@ export default function StaffManagementScreen() {
                 {isSubmitting ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <Text style={styles.submitActionBtnText}>Create / Upgrade Account</Text>
+                  <Text style={styles.submitActionBtnText}>Appoint & Onboard Staff</Text>
                 )}
               </TouchableOpacity>
             </ScrollView>
@@ -274,11 +294,62 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   inputLabel: { fontSize: 12, fontWeight: '700', color: '#334155' },
   modalInput: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
+  userOptionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 10,
+  },
+  userOptionCardActive: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
+  },
+  userOptionName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  userOptionEmail: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, gap: 10 },
   toggleLabel: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  toggleBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: '#F1F5F9' },
-  toggleBtnActive: { backgroundColor: colors.primary },
-  toggleBtnText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
+  toggleSub: { fontSize: 11, color: '#64748B' },
+  switchTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  switchTrackOn: {
+    backgroundColor: colors.primary,
+  },
+  switchTrackOff: {
+    backgroundColor: '#CBD5E1',
+  },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  switchThumbOn: {
+    alignSelf: 'flex-end',
+  },
+  switchThumbOff: {
+    alignSelf: 'flex-start',
+  },
   submitActionBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 8 },
   submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 });
