@@ -100,9 +100,8 @@ export default function StaffManagementScreen() {
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Header Bar */}
       <View style={styles.headerBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color={colors.primary} />
-          <Text style={styles.backBtnText}>Back</Text>
+        <TouchableOpacity style={styles.backBtnCircle} onPress={() => router.back()} hitSlop={8}>
+          <Ionicons name="chevron-back" size={22} color="#0F172A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Staff & Manager Operations</Text>
         <TouchableOpacity style={styles.addBtn} onPress={() => setShowCreateModal(true)}>
@@ -232,9 +231,8 @@ export default function StaffManagementScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: '#F8FAFC' },
-  headerBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backBtnText: { fontSize: 13, fontWeight: '700', color: colors.primary },
+  headerBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
+  backBtnCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
   addBtnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },

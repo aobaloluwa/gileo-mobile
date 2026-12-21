@@ -87,14 +87,13 @@ export default function UserManagementScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* Page Header */}
+      {/* Page Header with Rounded Circle Back Button */}
       <View style={styles.headerBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-          <Ionicons name="arrow-back" size={20} color={colors.primary} />
-          <Text style={styles.backBtnText}>Back</Text>
+        <TouchableOpacity style={styles.backBtnCircle} onPress={() => router.back()} hitSlop={8}>
+          <Ionicons name="chevron-back" size={22} color="#0F172A" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>User Management & Roles</Text>
-        <View style={{ width: 60 }} />
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -226,15 +225,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     paddingVertical: 14,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
   },
-  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backBtnText: { fontSize: 13, fontWeight: '700', color: colors.primary },
-  headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  backBtnCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
   pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 4 },
   centerLoading: { paddingVertical: 40, alignItems: 'center', gap: 10 },
