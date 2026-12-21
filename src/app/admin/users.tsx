@@ -72,19 +72,21 @@ export default function UserManagementScreen() {
     if (!selectedUser) return;
     setIsToggling(true);
 
+    const nextVal = !currentValue;
+    setSelectedUser((prev) => (prev ? { ...prev, [flag]: nextVal } : null));
+
     try {
       await apiRequest('/admin/users/toggle-verification', {
         method: 'POST',
         body: JSON.stringify({
           targetUserId: selectedUser.id,
-          [flag]: !currentValue,
+          [flag]: nextVal,
         }),
       });
 
-      Alert.alert('Verification Updated', 'User account roles and verification status updated.');
-      setSelectedUser(null);
       void fetchUsers();
     } catch (err: any) {
+      setSelectedUser((prev) => (prev ? { ...prev, [flag]: currentValue } : null));
       Alert.alert('Error', err?.message || 'Could not update verification status.');
     } finally {
       setIsToggling(false);
@@ -94,12 +96,16 @@ export default function UserManagementScreen() {
   const handleToggleAccountStatus = async () => {
     if (!selectedUser) return;
     setIsToggling(true);
+
+    const nextStatus = selectedUser.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
+    setSelectedUser((prev) => (prev ? { ...prev, status: nextStatus } : null));
+
     try {
-      const res = await apiRequest<any>(`/admin/users/${selectedUser.id}/toggle-status`, { method: 'POST' });
-      Alert.alert('Account Status Updated', res?.message || 'User status updated.');
-      setSelectedUser(null);
+      await apiRequest<any>(`/admin/users/${selectedUser.id}/toggle-status`, { method: 'POST' });
       void fetchUsers();
     } catch (err: any) {
+      const prevStatus = nextStatus === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED';
+      setSelectedUser((prev) => (prev ? { ...prev, status: prevStatus } : null));
       Alert.alert('Error', err?.message || 'Failed to update account status.');
     } finally {
       setIsToggling(false);
