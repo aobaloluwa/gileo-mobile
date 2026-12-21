@@ -26,6 +26,7 @@ type UserItem = {
   email: string;
   phoneNumber?: string | null;
   role: string;
+  status?: string | null;
   isVerifiedProfessional: boolean;
   isHealthcareProvider: boolean;
   isStaff: boolean;
@@ -88,6 +89,49 @@ export default function UserManagementScreen() {
     } finally {
       setIsToggling(false);
     }
+  };
+
+  const handleToggleAccountStatus = async () => {
+    if (!selectedUser) return;
+    setIsToggling(true);
+    try {
+      const res = await apiRequest<any>(`/admin/users/${selectedUser.id}/toggle-status`, { method: 'POST' });
+      Alert.alert('Account Status Updated', res?.message || 'User status updated.');
+      setSelectedUser(null);
+      void fetchUsers();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to update account status.');
+    } finally {
+      setIsToggling(false);
+    }
+  };
+
+  const handleDeleteUserPermanently = async () => {
+    if (!selectedUser) return;
+    Alert.alert(
+      'Confirm Permanent Deletion',
+      `Are you sure you want to permanently delete ${selectedUser.displayName}'s account? This action cannot be undone and will delete all user data from the database.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Permanently',
+          style: 'destructive',
+          onPress: async () => {
+            setIsToggling(true);
+            try {
+              const res = await apiRequest<any>(`/admin/users/${selectedUser.id}`, { method: 'DELETE' });
+              Alert.alert('Account Deleted', res?.message || 'User account deleted permanently.');
+              setSelectedUser(null);
+              void fetchUsers();
+            } catch (err: any) {
+              Alert.alert('Error', err?.message || 'Failed to delete user account.');
+            } finally {
+              setIsToggling(false);
+            }
+          },
+        },
+      ],
+    );
   };
 
   const filteredUsers = users.filter((u) => {
@@ -290,6 +334,29 @@ export default function UserManagementScreen() {
                   handleToggleVerification('isManager', selectedUser?.isManager || false)
                 )}
               </View>
+
+              {/* Account Status Deactivation Toggle */}
+              <View style={[styles.toggleRow, { marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E2E8F0' }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.toggleLabel, selectedUser?.status === 'SUSPENDED' && { color: '#EF4444' }]}>
+                    Account Status ({selectedUser?.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE'})
+                  </Text>
+                  <Text style={styles.toggleSub}>
+                    {selectedUser?.status === 'SUSPENDED' ? 'Account is temporarily deactivated/suspended' : 'Account is active'}
+                  </Text>
+                </View>
+                {renderToggleSwitch(selectedUser?.status !== 'SUSPENDED', handleToggleAccountStatus)}
+              </View>
+
+              {/* Permanently Delete Account Button */}
+              <TouchableOpacity
+                style={styles.deleteUserBtn}
+                onPress={handleDeleteUserPermanently}
+                disabled={isToggling}
+              >
+                <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                <Text style={styles.deleteUserBtnText}>Permanently Delete Account</Text>
+              </TouchableOpacity>
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -342,6 +409,23 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
   toggleLabel: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
   toggleSub: { fontSize: 11, color: '#64748B' },
+  deleteUserBtn: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 10,
+  },
+  deleteUserBtnText: {
+    color: '#EF4444',
+    fontSize: 13,
+    fontWeight: '800',
+  },
   searchBarWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
