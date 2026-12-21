@@ -266,24 +266,36 @@ export default function HealthcareManagementScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        {/* Section Switcher Pills */}
+        {/* Section Switcher Pills - 100% Responsive & Premium Design */}
         <View style={styles.sectionPillsRow}>
           <TouchableOpacity
             style={[styles.sectionPillBtn, activeSection === 'CATALOG' && styles.sectionPillBtnActive]}
             onPress={() => setActiveSection('CATALOG')}
+            activeOpacity={0.8}
           >
-            <Ionicons name="medical" size={16} color={activeSection === 'CATALOG' ? '#FFFFFF' : '#64748B'} />
-            <Text style={[styles.sectionPillText, activeSection === 'CATALOG' && styles.sectionPillTextActive]}>
-              Live Service Catalog ({services.length})
+            <Ionicons name="medical" size={17} color={activeSection === 'CATALOG' ? '#FFFFFF' : colors.primary} />
+            <Text
+              style={[styles.sectionPillText, activeSection === 'CATALOG' && styles.sectionPillTextActive]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              Service Catalog ({services.length})
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.sectionPillBtn, activeSection === 'BOOKINGS' && styles.sectionPillBtnActive]}
             onPress={() => setActiveSection('BOOKINGS')}
+            activeOpacity={0.8}
           >
-            <Ionicons name="clipboard" size={16} color={activeSection === 'BOOKINGS' ? '#FFFFFF' : '#64748B'} />
-            <Text style={[styles.sectionPillText, activeSection === 'BOOKINGS' && styles.sectionPillTextActive]}>
+            <Ionicons name="clipboard" size={17} color={activeSection === 'BOOKINGS' ? '#FFFFFF' : colors.primary} />
+            <Text
+              style={[styles.sectionPillText, activeSection === 'BOOKINGS' && styles.sectionPillTextActive]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
               Incoming Orders ({requests.length})
             </Text>
           </TouchableOpacity>
@@ -587,11 +599,42 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
   pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 2 },
-  sectionPillsRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
-  sectionPillBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
-  sectionPillBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  sectionPillText: { fontSize: 12, fontWeight: '700', color: '#64748B' },
-  sectionPillTextActive: { color: '#FFFFFF' },
+  sectionPillsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 6,
+  },
+  sectionPillBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  sectionPillBtnActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  sectionPillText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#334155',
+    flexShrink: 1,
+  },
+  sectionPillTextActive: {
+    color: '#FFFFFF',
+  },
   sectionHeading: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   sectionHeaderBetween: { gap: 8 },
   addServiceBtn: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 14, marginTop: 2 },
