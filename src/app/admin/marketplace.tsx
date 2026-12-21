@@ -502,35 +502,39 @@ export default function MarketplaceManagementScreen() {
                       </View>
                     </View>
 
-                    {/* Order Fulfillment Actions */}
+                    {/* SINGLE SEQUENTIAL NEXT STEP ACTION BUTTON */}
                     <View style={styles.orderActionsRow}>
-                      {ord.status !== 'PROCESSING' && ord.status !== 'SHIPPED' && ord.status !== 'DELIVERED' && (
+                      {ord.status === 'DELIVERED' ? (
+                        <View style={styles.completedOrderBadge}>
+                          <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
+                          <Text style={styles.completedOrderBadgeText}>Order Delivered & Completed</Text>
+                        </View>
+                      ) : ord.status === 'SHIPPED' ? (
                         <TouchableOpacity
-                          style={styles.processOrderBtn}
-                          onPress={() => handleUpdateOrderStatus(ord.id, 'PROCESSING')}
-                        >
-                          <Ionicons name="cog-outline" size={14} color={colors.primary} />
-                          <Text style={styles.processOrderBtnText}>Process Order</Text>
-                        </TouchableOpacity>
-                      )}
-
-                      {ord.status !== 'SHIPPED' && ord.status !== 'DELIVERED' && (
-                        <TouchableOpacity
-                          style={styles.shipOrderBtn}
-                          onPress={() => handleUpdateOrderStatus(ord.id, 'SHIPPED')}
-                        >
-                          <Ionicons name="airplane-outline" size={14} color="#2563EB" />
-                          <Text style={styles.shipOrderBtnText}>Ship Order & Dispatch</Text>
-                        </TouchableOpacity>
-                      )}
-
-                      {ord.status !== 'DELIVERED' && (
-                        <TouchableOpacity
-                          style={styles.deliverOrderBtn}
+                          style={styles.nextStepDeliverBtn}
                           onPress={() => handleUpdateOrderStatus(ord.id, 'DELIVERED')}
+                          activeOpacity={0.8}
                         >
-                          <Ionicons name="checkmark-circle-outline" size={14} color="#FFFFFF" />
-                          <Text style={styles.deliverOrderBtnText}>Mark Delivered</Text>
+                          <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
+                          <Text style={styles.nextStepBtnText}>Mark Order Delivered (Step 5)</Text>
+                        </TouchableOpacity>
+                      ) : ord.status === 'PROCESSING' ? (
+                        <TouchableOpacity
+                          style={styles.nextStepShipBtn}
+                          onPress={() => handleUpdateOrderStatus(ord.id, 'SHIPPED')}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons name="airplane-outline" size={16} color="#FFFFFF" />
+                          <Text style={styles.nextStepBtnText}>Ship Order & Dispatch (Step 4)</Text>
+                        </TouchableOpacity>
+                      ) : (
+                        <TouchableOpacity
+                          style={styles.nextStepProcessBtn}
+                          onPress={() => handleUpdateOrderStatus(ord.id, 'PROCESSING')}
+                          activeOpacity={0.8}
+                        >
+                          <Ionicons name="cog-outline" size={16} color="#FFFFFF" />
+                          <Text style={styles.nextStepBtnText}>Process Order (Step 2)</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -799,12 +803,61 @@ const styles = StyleSheet.create({
     color: '#0F172A',
   },
   orderActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  processOrderBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
-  processOrderBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
-  shipOrderBtn: { backgroundColor: '#DBEAFE', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
-  shipOrderBtnText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
-  deliverOrderBtn: { backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
-  deliverOrderBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  nextStepProcessBtn: {
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    width: '100%',
+  },
+  nextStepShipBtn: {
+    backgroundColor: '#2563EB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    width: '100%',
+  },
+  nextStepDeliverBtn: {
+    backgroundColor: '#16A34A',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    width: '100%',
+  },
+  nextStepBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  completedOrderBadge: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 14,
+    width: '100%',
+  },
+  completedOrderBadgeText: {
+    color: '#16A34A',
+    fontSize: 13,
+    fontWeight: '800',
+  },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
   modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%', gap: 14 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
