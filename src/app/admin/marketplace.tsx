@@ -421,7 +421,7 @@ export default function MarketplaceManagementScreen() {
             })}
           </View>
         ) : (
-          /* SECTION 2: MARKETPLACE CUSTOMER ORDERS & DELIVERIES */
+          /* SECTION 2: MARKETPLACE CUSTOMER ORDERS & DELIVERIES (WITH VISUAL ORDER STEPPER) */
           <View style={{ gap: 14 }}>
             <Text style={styles.sectionHeading}>Marketplace Orders & Delivery Fulfillment</Text>
 
@@ -431,53 +431,112 @@ export default function MarketplaceManagementScreen() {
                 <Text style={styles.emptyTitle}>No marketplace orders yet</Text>
               </View>
             ) : (
-              orders.map((ord) => (
-                <View key={ord.id} style={styles.orderCard}>
-                  <View style={styles.cardHeaderRow}>
-                    <Text style={styles.orderRefText}>Order #{ord.reference}</Text>
-                    <View style={styles.statusPill}>
-                      <Text style={styles.statusPillText}>{ord.status}</Text>
+              orders.map((ord) => {
+                const getOrderStepNumber = (status: string) => {
+                  switch (status) {
+                    case 'DELIVERED':
+                      return 5;
+                    case 'SHIPPED':
+                      return 4;
+                    case 'FULFILMENT':
+                    case 'PROCESSING':
+                      return 2;
+                    case 'PAID':
+                    case 'PENDING_PAYMENT':
+                    default:
+                      return 1;
+                  }
+                };
+
+                const ORDER_WORKFLOW_STEPS = [
+                  { step: 1, label: 'Paid' },
+                  { step: 2, label: 'Processing' },
+                  { step: 3, label: 'Fulfilment' },
+                  { step: 4, label: 'Shipped' },
+                  { step: 5, label: 'Delivered' },
+                ];
+
+                const currentStep = getOrderStepNumber(ord.status);
+
+                return (
+                  <View key={ord.id} style={styles.orderCard}>
+                    {/* Card Header */}
+                    <View style={styles.cardHeaderRow}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.orderRefText}>Order #{ord.reference}</Text>
+                        <Text style={styles.clientNameText}>Client: {ord.clientName}</Text>
+                      </View>
+                      <Text style={styles.orderTotalText}>{formatKobo(ord.totalKobo)}</Text>
+                    </View>
+
+                    {/* VISUAL ORDER PROGRESS STEPPER */}
+                    <View style={styles.stepperContainer}>
+                      <Text style={styles.stepperTitle}>Order Progress Timeline ({ord.status})</Text>
+                      <View style={styles.stepperTrack}>
+                        {ORDER_WORKFLOW_STEPS.map((st) => {
+                          const isCompleted = st.step <= currentStep;
+                          const isCurrent = st.step === currentStep;
+
+                          return (
+                            <View key={st.step} style={styles.stepItemCol}>
+                              <View
+                                style={[
+                                  styles.stepDot,
+                                  isCompleted && styles.stepDotPassed,
+                                  isCurrent && styles.stepDotCurrent,
+                                ]}
+                              >
+                                <Text style={[styles.stepDotText, (isCompleted || isCurrent) && styles.stepDotTextActive]}>
+                                  {st.step}
+                                </Text>
+                              </View>
+                              <Text
+                                style={[styles.stepLabelText, (isCompleted || isCurrent) && styles.stepLabelTextActive]}
+                                numberOfLines={1}
+                              >
+                                {st.label}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </View>
+
+                    {/* Order Fulfillment Actions */}
+                    <View style={styles.orderActionsRow}>
+                      {ord.status !== 'PROCESSING' && ord.status !== 'SHIPPED' && ord.status !== 'DELIVERED' && (
+                        <TouchableOpacity
+                          style={styles.processOrderBtn}
+                          onPress={() => handleUpdateOrderStatus(ord.id, 'PROCESSING')}
+                        >
+                          <Ionicons name="cog-outline" size={14} color={colors.primary} />
+                          <Text style={styles.processOrderBtnText}>Process Order</Text>
+                        </TouchableOpacity>
+                      )}
+
+                      {ord.status !== 'SHIPPED' && ord.status !== 'DELIVERED' && (
+                        <TouchableOpacity
+                          style={styles.shipOrderBtn}
+                          onPress={() => handleUpdateOrderStatus(ord.id, 'SHIPPED')}
+                        >
+                          <Ionicons name="airplane-outline" size={14} color="#2563EB" />
+                          <Text style={styles.shipOrderBtnText}>Ship Order & Dispatch</Text>
+                        </TouchableOpacity>
+                      )}
+
+                      {ord.status !== 'DELIVERED' && (
+                        <TouchableOpacity
+                          style={styles.deliverOrderBtn}
+                          onPress={() => handleUpdateOrderStatus(ord.id, 'DELIVERED')}
+                        >
+                          <Ionicons name="checkmark-circle-outline" size={14} color="#FFFFFF" />
+                          <Text style={styles.deliverOrderBtnText}>Mark Delivered</Text>
+                        </TouchableOpacity>
+                      )}
                     </View>
                   </View>
-
-                  <Text style={styles.clientNameText}>Client: {ord.clientName}</Text>
-                  <Text style={styles.orderTotalText}>Total Value: {formatKobo(ord.totalKobo)}</Text>
-                  <Text style={styles.orderDateText}>Date: {new Date(ord.createdAt).toLocaleDateString()}</Text>
-
-                  {/* Order Fulfillment Actions */}
-                  <View style={styles.orderActionsRow}>
-                    {ord.status !== 'PROCESSING' && ord.status !== 'DELIVERED' && (
-                      <TouchableOpacity
-                        style={styles.processOrderBtn}
-                        onPress={() => handleUpdateOrderStatus(ord.id, 'PROCESSING')}
-                      >
-                        <Ionicons name="cog-outline" size={14} color={colors.primary} />
-                        <Text style={styles.processOrderBtnText}>Process Order</Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {ord.status !== 'SHIPPED' && ord.status !== 'DELIVERED' && (
-                      <TouchableOpacity
-                        style={styles.shipOrderBtn}
-                        onPress={() => handleUpdateOrderStatus(ord.id, 'SHIPPED')}
-                      >
-                        <Ionicons name="airplane-outline" size={14} color="#2563EB" />
-                        <Text style={styles.shipOrderBtnText}>Ship Order</Text>
-                      </TouchableOpacity>
-                    )}
-
-                    {ord.status !== 'DELIVERED' && (
-                      <TouchableOpacity
-                        style={styles.deliverOrderBtn}
-                        onPress={() => handleUpdateOrderStatus(ord.id, 'DELIVERED')}
-                      >
-                        <Ionicons name="checkmark-circle-outline" size={14} color="#FFFFFF" />
-                        <Text style={styles.deliverOrderBtnText}>Mark Delivered</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-              ))
+                );
+              })
             )}
           </View>
         )}
@@ -685,6 +744,60 @@ const styles = StyleSheet.create({
   clientNameText: { fontSize: 13, fontWeight: '700', color: '#334155' },
   orderTotalText: { fontSize: 13, fontWeight: '800', color: colors.primary },
   orderDateText: { fontSize: 11, color: '#64748B' },
+  stepperContainer: {
+    gap: 6,
+    marginVertical: 4,
+  },
+  stepperTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+    textTransform: 'uppercase',
+  },
+  stepperTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 14,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+  },
+  stepItemCol: {
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+  },
+  stepDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDotPassed: {
+    backgroundColor: colors.primary,
+  },
+  stepDotCurrent: {
+    backgroundColor: '#2563EB',
+  },
+  stepDotText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+  },
+  stepDotTextActive: {
+    color: '#FFFFFF',
+  },
+  stepLabelText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#94A3B8',
+  },
+  stepLabelTextActive: {
+    color: '#0F172A',
+  },
   orderActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   processOrderBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
   processOrderBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
