@@ -228,6 +228,22 @@ export default function HealthcareManagementScreen() {
     ]);
   };
 
+  const [sendingReminderId, setSendingReminderId] = useState<string | null>(null);
+
+  const handleSendReminder = async (requestId: string) => {
+    setSendingReminderId(requestId);
+    try {
+      const res = await apiRequest<any>(`/admin/care-requests/${requestId}/reminder`, {
+        method: 'POST',
+      });
+      Alert.alert('Reminder Sent', res?.message || 'Reminder alert sent to assigned nurse.');
+    } catch (err: any) {
+      Alert.alert('Reminder Error', err?.message || 'Could not send reminder.');
+    } finally {
+      setSendingReminderId(null);
+    }
+  };
+
   const handleAssignProvider = async () => {
     if (!assigningBooking || !selectedProviderId) {
       Alert.alert('Required', 'Please select a healthcare nurse/provider.');
@@ -457,25 +473,48 @@ export default function HealthcareManagementScreen() {
                     </Text>
                   </View>
 
-                  {/* Booking Actions Per Step */}
+                  {/* Booking Actions Per Step - Strictly Enforced Rules */}
                   <View style={styles.bookingActionsRow}>
-                    <TouchableOpacity
-                      style={styles.assignNurseBtn}
-                      onPress={() => {
-                        setAssigningBooking(req);
-                        if (providers.length > 0) setSelectedProviderId(providers[0].id);
-                      }}
-                    >
-                      <Ionicons name="person-add-outline" size={15} color={colors.primary} />
-                      <Text style={styles.assignNurseBtnText}>
-                        {req.assignedProviderName === 'Unassigned'
-                          ? 'Assign Nurse'
-                          : req.providerResponse === 'DECLINED'
-                          ? 'Reassign Nurse (Declined)'
-                          : 'Reassign Nurse'}
-                      </Text>
-                    </TouchableOpacity>
+                    {/* 1 & 2. Assign or Reassign Nurse (Locked once accepted by nurse) */}
+                    {req.providerResponse === 'ACCEPTED' ? (
+                      <View style={styles.lockedNurseBadge}>
+                        <Ionicons name="lock-closed" size={14} color="#16A34A" />
+                        <Text style={styles.lockedNurseBadgeText}>Nurse Accepted (Assignment Locked)</Text>
+                      </View>
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.assignNurseBtn}
+                        onPress={() => {
+                          setAssigningBooking(req);
+                          if (providers.length > 0) setSelectedProviderId(providers[0].id);
+                        }}
+                      >
+                        <Ionicons name="person-add-outline" size={15} color={colors.primary} />
+                        <Text style={styles.assignNurseBtnText}>
+                          {req.assignedProviderName === 'Unassigned'
+                            ? 'Assign Nurse'
+                            : req.providerResponse === 'DECLINED'
+                            ? 'Reassign Nurse (Declined)'
+                            : 'Reassign Nurse'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
 
+                    {/* Send Reminder to Nurse (Visible when pending response) */}
+                    {req.assignedProviderId && req.providerResponse === 'PENDING' && (
+                      <TouchableOpacity
+                        style={[styles.reminderBtn, sendingReminderId === req.id && { opacity: 0.7 }]}
+                        onPress={() => handleSendReminder(req.id)}
+                        disabled={sendingReminderId === req.id}
+                      >
+                        <Ionicons name="notifications-outline" size={15} color="#D97706" />
+                        <Text style={styles.reminderBtnText}>
+                          {sendingReminderId === req.id ? 'Sending...' : 'Send Reminder Alert'}
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {/* Review Clinical Care Report */}
                     {req.careReport && (
                       <TouchableOpacity
                         style={styles.viewReportBtn}
@@ -486,8 +525,24 @@ export default function HealthcareManagementScreen() {
                       </TouchableOpacity>
                     )}
 
+                    {/* Complete & Close Booking (Strict Step Enforcement: Must wait for report or step 5) */}
                     {req.status !== 'COMPLETED' && (
-                      <TouchableOpacity style={styles.closeBookingBtn} onPress={() => handleCloseBooking(req.id)}>
+                      <TouchableOpacity
+                        style={[
+                          styles.closeBookingBtn,
+                          req.currentStep < 5 && { backgroundColor: '#94A3B8' },
+                        ]}
+                        onPress={() => {
+                          if (req.currentStep < 5) {
+                            Alert.alert(
+                              'Step Restricted',
+                              'You must wait for the healthcare nurse to deliver the service and submit the clinical care report before completing this booking.',
+                            );
+                            return;
+                          }
+                          handleCloseBooking(req.id);
+                        }}
+                      >
                         <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
                         <Text style={styles.closeBookingBtnText}>Complete & Close</Text>
                       </TouchableOpacity>
@@ -847,6 +902,34 @@ const styles = StyleSheet.create({
   bookingActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   assignNurseBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
   assignNurseBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  lockedNurseBadge: {
+    backgroundColor: '#DCFCE7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  lockedNurseBadgeText: {
+    color: '#16A34A',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  reminderBtn: {
+    backgroundColor: '#FEF3C7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  reminderBtnText: {
+    color: '#D97706',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   viewReportBtn: { backgroundColor: '#DBEAFE', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
   viewReportBtnText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
   closeBookingBtn: { backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
