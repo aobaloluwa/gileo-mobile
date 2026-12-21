@@ -209,22 +209,27 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
           </View>
         </View>
 
-        {/* Section Tabs Switcher */}
+        {/* Section Tabs Switcher - Clean Vector Icons & Generous Whitespace */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
           {[
-            { key: 'OVERVIEW', label: '📊 Overview' },
-            { key: 'USERS', label: `👥 Users (${overview.totalUsers})` },
-            { key: 'STAFF', label: `🏢 Staff & Managers (${overview.staffCount + overview.managersCount})` },
-            { key: 'HEALTHCARE', label: `🏥 Healthcare (${overview.totalServiceRequestsCount})` },
-            { key: 'MARKETPLACE', label: `🛍️ Marketplace (${overview.totalOrdersCount})` },
-            { key: 'COMMUNITY', label: `💬 Community & Elevate` },
-            { key: 'AUDIT', label: `⚙️ Audit Logs` },
+            { key: 'OVERVIEW', label: 'Overview', icon: 'pie-chart-outline' },
+            { key: 'USERS', label: `Users (${overview.totalUsers})`, icon: 'people-outline' },
+            { key: 'STAFF', label: `Staff & Managers (${overview.staffCount + overview.managersCount})`, icon: 'briefcase-outline' },
+            { key: 'HEALTHCARE', label: `Healthcare (${overview.totalServiceRequestsCount})`, icon: 'medical-outline' },
+            { key: 'MARKETPLACE', label: `Marketplace (${overview.totalOrdersCount})`, icon: 'cart-outline' },
+            { key: 'COMMUNITY', label: 'Community & Elevate', icon: 'chatbubbles-outline' },
+            { key: 'AUDIT', label: 'Audit Logs', icon: 'shield-checkmark-outline' },
           ].map((tab) => (
             <TouchableOpacity
               key={tab.key}
               style={[styles.tabPill, activeTab === tab.key && styles.tabPillActive]}
               onPress={() => setActiveTab(tab.key as any)}
             >
+              <Ionicons
+                name={tab.icon as any}
+                size={14}
+                color={activeTab === tab.key ? '#FFFFFF' : '#64748B'}
+              />
               <Text style={[styles.tabPillText, activeTab === tab.key && styles.tabPillTextActive]}>
                 {tab.label}
               </Text>
@@ -606,6 +611,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   tabPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
