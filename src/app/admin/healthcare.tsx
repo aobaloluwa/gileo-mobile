@@ -525,7 +525,27 @@ export default function HealthcareManagementScreen() {
                       </TouchableOpacity>
                     )}
 
-                    {/* Complete & Close Booking (Strict Step Enforcement: Must wait for report or step 5) */}
+                    {/* Step Authority Indicators for Steps 3 & 4 (Nurse Care Delivery) */}
+                    {(req.currentStep === 3 || req.currentStep === 4) && (
+                      <View style={styles.stepNoticeBox}>
+                        <Ionicons name="medical-outline" size={14} color="#2563EB" />
+                        <Text style={styles.stepNoticeText}>
+                          Nurse Action In Progress: Nurse is delivering care and will submit the clinical care report.
+                        </Text>
+                      </View>
+                    )}
+
+                    {/* Step Authority Indicator for Step 5 (Report In - Ready for Admin Closure) */}
+                    {req.currentStep === 5 && (
+                      <View style={[styles.stepNoticeBox, { backgroundColor: '#DCFCE7', borderColor: '#BBF7D0' }]}>
+                        <Ionicons name="checkmark-circle-outline" size={14} color="#16A34A" />
+                        <Text style={[styles.stepNoticeText, { color: '#16A34A' }]}>
+                          Clinical Care Report Submitted! Ready for coordinator review and job closure.
+                        </Text>
+                      </View>
+                    )}
+
+                    {/* Complete & Close Booking (Coordinator Action - Restricted to Step 5) */}
                     {req.status !== 'COMPLETED' && (
                       <TouchableOpacity
                         style={[
@@ -535,8 +555,8 @@ export default function HealthcareManagementScreen() {
                         onPress={() => {
                           if (req.currentStep < 5) {
                             Alert.alert(
-                              'Step Restricted',
-                              'You must wait for the healthcare nurse to deliver the service and submit the clinical care report before completing this booking.',
+                              'Step Restricted (Awaiting Nurse Action)',
+                              'The assigned healthcare nurse must deliver the service and submit their clinical care report first. Once submitted, you can review the report and close the booking.',
                             );
                             return;
                           }
@@ -544,7 +564,7 @@ export default function HealthcareManagementScreen() {
                         }}
                       >
                         <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
-                        <Text style={styles.closeBookingBtnText}>Complete & Close</Text>
+                        <Text style={styles.closeBookingBtnText}>Review & Close Booking</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -892,6 +912,22 @@ const styles = StyleSheet.create({
   },
   responseStatusBadge: {
     fontWeight: '800',
+  },
+  stepNoticeBox: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    borderRadius: 12,
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  stepNoticeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#2563EB',
+    flex: 1,
   },
   jobRefText: { fontSize: 13, fontWeight: '800', color: colors.primary },
   statusPill: { backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
