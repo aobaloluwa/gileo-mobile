@@ -43,12 +43,27 @@ type RequestItem = {
   reference: string;
   serviceTitle: string;
   clientName: string;
+  clientPhone?: string | null;
+  location?: string | null;
+  customerNote?: string | null;
+  assignedProviderId?: string | null;
   assignedProviderName: string;
+  assignedProviderPhone?: string | null;
   status: string;
   providerResponse: string;
+  providerRespondedAt?: string | null;
   amountKobo?: number | null;
   createdAt: string;
-  hasCareReport: boolean;
+  currentStep: number;
+  stepName: string;
+  careReport?: {
+    id: string;
+    vitalsSummary?: string | null;
+    treatmentGiven: string;
+    clinicalNotes: string;
+    recommendations?: string | null;
+    createdAt: string;
+  } | null;
 };
 
 type CareReportItem = {
@@ -352,64 +367,135 @@ export default function HealthcareManagementScreen() {
             ))}
           </View>
         ) : (
-          /* SECTION 2: INCOMING HEALTHCARE ORDERS & BOOKINGS */
+          /* SECTION 2: INCOMING HEALTHCARE ORDERS & BOOKINGS (10-STEP ROADMAP WORKFLOW) */
           <View style={{ gap: 14 }}>
-            <Text style={styles.sectionHeading}>Incoming Healthcare Bookings & Nurse Assignments</Text>
+            <Text style={styles.sectionHeading}>Healthcare Assignment Stepper & Booking Oversight</Text>
 
-            {requests.map((req) => (
-              <View key={req.id} style={styles.userCard}>
-                <View style={styles.cardHeaderRow}>
-                  <Text style={styles.jobRefText}>#{req.reference}</Text>
-                  <View style={styles.statusPill}>
-                    <Text style={styles.statusPillText}>{req.status}</Text>
+            {requests.map((req) => {
+              const WORKFLOW_STEPS = [
+                { step: 1, label: 'Submitted' },
+                { step: 2, label: 'Assigned' },
+                { step: 3, label: 'Accepted' },
+                { step: 4, label: 'In Progress' },
+                { step: 5, label: 'Report In' },
+                { step: 6, label: 'Completed' },
+              ];
+
+              return (
+                <View key={req.id} style={styles.userCard}>
+                  {/* Card Header */}
+                  <View style={styles.cardHeaderRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.jobRefText}>#{req.reference}</Text>
+                      <Text style={styles.userNameText}>{req.serviceTitle}</Text>
+                    </View>
+                    {Boolean(req.amountKobo) && (
+                      <Text style={styles.priceTagText}>{formatKobo(req.amountKobo!)}</Text>
+                    )}
                   </View>
-                </View>
 
-                <Text style={styles.userNameText}>{req.serviceTitle}</Text>
-                <Text style={styles.userEmailText}>Client: {req.clientName}</Text>
-                <Text style={styles.userEmailText}>Assigned Nurse: {req.assignedProviderName}</Text>
+                  {/* Client Information */}
+                  <View style={styles.clientDetailsBox}>
+                    <Text style={styles.clientText}>Client: {req.clientName} {req.clientPhone ? `(${req.clientPhone})` : ''}</Text>
+                    <Text style={styles.clientText}>Location: {req.location || 'Client Address'}</Text>
+                    {req.customerNote && <Text style={styles.clientNoteText}>Client Note: "{req.customerNote}"</Text>}
+                  </View>
 
-                {Boolean(req.amountKobo) && (
-                  <Text style={styles.payoutText}>Booking Value: {formatKobo(req.amountKobo!)}</Text>
-                )}
+                  {/* VISUAL WORKFLOW STEPPER */}
+                  <View style={styles.stepperContainer}>
+                    <Text style={styles.stepperTitle}>Workflow Progress ({req.stepName})</Text>
+                    <View style={styles.stepperTrack}>
+                      {WORKFLOW_STEPS.map((st) => {
+                        const isCurrent = req.currentStep === st.step;
+                        const isPassed = req.currentStep > st.step;
+                        return (
+                          <View key={st.step} style={styles.stepItemCol}>
+                            <View
+                              style={[
+                                styles.stepDot,
+                                isPassed && styles.stepDotPassed,
+                                isCurrent && styles.stepDotCurrent,
+                              ]}
+                            >
+                              <Text style={[styles.stepDotText, (isPassed || isCurrent) && styles.stepDotTextActive]}>
+                                {st.step}
+                              </Text>
+                            </View>
+                            <Text style={[styles.stepLabelText, (isPassed || isCurrent) && styles.stepLabelTextActive]} numberOfLines={1}>
+                              {st.label}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
 
-                {/* Booking Actions */}
-                <View style={styles.bookingActionsRow}>
-                  <TouchableOpacity
-                    style={styles.assignNurseBtn}
-                    onPress={() => {
-                      setAssigningBooking(req);
-                      if (providers.length > 0) setSelectedProviderId(providers[0].id);
-                    }}
-                  >
-                    <Ionicons name="person-add-outline" size={15} color={colors.primary} />
-                    <Text style={styles.assignNurseBtnText}>
-                      {req.assignedProviderName === 'Unassigned' ? 'Assign Nurse' : 'Reassign Nurse'}
+                  {/* Provider Status Box */}
+                  <View style={styles.providerCardBox}>
+                    <Text style={styles.providerBoxTitle}>Assigned Healthcare Provider:</Text>
+                    <Text style={styles.providerBoxName}>
+                      {req.assignedProviderName} {req.assignedProviderPhone ? `(${req.assignedProviderPhone})` : ''}
                     </Text>
-                  </TouchableOpacity>
+                    <Text style={styles.providerResponseText}>
+                      Nurse Response:{' '}
+                      <Text
+                        style={[
+                          styles.responseStatusBadge,
+                          req.providerResponse === 'ACCEPTED'
+                            ? { color: '#16A34A' }
+                            : req.providerResponse === 'DECLINED'
+                            ? { color: '#EF4444' }
+                            : { color: '#D97706' },
+                        ]}
+                      >
+                        {req.providerResponse === 'ACCEPTED'
+                          ? 'ACCEPTED (Client Info Unlocked)'
+                          : req.providerResponse === 'DECLINED'
+                          ? 'DECLINED (Reassignment Required)'
+                          : 'PENDING (Alert Dispatched)'}
+                      </Text>
+                    </Text>
+                  </View>
 
-                  {req.hasCareReport && (
+                  {/* Booking Actions Per Step */}
+                  <View style={styles.bookingActionsRow}>
                     <TouchableOpacity
-                      style={styles.viewReportBtn}
+                      style={styles.assignNurseBtn}
                       onPress={() => {
-                        const rep = careReports.find((c) => c.reference === req.reference);
-                        if (rep) setViewingReport(rep);
+                        setAssigningBooking(req);
+                        if (providers.length > 0) setSelectedProviderId(providers[0].id);
                       }}
                     >
-                      <Ionicons name="document-text-outline" size={15} color="#2563EB" />
-                      <Text style={styles.viewReportBtnText}>Care Report</Text>
+                      <Ionicons name="person-add-outline" size={15} color={colors.primary} />
+                      <Text style={styles.assignNurseBtnText}>
+                        {req.assignedProviderName === 'Unassigned'
+                          ? 'Assign Nurse'
+                          : req.providerResponse === 'DECLINED'
+                          ? 'Reassign Nurse (Declined)'
+                          : 'Reassign Nurse'}
+                      </Text>
                     </TouchableOpacity>
-                  )}
 
-                  {req.status !== 'COMPLETED' && (
-                    <TouchableOpacity style={styles.closeBookingBtn} onPress={() => handleCloseBooking(req.id)}>
-                      <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
-                      <Text style={styles.closeBookingBtnText}>Complete & Close</Text>
-                    </TouchableOpacity>
-                  )}
+                    {req.careReport && (
+                      <TouchableOpacity
+                        style={styles.viewReportBtn}
+                        onPress={() => setViewingReport(req.careReport as any)}
+                      >
+                        <Ionicons name="document-text-outline" size={15} color="#2563EB" />
+                        <Text style={styles.viewReportBtnText}>Review Clinical Care Report</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {req.status !== 'COMPLETED' && (
+                      <TouchableOpacity style={styles.closeBookingBtn} onPress={() => handleCloseBooking(req.id)}>
+                        <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
+                        <Text style={styles.closeBookingBtnText}>Complete & Close</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         )}
       </ScrollView>
@@ -654,6 +740,104 @@ const styles = StyleSheet.create({
   editBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
   deleteBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
   userCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  clientDetailsBox: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 10,
+    gap: 2,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  clientText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  clientNoteText: {
+    fontSize: 11,
+    color: '#64748B',
+    fontStyle: 'italic',
+    marginTop: 2,
+  },
+  stepperContainer: {
+    gap: 8,
+    marginVertical: 4,
+  },
+  stepperTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+    textTransform: 'uppercase',
+  },
+  stepperTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 14,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+  },
+  stepItemCol: {
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+  },
+  stepDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDotPassed: {
+    backgroundColor: colors.primary,
+  },
+  stepDotCurrent: {
+    backgroundColor: '#2563EB',
+  },
+  stepDotText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+  },
+  stepDotTextActive: {
+    color: '#FFFFFF',
+  },
+  stepLabelText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#94A3B8',
+  },
+  stepLabelTextActive: {
+    color: '#0F172A',
+  },
+  providerCardBox: {
+    backgroundColor: '#FFF0F0',
+    borderRadius: 12,
+    padding: 10,
+    gap: 3,
+    borderWidth: 1,
+    borderColor: '#FFE0E0',
+  },
+  providerBoxTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  providerBoxName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  providerResponseText: {
+    fontSize: 11,
+    color: '#475569',
+  },
+  responseStatusBadge: {
+    fontWeight: '800',
+  },
   jobRefText: { fontSize: 13, fontWeight: '800', color: colors.primary },
   statusPill: { backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   statusPillText: { fontSize: 10, fontWeight: '800', color: '#475569' },
