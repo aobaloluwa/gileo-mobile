@@ -107,10 +107,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: isAdmin ? 'Dashboard' : 'Home',
+          title: 'Home',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'grid' : 'grid-outline') : (focused ? 'compass' : 'compass-outline')}
+              name={focused ? 'compass' : 'compass-outline'}
               size={size}
               color={color as string}
             />
@@ -121,10 +121,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="services"
         options={{
-          title: isAdmin ? 'Care Requests' : 'Services',
+          title: 'Services',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'medkit' : 'medkit-outline') : (focused ? 'medical' : 'medical-outline')}
+              name={focused ? 'medical' : 'medical-outline'}
               size={size}
               color={color as string}
             />
@@ -135,10 +135,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="marketplace"
         options={{
-          title: isAdmin ? 'Products' : 'Marketplace',
+          title: 'Marketplace',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'cube' : 'cube-outline') : (focused ? 'cart' : 'cart-outline')}
+              name={focused ? 'cart' : 'cart-outline'}
               size={size}
               color={color as string}
             />
@@ -149,11 +149,11 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="community"
         options={{
-          title: isAdmin ? 'Orders' : 'Community',
+          title: 'Community',
           href: hasCommunityAccess ? undefined : null,
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={isAdmin ? (focused ? 'receipt' : 'receipt-outline') : (focused ? 'chatbubbles' : 'chatbubbles-outline')}
+              name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
               size={size}
               color={color as string}
             />
@@ -164,18 +164,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: isAdmin ? 'Admin Hub' : 'Profile',
+          title: 'Profile',
           tabBarIcon: ({ color, size, focused }) => (
             <Ionicons
-              name={
-                isAdmin
-                  ? focused
-                    ? 'shield-checkmark'
-                    : 'shield-checkmark-outline'
-                  : focused
-                    ? 'person'
-                    : 'person-outline'
-              }
+              name={focused ? 'person' : 'person-outline'}
               size={size}
               color={color as string}
             />
