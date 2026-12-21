@@ -66,22 +66,20 @@ export default function FinanceReportingScreen() {
           </View>
         ) : (
           <View style={{ gap: 16 }}>
-            {/* Revenue Hero Card */}
+            {/* Revenue Hero Card - Real Database Figures Only */}
             <View style={styles.financeHeroCard}>
               <Text style={styles.financeHeroLabel}>Total Platform Revenue</Text>
               <Text style={styles.financeHeroAmount}>{formatKobo(overview.totalRevenueKobo)}</Text>
               <View style={styles.financeMetricsRow}>
-                <Text style={styles.financeMetricSub}>Expenses: {formatKobo(overview.estimatedExpensesKobo)}</Text>
-                <Text style={styles.financeMetricSub}>Net Profit: {formatKobo(overview.estimatedProfitKobo)}</Text>
+                <Text style={styles.financeMetricSub}>Verified Payments: {overview.verifiedPaymentsCount || 0} Transactions</Text>
               </View>
             </View>
 
             {/* Breakdown Cards */}
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Financial Summary & Margins</Text>
+              <Text style={styles.cardTitle}>Real Database Transaction Summary</Text>
               <Text style={styles.cardSub}>Total Customer Orders: {overview.totalOrdersCount}</Text>
-              <Text style={styles.cardSub}>Total Service Bookings: {overview.totalServiceRequestsCount}</Text>
-              <Text style={styles.cardSub}>Net Profit Margin: ~75%</Text>
+              <Text style={styles.cardSub}>Total Healthcare Service Bookings: {overview.totalServiceRequestsCount}</Text>
             </View>
           </View>
         )}

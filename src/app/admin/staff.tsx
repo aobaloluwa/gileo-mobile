@@ -103,11 +103,8 @@ export default function StaffManagementScreen() {
         <TouchableOpacity style={styles.backBtnCircle} onPress={() => router.back()} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color="#0F172A" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Staff & Manager Operations</Text>
-        <TouchableOpacity style={styles.addBtn} onPress={() => setShowCreateModal(true)}>
-          <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-          <Text style={styles.addBtnText}>+ Create</Text>
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Staff & Manager Control</Text>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -118,6 +115,16 @@ export default function StaffManagementScreen() {
         <Text style={styles.pageSubHeading}>
           Onboard staff, appoint department managers, assign responsibilities & oversee internal operations.
         </Text>
+
+        {/* 100% Responsive Full-Width Action Button */}
+        <TouchableOpacity
+          style={styles.createStaffHeroBtn}
+          onPress={() => setShowCreateModal(true)}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="add-circle" size={20} color="#FFFFFF" />
+          <Text style={styles.createStaffHeroBtnText}>+ Create Staff or Appoint Manager</Text>
+        </TouchableOpacity>
 
         {isLoading ? (
           <View style={styles.centerLoading}>
@@ -234,8 +241,22 @@ const styles = StyleSheet.create({
   headerBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
   backBtnCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10 },
-  addBtnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  createStaffHeroBtn: {
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    marginBottom: 4,
+  },
+  createStaffHeroBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
   pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 4 },
   centerLoading: { paddingVertical: 40, alignItems: 'center', gap: 10 },

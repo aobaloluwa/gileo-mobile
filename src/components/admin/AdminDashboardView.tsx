@@ -30,8 +30,9 @@ type ExecutiveData = {
     staffCount: number;
     managersCount: number;
     totalRevenueKobo: number;
-    estimatedExpensesKobo: number;
-    estimatedProfitKobo: number;
+    verifiedPaymentsCount?: number;
+    estimatedExpensesKobo?: number;
+    estimatedProfitKobo?: number;
     totalOrdersCount: number;
     totalServiceRequestsCount: number;
   };
@@ -196,29 +197,14 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
 
   return (
     <View style={{ gap: 16, marginTop: 4 }}>
-        {/* Master Executive Header */}
-        {/* Master Executive Header - Clean Minimalist White Card */}
-        <View style={styles.execHeaderCard}>
-          <View style={styles.execHeaderTop}>
-            <View style={styles.execIconCircle}>
-              <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.execTitle}>Executive Master Control</Text>
-              <Text style={styles.execSub}>Founder / CEO / Business Owner Portal</Text>
-            </View>
-          </View>
-        </View>
-
         {/* SECTION A: BUSINESS OVERVIEW (Maintained on Home Page) */}
         <View style={{ gap: 16 }}>
-          {/* Revenue & Profit Cards */}
+          {/* Revenue Card - Real Database Figures Only */}
           <View style={styles.financeHeroCard}>
             <Text style={styles.financeHeroLabel}>Total Platform Revenue</Text>
             <Text style={styles.financeHeroAmount}>{formatKobo(overview.totalRevenueKobo)}</Text>
             <View style={styles.financeMetricsRow}>
-              <Text style={styles.financeMetricSub}>Expenses: {formatKobo(overview.estimatedExpensesKobo)}</Text>
-              <Text style={styles.financeMetricSub}>Profit: {formatKobo(overview.estimatedProfitKobo)}</Text>
+              <Text style={styles.financeMetricSub}>Verified Payments: {overview.verifiedPaymentsCount || 0} Transactions</Text>
             </View>
           </View>
 
