@@ -3,10 +3,16 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,16 +20,85 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiRequest } from '../../services/api';
 import { colors, formatKobo } from '../../theme/colors';
 
+type ServiceItem = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  audience?: string | null;
+  whatIsIncluded?: string | null;
+  priceKobo: number;
+  priceLabel?: string | null;
+  status: string;
+};
+
+type ProviderItem = {
+  id: string;
+  displayName: string;
+  email: string;
+};
+
+type RequestItem = {
+  id: string;
+  reference: string;
+  serviceTitle: string;
+  clientName: string;
+  assignedProviderName: string;
+  status: string;
+  providerResponse: string;
+  amountKobo?: number | null;
+  createdAt: string;
+  hasCareReport: boolean;
+};
+
+type CareReportItem = {
+  id: string;
+  reference: string;
+  providerName: string;
+  vitalsSummary?: string | null;
+  treatmentGiven: string;
+  clinicalNotes: string;
+  createdAt: string;
+};
+
 export default function HealthcareManagementScreen() {
-  const [requests, setRequests] = useState<any[]>([]);
-  const [careReports, setCareReports] = useState<any[]>([]);
+  const [activeSection, setActiveSection] = useState<'CATALOG' | 'BOOKINGS'>('CATALOG');
+
+  // Healthcare Data
+  const [services, setServices] = useState<ServiceItem[]>([]);
+  const [providers, setProviders] = useState<ProviderItem[]>([]);
+  const [requests, setRequests] = useState<RequestItem[]>([]);
+  const [careReports, setCareReports] = useState<CareReportItem[]>([]);
+
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Modal State: Edit/Create Healthcare Service
+  const [editingService, setEditingService] = useState<ServiceItem | null>(null);
+  const [isNewService, setIsNewService] = useState(false);
+  const [serviceTitle, setServiceTitle] = useState('');
+  const [serviceSlug, setServiceSlug] = useState('');
+  const [serviceDesc, setServiceDesc] = useState('');
+  const [servicePriceNaira, setServicePriceNaira] = useState('');
+  const [serviceAudience, setServiceAudience] = useState('');
+  const [serviceIncluded, setServiceIncluded] = useState('');
+  const [serviceStatus, setServiceStatus] = useState('PUBLISHED');
+  const [isSavingService, setIsSavingService] = useState(false);
+
+  // Modal State: Assign Provider to Booking
+  const [assigningBooking, setAssigningBooking] = useState<RequestItem | null>(null);
+  const [selectedProviderId, setSelectedProviderId] = useState('');
+  const [isAssigning, setIsAssigning] = useState(false);
+
+  // Modal State: View Care Report
+  const [viewingReport, setViewingReport] = useState<CareReportItem | null>(null);
 
   const fetchHealthcareData = async () => {
     try {
       const res = await apiRequest<any>('/admin/dashboard').catch(() => null);
       if (res && res.healthcareManagement) {
+        if (Array.isArray(res.healthcareManagement.services)) setServices(res.healthcareManagement.services);
+        if (Array.isArray(res.healthcareManagement.providers)) setProviders(res.healthcareManagement.providers);
         if (Array.isArray(res.healthcareManagement.requests)) setRequests(res.healthcareManagement.requests);
         if (Array.isArray(res.healthcareManagement.careReports)) setCareReports(res.healthcareManagement.careReports);
       }
@@ -42,8 +117,142 @@ export default function HealthcareManagementScreen() {
     void fetchHealthcareData();
   };
 
+  const openNewServiceModal = () => {
+    setIsNewService(true);
+    setEditingService({
+      id: '',
+      slug: '',
+      title: '',
+      description: '',
+      priceKobo: 2000000,
+      status: 'PUBLISHED',
+    });
+    setServiceTitle('');
+    setServiceSlug('');
+    setServiceDesc('');
+    setServicePriceNaira('20000');
+    setServiceAudience('');
+    setServiceIncluded('');
+    setServiceStatus('PUBLISHED');
+  };
+
+  const openEditServiceModal = (srv: ServiceItem) => {
+    setIsNewService(false);
+    setEditingService(srv);
+    setServiceTitle(srv.title);
+    setServiceSlug(srv.slug);
+    setServiceDesc(srv.description);
+    setServicePriceNaira(Math.round(srv.priceKobo / 100).toString());
+    setServiceAudience(srv.audience || '');
+    setServiceIncluded(srv.whatIsIncluded || '');
+    setServiceStatus(srv.status || 'PUBLISHED');
+  };
+
+  const handleSaveService = async () => {
+    if (!serviceTitle.trim() || !serviceDesc.trim()) {
+      Alert.alert('Required Fields', 'Please fill in service title and description.');
+      return;
+    }
+
+    setIsSavingService(true);
+    try {
+      const priceNum = parseFloat(servicePriceNaira) || 0;
+      const priceKobo = Math.round(priceNum * 100);
+      const generatedSlug = serviceSlug.trim() || serviceTitle.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+
+      const body = {
+        title: serviceTitle.trim(),
+        slug: generatedSlug,
+        description: serviceDesc.trim(),
+        priceKobo,
+        priceLabel: `₦${priceNum.toLocaleString()} / session`,
+        audience: serviceAudience.trim() || null,
+        whatIsIncluded: serviceIncluded.trim() || null,
+        status: serviceStatus,
+      };
+
+      if (isNewService) {
+        await apiRequest('/services', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        Alert.alert('Service Created', 'New healthcare service created and live on customer page!');
+      } else {
+        await apiRequest(`/services/${editingService?.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        });
+        Alert.alert('Service Updated', 'Healthcare service updated! Changes reflect live on customer page.');
+      }
+
+      setEditingService(null);
+      void fetchHealthcareData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not save healthcare service.');
+    } finally {
+      setIsSavingService(false);
+    }
+  };
+
+  const handleDeleteService = async (serviceId: string) => {
+    Alert.alert('Confirm Delete', 'Are you sure you want to delete this healthcare service from the catalog?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await apiRequest(`/services/${serviceId}`, { method: 'DELETE' });
+            Alert.alert('Deleted', 'Healthcare service removed.');
+            void fetchHealthcareData();
+          } catch (err: any) {
+            Alert.alert('Error', err?.message || 'Failed to delete service.');
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleAssignProvider = async () => {
+    if (!assigningBooking || !selectedProviderId) {
+      Alert.alert('Required', 'Please select a healthcare nurse/provider.');
+      return;
+    }
+
+    setIsAssigning(true);
+    try {
+      await apiRequest(`/admin/care-requests/${assigningBooking.id}/assign`, {
+        method: 'POST',
+        body: JSON.stringify({ providerId: selectedProviderId }),
+      });
+
+      Alert.alert('Nurse Assigned', 'Healthcare provider assigned to booking.');
+      setAssigningBooking(null);
+      void fetchHealthcareData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to assign provider.');
+    } finally {
+      setIsAssigning(false);
+    }
+  };
+
+  const handleCloseBooking = async (requestId: string) => {
+    try {
+      await apiRequest(`/admin/care-requests/${requestId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'COMPLETED' }),
+      });
+
+      Alert.alert('Booking Completed', 'Healthcare booking marked completed and closed.');
+      void fetchHealthcareData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not close booking.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      {/* Header Bar */}
       <View style={styles.headerBar}>
         <TouchableOpacity style={styles.backBtnCircle} onPress={() => router.back()} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color="#0F172A" />
@@ -57,54 +266,316 @@ export default function HealthcareManagementScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        <Text style={styles.pageSubHeading}>
-          Oversee healthcare bookings, monitor healthcare provider assignments, service delivery & clinical reports.
-        </Text>
+        {/* Section Switcher Pills */}
+        <View style={styles.sectionPillsRow}>
+          <TouchableOpacity
+            style={[styles.sectionPillBtn, activeSection === 'CATALOG' && styles.sectionPillBtnActive]}
+            onPress={() => setActiveSection('CATALOG')}
+          >
+            <Ionicons name="medical" size={16} color={activeSection === 'CATALOG' ? '#FFFFFF' : '#64748B'} />
+            <Text style={[styles.sectionPillText, activeSection === 'CATALOG' && styles.sectionPillTextActive]}>
+              Live Service Catalog ({services.length})
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.sectionPillBtn, activeSection === 'BOOKINGS' && styles.sectionPillBtnActive]}
+            onPress={() => setActiveSection('BOOKINGS')}
+          >
+            <Ionicons name="clipboard" size={16} color={activeSection === 'BOOKINGS' ? '#FFFFFF' : '#64748B'} />
+            <Text style={[styles.sectionPillText, activeSection === 'BOOKINGS' && styles.sectionPillTextActive]}>
+              Incoming Orders ({requests.length})
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {isLoading ? (
           <View style={styles.centerLoading}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.loadingText}>Fetching healthcare bookings...</Text>
+            <Text style={styles.loadingText}>Loading healthcare management data...</Text>
+          </View>
+        ) : activeSection === 'CATALOG' ? (
+          /* SECTION 1: HEALTHCARE SERVICE CATALOG MANAGEMENT */
+          <View style={{ gap: 14 }}>
+            <View style={styles.sectionHeaderBetween}>
+              <View>
+                <Text style={styles.sectionHeading}>Customer Page Healthcare Services</Text>
+                <Text style={styles.pageSubHeading}>Edits made here reflect immediately on the customer booking page.</Text>
+              </View>
+
+              <TouchableOpacity style={styles.addServiceBtn} onPress={openNewServiceModal}>
+                <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+                <Text style={styles.addServiceBtnText}>+ Add Service</Text>
+              </TouchableOpacity>
+            </View>
+
+            {services.map((srv) => (
+              <View key={srv.id} style={styles.serviceCard}>
+                <View style={styles.cardHeaderRow}>
+                  <View style={styles.statusBadge}>
+                    <Text style={styles.statusBadgeText}>{srv.status}</Text>
+                  </View>
+                  <Text style={styles.priceTagText}>{formatKobo(srv.priceKobo)}</Text>
+                </View>
+
+                <Text style={styles.serviceTitleText}>{srv.title}</Text>
+                <Text style={styles.serviceDescText}>{srv.description}</Text>
+
+                {srv.whatIsIncluded && (
+                  <Text style={styles.inclusionsText}>Inclusions: {srv.whatIsIncluded}</Text>
+                )}
+
+                {/* Service Card Actions */}
+                <View style={styles.serviceActionsRow}>
+                  <TouchableOpacity style={styles.editBtn} onPress={() => openEditServiceModal(srv)}>
+                    <Ionicons name="create-outline" size={16} color={colors.primary} />
+                    <Text style={styles.editBtnText}>Edit Service & Price</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteService(srv.id)}>
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
           </View>
         ) : (
-          <View style={{ gap: 16 }}>
-            {/* Care Requests */}
-            <Text style={styles.sectionTitle}>Healthcare Bookings ({requests.length})</Text>
+          /* SECTION 2: INCOMING HEALTHCARE ORDERS & BOOKINGS */
+          <View style={{ gap: 14 }}>
+            <Text style={styles.sectionHeading}>Incoming Healthcare Bookings & Nurse Assignments</Text>
+
             {requests.map((req) => (
-              <View key={req.id} style={styles.card}>
-                <View style={styles.cardTop}>
-                  <Text style={styles.refText}>#{req.reference}</Text>
+              <View key={req.id} style={styles.userCard}>
+                <View style={styles.cardHeaderRow}>
+                  <Text style={styles.jobRefText}>#{req.reference}</Text>
                   <View style={styles.statusPill}>
                     <Text style={styles.statusPillText}>{req.status}</Text>
                   </View>
                 </View>
 
-                <Text style={styles.cardTitle}>{req.serviceTitle}</Text>
-                <Text style={styles.cardSub}>Client: {req.clientName}</Text>
-                <Text style={styles.cardSub}>Provider: {req.assignedProviderName}</Text>
+                <Text style={styles.userNameText}>{req.serviceTitle}</Text>
+                <Text style={styles.userEmailText}>Client: {req.clientName}</Text>
+                <Text style={styles.userEmailText}>Assigned Nurse: {req.assignedProviderName}</Text>
+
                 {Boolean(req.amountKobo) && (
-                  <Text style={styles.payoutText}>Amount: {formatKobo(req.amountKobo)}</Text>
+                  <Text style={styles.payoutText}>Booking Value: {formatKobo(req.amountKobo!)}</Text>
                 )}
+
+                {/* Booking Actions */}
+                <View style={styles.bookingActionsRow}>
+                  <TouchableOpacity
+                    style={styles.assignNurseBtn}
+                    onPress={() => {
+                      setAssigningBooking(req);
+                      if (providers.length > 0) setSelectedProviderId(providers[0].id);
+                    }}
+                  >
+                    <Ionicons name="person-add-outline" size={15} color={colors.primary} />
+                    <Text style={styles.assignNurseBtnText}>
+                      {req.assignedProviderName === 'Unassigned' ? 'Assign Nurse' : 'Reassign Nurse'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {req.hasCareReport && (
+                    <TouchableOpacity
+                      style={styles.viewReportBtn}
+                      onPress={() => {
+                        const rep = careReports.find((c) => c.reference === req.reference);
+                        if (rep) setViewingReport(rep);
+                      }}
+                    >
+                      <Ionicons name="document-text-outline" size={15} color="#2563EB" />
+                      <Text style={styles.viewReportBtnText}>Care Report</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {req.status !== 'COMPLETED' && (
+                    <TouchableOpacity style={styles.closeBookingBtn} onPress={() => handleCloseBooking(req.id)}>
+                      <Ionicons name="checkmark-circle-outline" size={15} color="#FFFFFF" />
+                      <Text style={styles.closeBookingBtnText}>Complete & Close</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
             ))}
-
-            {/* Care Reports */}
-            {careReports.length > 0 && (
-              <>
-                <Text style={styles.sectionTitle}>Submitted Clinical Care Reports ({careReports.length})</Text>
-                {careReports.map((cr) => (
-                  <View key={cr.id} style={[styles.card, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-                    <Text style={styles.cardTitle}>Report for #{cr.reference}</Text>
-                    <Text style={styles.cardSub}>Submitted by: {cr.providerName}</Text>
-                    <Text style={styles.cardSub}>Vitals: {cr.vitalsSummary || 'Recorded'}</Text>
-                    <Text style={styles.cardSub}>Treatment: {cr.treatmentGiven}</Text>
-                  </View>
-                ))}
-              </>
-            )}
           </View>
         )}
       </ScrollView>
+
+      {/* MODAL: Edit or Create Healthcare Service */}
+      <Modal visible={Boolean(editingService)} transparent animationType="slide" onRequestClose={() => setEditingService(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setEditingService(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{isNewService ? 'Create Healthcare Service' : 'Edit Healthcare Service'}</Text>
+              <TouchableOpacity onPress={() => setEditingService(null)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
+              <Text style={styles.inputLabel}>Service Title *</Text>
+              <TextInput
+                value={serviceTitle}
+                onChangeText={setServiceTitle}
+                placeholder="e.g. Clinical Wound Dressing & Nursing Care"
+                placeholderTextColor="#94A3B8"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Service Slug (URL Identifier)</Text>
+              <TextInput
+                value={serviceSlug}
+                onChangeText={setServiceSlug}
+                placeholder="e.g. clinical-wound-dressing"
+                placeholderTextColor="#94A3B8"
+                autoCapitalize="none"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Indicative Price (₦ Naira) *</Text>
+              <TextInput
+                value={servicePriceNaira}
+                onChangeText={setServicePriceNaira}
+                placeholder="e.g. 25000"
+                placeholderTextColor="#94A3B8"
+                keyboardType="numeric"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Service Description *</Text>
+              <TextInput
+                value={serviceDesc}
+                onChangeText={setServiceDesc}
+                placeholder="Detailed clinical service description shown to customers..."
+                placeholderTextColor="#94A3B8"
+                style={[styles.modalInput, { height: 80 }]}
+                multiline
+              />
+
+              <Text style={styles.inputLabel}>What Is Included in Service</Text>
+              <TextInput
+                value={serviceIncluded}
+                onChangeText={setServiceIncluded}
+                placeholder="e.g. Sterile dressing, registered nurse home visit, vitals check"
+                placeholderTextColor="#94A3B8"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Publish Status</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {['PUBLISHED', 'DRAFT'].map((st) => (
+                  <TouchableOpacity
+                    key={st}
+                    style={[styles.chipPill, serviceStatus === st && styles.chipPillActive]}
+                    onPress={() => setServiceStatus(st)}
+                  >
+                    <Text style={[styles.chipPillText, serviceStatus === st && styles.chipPillTextActive]}>{st}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.submitActionBtn, isSavingService && { opacity: 0.7 }]}
+                onPress={handleSaveService}
+                disabled={isSavingService}
+              >
+                {isSavingService ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitActionBtnText}>Save Healthcare Service</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* MODAL: Assign Provider/Nurse */}
+      <Modal visible={Boolean(assigningBooking)} transparent animationType="slide" onRequestClose={() => setAssigningBooking(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setAssigningBooking(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Assign Healthcare Provider</Text>
+              <TouchableOpacity onPress={() => setAssigningBooking(null)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+              <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>
+                Booking #{assigningBooking?.reference} - {assigningBooking?.serviceTitle}
+              </Text>
+
+              <Text style={styles.inputLabel}>Select Approved Healthcare Nurse *</Text>
+              <View style={{ gap: 8 }}>
+                {providers.map((p) => (
+                  <TouchableOpacity
+                    key={p.id}
+                    style={[styles.providerOptionCard, selectedProviderId === p.id && styles.providerOptionCardActive]}
+                    onPress={() => setSelectedProviderId(p.id)}
+                  >
+                    <Ionicons
+                      name={selectedProviderId === p.id ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={20}
+                      color={selectedProviderId === p.id ? colors.primary : '#CBD5E1'}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.providerNameText}>{p.displayName}</Text>
+                      <Text style={styles.providerEmailText}>{p.email}</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.submitActionBtn, isAssigning && { opacity: 0.7 }]}
+                onPress={handleAssignProvider}
+                disabled={isAssigning}
+              >
+                {isAssigning ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitActionBtnText}>Confirm Nurse Assignment</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* MODAL: View Clinical Care Report */}
+      <Modal visible={Boolean(viewingReport)} transparent animationType="slide" onRequestClose={() => setViewingReport(null)}>
+        <View style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setViewingReport(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Clinical Care Report (#{viewingReport?.reference})</Text>
+              <TouchableOpacity onPress={() => setViewingReport(null)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+              <Text style={styles.inputLabel}>Submitted By: {viewingReport?.providerName}</Text>
+              <View style={styles.reportBox}>
+                <Text style={styles.reportLabel}>Vitals Summary:</Text>
+                <Text style={styles.reportText}>{viewingReport?.vitalsSummary || 'Normal vitals recorded'}</Text>
+              </View>
+              <View style={styles.reportBox}>
+                <Text style={styles.reportLabel}>Treatment Administered:</Text>
+                <Text style={styles.reportText}>{viewingReport?.treatmentGiven}</Text>
+              </View>
+              <View style={styles.reportBox}>
+                <Text style={styles.reportLabel}>Clinical Notes & Progress:</Text>
+                <Text style={styles.reportText}>{viewingReport?.clinicalNotes}</Text>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -115,16 +586,61 @@ const styles = StyleSheet.create({
   backBtnCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
-  pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 4 },
+  pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 2 },
+  sectionPillsRow: { flexDirection: 'row', gap: 10, marginBottom: 4 },
+  sectionPillBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
+  sectionPillBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  sectionPillText: { fontSize: 12, fontWeight: '700', color: '#64748B' },
+  sectionPillTextActive: { color: '#FFFFFF' },
+  sectionHeading: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  sectionHeaderBetween: { gap: 8 },
+  addServiceBtn: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 14, marginTop: 2 },
+  addServiceBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   centerLoading: { paddingVertical: 40, alignItems: 'center', gap: 10 },
   loadingText: { fontSize: 13, color: '#64748B' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, gap: 8, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  refText: { fontSize: 12, fontWeight: '800', color: colors.primary },
+  serviceCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  statusBadge: { backgroundColor: colors.primarySoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
+  statusBadgeText: { fontSize: 11, fontWeight: '800', color: colors.primary },
+  priceTagText: { fontSize: 14, fontWeight: '800', color: colors.primary },
+  serviceTitleText: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  serviceDescText: { fontSize: 12, color: '#475569', lineHeight: 17 },
+  inclusionsText: { fontSize: 11, color: '#64748B', fontStyle: 'italic' },
+  serviceActionsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  editBtn: { flex: 1, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12 },
+  editBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  deleteBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
+  userCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  jobRefText: { fontSize: 13, fontWeight: '800', color: colors.primary },
   statusPill: { backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
   statusPillText: { fontSize: 10, fontWeight: '800', color: '#475569' },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  cardSub: { fontSize: 12, color: '#64748B' },
+  userNameText: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
+  userEmailText: { fontSize: 12, color: '#64748B' },
   payoutText: { fontSize: 13, fontWeight: '800', color: colors.primary },
+  bookingActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  assignNurseBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
+  assignNurseBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  viewReportBtn: { backgroundColor: '#DBEAFE', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
+  viewReportBtnText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
+  closeBookingBtn: { backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
+  closeBookingBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%', gap: 14 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#334155' },
+  modalInput: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
+  chipPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: '#F1F5F9' },
+  chipPillActive: { backgroundColor: colors.primary },
+  chipPillText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  chipPillTextActive: { color: '#FFFFFF' },
+  submitActionBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 8 },
+  submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  providerOptionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, padding: 12 },
+  providerOptionCardActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  providerNameText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  providerEmailText: { fontSize: 12, color: '#64748B' },
+  reportBox: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, gap: 4, borderWidth: 1, borderColor: '#E2E8F0' },
+  reportLabel: { fontSize: 12, fontWeight: '800', color: colors.primary },
+  reportText: { fontSize: 12, color: '#334155', lineHeight: 17 },
 });
