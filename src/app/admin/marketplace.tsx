@@ -3,10 +3,16 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,18 +20,64 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiRequest } from '../../services/api';
 import { colors, formatKobo } from '../../theme/colors';
 
+type ProductItem = {
+  id: string;
+  slug: string;
+  title: string;
+  category?: string | null;
+  categoryName?: string | null;
+  description: string;
+  priceKobo: number;
+  stock: number;
+  status: string;
+  images?: any;
+};
+
+type OrderItem = {
+  id: string;
+  reference: string;
+  clientName: string;
+  status: string;
+  totalKobo: number;
+  createdAt: string;
+};
+
 export default function MarketplaceManagementScreen() {
-  const [orders, setOrders] = useState<any[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
+  const [activeSection, setActiveSection] = useState<'CATALOG' | 'ORDERS'>('CATALOG');
+
+  // Marketplace Data State
+  const [products, setProducts] = useState<ProductItem[]>([]);
+  const [orders, setOrders] = useState<OrderItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Modal State: Create/Edit Product
+  const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
+  const [isNewProduct, setIsNewProduct] = useState(false);
+  const [prodTitle, setProdTitle] = useState('');
+  const [prodSlug, setProdSlug] = useState('');
+  const [prodCategory, setProdCategory] = useState('Gileo Scrubs');
+  const [prodPriceNaira, setProdPriceNaira] = useState('');
+  const [prodStock, setProdStock] = useState('20');
+  const [prodDesc, setProdDesc] = useState('');
+  const [prodStatus, setProdStatus] = useState('PUBLISHED');
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+
   const fetchMarketplaceData = async () => {
     try {
-      const res = await apiRequest<any>('/admin/dashboard').catch(() => null);
-      if (res && res.marketplace) {
-        if (Array.isArray(res.marketplace.orders)) setOrders(res.marketplace.orders);
-        if (Array.isArray(res.marketplace.products)) setProducts(res.marketplace.products);
+      const [execRes, allProdsRes] = await Promise.allSettled([
+        apiRequest<any>('/admin/dashboard'),
+        apiRequest<any[]>('/shop/products'),
+      ]);
+
+      if (allProdsRes.status === 'fulfilled' && Array.isArray(allProdsRes.value)) {
+        setProducts(allProdsRes.value);
+      } else if (execRes.status === 'fulfilled' && execRes.value?.marketplace?.products) {
+        setProducts(execRes.value.marketplace.products);
+      }
+
+      if (execRes.status === 'fulfilled' && execRes.value?.marketplace?.orders) {
+        setOrders(execRes.value.marketplace.orders);
       }
     } finally {
       setIsLoading(false);
@@ -42,8 +94,119 @@ export default function MarketplaceManagementScreen() {
     void fetchMarketplaceData();
   };
 
+  const openNewProductModal = () => {
+    setIsNewProduct(true);
+    setEditingProduct({
+      id: '',
+      slug: '',
+      title: '',
+      description: '',
+      priceKobo: 1500000,
+      stock: 20,
+      status: 'PUBLISHED',
+    });
+    setProdTitle('');
+    setProdSlug('');
+    setProdCategory('Gileo Scrubs');
+    setProdPriceNaira('15000');
+    setProdStock('20');
+    setProdDesc('');
+    setProdStatus('PUBLISHED');
+  };
+
+  const openEditProductModal = (prod: ProductItem) => {
+    setIsNewProduct(false);
+    setEditingProduct(prod);
+    setProdTitle(prod.title);
+    setProdSlug(prod.slug || '');
+    setProdCategory(prod.categoryName || prod.category || 'Gileo Scrubs');
+    setProdPriceNaira(Math.round(prod.priceKobo / 100).toString());
+    setProdStock((prod.stock ?? 20).toString());
+    setProdDesc(prod.description || '');
+    setProdStatus(prod.status || 'PUBLISHED');
+  };
+
+  const handleSaveProduct = async () => {
+    if (!prodTitle.trim() || !prodPriceNaira.trim()) {
+      Alert.alert('Required Fields', 'Please enter product title and price.');
+      return;
+    }
+
+    setIsSavingProduct(true);
+    try {
+      const priceNum = parseFloat(prodPriceNaira) || 0;
+      const priceKobo = Math.round(priceNum * 100);
+      const stockNum = parseInt(prodStock, 10) || 0;
+      const generatedSlug = prodSlug.trim() || prodTitle.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-');
+
+      const body = {
+        title: prodTitle.trim(),
+        slug: generatedSlug,
+        categoryName: prodCategory.trim(),
+        priceKobo,
+        stock: stockNum,
+        description: prodDesc.trim() || 'Premium Gileo medical supply product.',
+        status: prodStatus,
+      };
+
+      if (isNewProduct) {
+        await apiRequest('/shop/products', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        });
+        Alert.alert('Product Created', 'New product added to catalog! Reflected live on customer marketplace.');
+      } else {
+        await apiRequest(`/shop/products/${editingProduct?.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        });
+        Alert.alert('Product Updated', 'Product catalog updated! Reflected live on customer marketplace.');
+      }
+
+      setEditingProduct(null);
+      void fetchMarketplaceData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to save product.');
+    } finally {
+      setIsSavingProduct(false);
+    }
+  };
+
+  const handleDeleteProduct = async (productId: string) => {
+    Alert.alert('Confirm Delete', 'Are you sure you want to delete this product from the marketplace?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await apiRequest(`/shop/products/${productId}`, { method: 'DELETE' });
+            Alert.alert('Deleted', 'Product deleted from marketplace.');
+            void fetchMarketplaceData();
+          } catch (err: any) {
+            Alert.alert('Error', err?.message || 'Failed to delete product.');
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleUpdateOrderStatus = async (orderId: string, nextStatus: string) => {
+    try {
+      await apiRequest(`/shop/orders/${orderId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      Alert.alert('Order Updated', `Fulfillment status changed to ${nextStatus}.`);
+      void fetchMarketplaceData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to update order status.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
+      {/* Page Header Bar */}
       <View style={styles.headerBar}>
         <TouchableOpacity style={styles.backBtnCircle} onPress={() => router.back()} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color="#0F172A" />
@@ -57,41 +220,259 @@ export default function MarketplaceManagementScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        <Text style={styles.pageSubHeading}>
-          Manage medical products, inventory stock levels, customer orders & marketplace revenue.
-        </Text>
+        {/* 2-Section Switcher Pills */}
+        <View style={styles.sectionPillsRow}>
+          <TouchableOpacity
+            style={[styles.sectionPillBtn, activeSection === 'CATALOG' && styles.sectionPillBtnActive]}
+            onPress={() => setActiveSection('CATALOG')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="cart" size={17} color={activeSection === 'CATALOG' ? '#FFFFFF' : colors.primary} />
+            <Text
+              style={[styles.sectionPillText, activeSection === 'CATALOG' && styles.sectionPillTextActive]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              Product Catalog ({products.length})
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.sectionPillBtn, activeSection === 'ORDERS' && styles.sectionPillBtnActive]}
+            onPress={() => setActiveSection('ORDERS')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="bag-check" size={17} color={activeSection === 'ORDERS' ? '#FFFFFF' : colors.primary} />
+            <Text
+              style={[styles.sectionPillText, activeSection === 'ORDERS' && styles.sectionPillTextActive]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              Marketplace Orders ({orders.length})
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {isLoading ? (
           <View style={styles.centerLoading}>
             <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.loadingText}>Fetching marketplace data...</Text>
+            <Text style={styles.loadingText}>Loading marketplace management data...</Text>
+          </View>
+        ) : activeSection === 'CATALOG' ? (
+          /* SECTION 1: PRODUCT CATALOG & INVENTORY MANAGEMENT */
+          <View style={{ gap: 14 }}>
+            <View style={styles.sectionHeaderBetween}>
+              <View>
+                <Text style={styles.sectionHeading}>Live Customer Marketplace Products</Text>
+                <Text style={styles.pageSubHeading}>Edits made here reflect immediately on customer shop page.</Text>
+              </View>
+
+              <TouchableOpacity style={styles.addProductBtn} onPress={openNewProductModal} activeOpacity={0.8}>
+                <Ionicons name="add-circle" size={18} color="#FFFFFF" />
+                <Text style={styles.addProductBtnText}>Add Medical Product</Text>
+              </TouchableOpacity>
+            </View>
+
+            {products.map((prod) => (
+              <View key={prod.id} style={styles.productCard}>
+                <View style={styles.cardHeaderRow}>
+                  <View style={styles.categoryPill}>
+                    <Text style={styles.categoryPillText}>{prod.categoryName || prod.category || 'Gileo Products'}</Text>
+                  </View>
+
+                  <View
+                    style={[
+                      styles.stockPill,
+                      (prod.stock ?? 20) <= 5 ? { backgroundColor: '#FEF2F2' } : { backgroundColor: '#DCFCE7' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.stockPillText,
+                        (prod.stock ?? 20) <= 5 ? { color: '#EF4444' } : { color: '#16A34A' },
+                      ]}
+                    >
+                      Stock: {prod.stock ?? 20} Units
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.productTitleText}>{prod.title}</Text>
+                <Text style={styles.priceTagText}>{formatKobo(prod.priceKobo)}</Text>
+                {prod.description && <Text style={styles.productDescText}>{prod.description}</Text>}
+
+                {/* Card Action Buttons */}
+                <View style={styles.productActionsRow}>
+                  <TouchableOpacity style={styles.editBtn} onPress={() => openEditProductModal(prod)}>
+                    <Ionicons name="create-outline" size={16} color={colors.primary} />
+                    <Text style={styles.editBtnText}>Edit Product & Stock</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteProduct(prod.id)}>
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
           </View>
         ) : (
-          <View style={{ gap: 16 }}>
-            {/* Orders */}
-            <Text style={styles.sectionTitle}>Recent Marketplace Orders ({orders.length})</Text>
-            {orders.map((ord) => (
-              <View key={ord.id} style={styles.card}>
-                <View style={styles.cardTop}>
-                  <Text style={styles.refText}>Order #{ord.reference}</Text>
-                  <Text style={styles.statusText}>{ord.status}</Text>
-                </View>
-                <Text style={styles.cardSub}>Client: {ord.clientName}</Text>
-                <Text style={styles.priceText}>Total: {formatKobo(ord.totalKobo)}</Text>
-              </View>
-            ))}
+          /* SECTION 2: MARKETPLACE CUSTOMER ORDERS & DELIVERIES */
+          <View style={{ gap: 14 }}>
+            <Text style={styles.sectionHeading}>Marketplace Orders & Delivery Fulfillment</Text>
 
-            {/* Products */}
-            <Text style={styles.sectionTitle}>Product Catalog ({products.length})</Text>
-            {products.map((p) => (
-              <View key={p.id} style={styles.card}>
-                <Text style={styles.cardTitle}>{p.title}</Text>
-                <Text style={styles.cardSub}>Category: {p.category || 'Supplies'} • Price: {formatKobo(p.priceKobo)}</Text>
+            {orders.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Ionicons name="bag-handle-outline" size={40} color="#CBD5E1" />
+                <Text style={styles.emptyTitle}>No marketplace orders yet</Text>
               </View>
-            ))}
+            ) : (
+              orders.map((ord) => (
+                <View key={ord.id} style={styles.orderCard}>
+                  <View style={styles.cardHeaderRow}>
+                    <Text style={styles.orderRefText}>Order #{ord.reference}</Text>
+                    <View style={styles.statusPill}>
+                      <Text style={styles.statusPillText}>{ord.status}</Text>
+                    </View>
+                  </View>
+
+                  <Text style={styles.clientNameText}>Client: {ord.clientName}</Text>
+                  <Text style={styles.orderTotalText}>Total Value: {formatKobo(ord.totalKobo)}</Text>
+                  <Text style={styles.orderDateText}>Date: {new Date(ord.createdAt).toLocaleDateString()}</Text>
+
+                  {/* Order Fulfillment Actions */}
+                  <View style={styles.orderActionsRow}>
+                    {ord.status !== 'PROCESSING' && ord.status !== 'DELIVERED' && (
+                      <TouchableOpacity
+                        style={styles.processOrderBtn}
+                        onPress={() => handleUpdateOrderStatus(ord.id, 'PROCESSING')}
+                      >
+                        <Ionicons name="cog-outline" size={14} color={colors.primary} />
+                        <Text style={styles.processOrderBtnText}>Process Order</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {ord.status !== 'SHIPPED' && ord.status !== 'DELIVERED' && (
+                      <TouchableOpacity
+                        style={styles.shipOrderBtn}
+                        onPress={() => handleUpdateOrderStatus(ord.id, 'SHIPPED')}
+                      >
+                        <Ionicons name="airplane-outline" size={14} color="#2563EB" />
+                        <Text style={styles.shipOrderBtnText}>Ship Order</Text>
+                      </TouchableOpacity>
+                    )}
+
+                    {ord.status !== 'DELIVERED' && (
+                      <TouchableOpacity
+                        style={styles.deliverOrderBtn}
+                        onPress={() => handleUpdateOrderStatus(ord.id, 'DELIVERED')}
+                      >
+                        <Ionicons name="checkmark-circle-outline" size={14} color="#FFFFFF" />
+                        <Text style={styles.deliverOrderBtnText}>Mark Delivered</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              ))
+            )}
           </View>
         )}
       </ScrollView>
+
+      {/* MODAL: Create or Edit Product */}
+      <Modal visible={Boolean(editingProduct)} transparent animationType="slide" onRequestClose={() => setEditingProduct(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setEditingProduct(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>{isNewProduct ? 'Create Medical Product' : 'Edit Medical Product'}</Text>
+              <TouchableOpacity onPress={() => setEditingProduct(null)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
+              <Text style={styles.inputLabel}>Product Title *</Text>
+              <TextInput
+                value={prodTitle}
+                onChangeText={setProdTitle}
+                placeholder="e.g. Premium Gileo Clinical Scrubs Set"
+                placeholderTextColor="#94A3B8"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Product Category *</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {['Gileo Scrubs', 'Medical Equipment', 'Nursing Supplies', 'First Aid Kits'].map((cat) => (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[styles.chipPill, prodCategory === cat && styles.chipPillActive]}
+                    onPress={() => setProdCategory(cat)}
+                  >
+                    <Text style={[styles.chipPillText, prodCategory === cat && styles.chipPillTextActive]}>{cat}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.inputLabel}>Price (₦ Naira) *</Text>
+              <TextInput
+                value={prodPriceNaira}
+                onChangeText={setProdPriceNaira}
+                placeholder="e.g. 15000"
+                placeholderTextColor="#94A3B8"
+                keyboardType="numeric"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Stock Quantity (Units) *</Text>
+              <TextInput
+                value={prodStock}
+                onChangeText={setProdStock}
+                placeholder="e.g. 50"
+                placeholderTextColor="#94A3B8"
+                keyboardType="numeric"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Product Description</Text>
+              <TextInput
+                value={prodDesc}
+                onChangeText={setProdDesc}
+                placeholder="Product specifications, fabric details, sizing..."
+                placeholderTextColor="#94A3B8"
+                style={[styles.modalInput, { height: 80 }]}
+                multiline
+              />
+
+              <Text style={styles.inputLabel}>Publish Status</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {['PUBLISHED', 'DRAFT'].map((st) => (
+                  <TouchableOpacity
+                    key={st}
+                    style={[styles.chipPill, prodStatus === st && styles.chipPillActive]}
+                    onPress={() => setProdStatus(st)}
+                  >
+                    <Text style={[styles.chipPillText, prodStatus === st && styles.chipPillTextActive]}>{st}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <TouchableOpacity
+                style={[styles.submitActionBtn, isSavingProduct && { opacity: 0.7 }]}
+                onPress={handleSaveProduct}
+                disabled={isSavingProduct}
+              >
+                {isSavingProduct ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitActionBtnText}>Save Product & Stock</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -102,15 +483,74 @@ const styles = StyleSheet.create({
   backBtnCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
-  pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A', marginTop: 4 },
+  pageSubHeading: { fontSize: 12, color: '#64748B', marginBottom: 2 },
+  sectionPillsRow: { flexDirection: 'row', gap: 10, marginBottom: 6 },
+  sectionPillBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  sectionPillBtnActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  sectionPillText: { fontSize: 13, fontWeight: '800', color: '#334155', flexShrink: 1 },
+  sectionPillTextActive: { color: '#FFFFFF' },
+  sectionHeading: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  sectionHeaderBetween: { gap: 8 },
+  addProductBtn: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 14 },
+  addProductBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   centerLoading: { paddingVertical: 40, alignItems: 'center', gap: 10 },
   loadingText: { fontSize: 13, color: '#64748B' },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, gap: 6, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  refText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
-  statusText: { fontSize: 11, fontWeight: '800', color: colors.primary },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
-  cardSub: { fontSize: 12, color: '#64748B' },
-  priceText: { fontSize: 13, fontWeight: '800', color: colors.primary },
+  emptyBox: { paddingVertical: 40, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0' },
+  emptyTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  productCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  categoryPill: { backgroundColor: colors.primarySoft, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
+  categoryPillText: { fontSize: 11, fontWeight: '800', color: colors.primary },
+  stockPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
+  stockPillText: { fontSize: 10, fontWeight: '800' },
+  productTitleText: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  priceTagText: { fontSize: 15, fontWeight: '800', color: colors.primary },
+  productDescText: { fontSize: 12, color: '#475569', lineHeight: 17 },
+  productActionsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  editBtn: { flex: 1, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12 },
+  editBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  deleteBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
+  orderCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 8, borderWidth: 1, borderColor: '#E2E8F0' },
+  orderRefText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
+  statusPill: { backgroundColor: '#F1F5F9', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 8 },
+  statusPillText: { fontSize: 10, fontWeight: '800', color: '#475569' },
+  clientNameText: { fontSize: 13, fontWeight: '700', color: '#334155' },
+  orderTotalText: { fontSize: 13, fontWeight: '800', color: colors.primary },
+  orderDateText: { fontSize: 11, color: '#64748B' },
+  orderActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  processOrderBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  processOrderBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  shipOrderBtn: { backgroundColor: '#DBEAFE', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  shipOrderBtnText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
+  deliverOrderBtn: { backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  deliverOrderBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%', gap: 14 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#334155' },
+  modalInput: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
+  chipPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: '#F1F5F9' },
+  chipPillActive: { backgroundColor: colors.primary },
+  chipPillText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  chipPillTextActive: { color: '#FFFFFF' },
+  submitActionBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 8 },
+  submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 });
