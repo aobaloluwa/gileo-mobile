@@ -15,33 +15,25 @@ import { colors, formatKobo } from '../theme/colors';
 
 const CARE_STEPS = [
   { key: 'SUBMITTED', label: 'Request Submitted' },
-  { key: 'ACCEPTED', label: 'Accepted & Priced' },
-  { key: 'PAID', label: 'Payment Verified' },
+  { key: 'ACCEPTED', label: 'Booking Confirmed' },
   { key: 'ASSIGNED', label: 'Nurse Assigned' },
-  { key: 'COMPLETED', label: 'Care Completed' },
+  { key: 'IN_PROGRESS', label: 'Care Delivery In Progress' },
+  { key: 'REPORT_SUBMITTED', label: 'Clinical Care Report' },
+  { key: 'COMPLETED', label: 'Care Completed & Closed' },
 ];
 
-function getCareStepIndex(status: string): number {
-  switch (status) {
-    case 'SUBMITTED':
-    case 'UNDER_REVIEW':
-    case 'DECLINED':
-    case 'CANCELLED':
-      return 0;
-    case 'ACCEPTED':
-    case 'AWAITING_PAYMENT':
-      return 1;
-    case 'PAID':
-    case 'ONBOARDING_REQUIRED':
-      return 2;
-    case 'ASSIGNED':
-    case 'IN_PROGRESS':
-      return 3;
-    case 'COMPLETED':
-      return 4;
-    default:
-      return 0;
-  }
+function getCareStepIndex(req: any): number {
+  if (!req) return 0;
+  const status = req.status || 'SUBMITTED';
+  const pResponse = req.providerResponse || 'PENDING';
+  const hasReport = Boolean(req.careReport);
+
+  if (status === 'COMPLETED') return 5;
+  if (hasReport || status === 'UNDER_REVIEW') return 4;
+  if (status === 'IN_PROGRESS' || pResponse === 'ACCEPTED') return 3;
+  if (req.assignedProviderId || req.assignedProvider || status === 'ASSIGNED') return 2;
+  if (status === 'ACCEPTED' || status === 'AWAITING_PAYMENT' || status === 'PAID') return 1;
+  return 0;
 }
 
 export default function ServiceRequestDetailsScreen() {
@@ -69,8 +61,7 @@ export default function ServiceRequestDetailsScreen() {
     void fetchRequest();
   }, [params.id]);
 
-  const currentStatus = request?.status || 'SUBMITTED';
-  const activeStepIndex = getCareStepIndex(currentStatus);
+  const activeStepIndex = getCareStepIndex(request);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -153,14 +144,20 @@ export default function ServiceRequestDetailsScreen() {
                         </Text>
                         <Text style={styles.stepSubText}>
                           {idx === 0
-                            ? 'Request submitted to GILEO medicals'
+                            ? 'Request submitted to GILEO Medicals'
                             : idx === 1
-                            ? 'Review & care pricing confirmed'
+                            ? 'Care booking reviewed & confirmed'
                             : idx === 2
-                            ? 'Payment verified securely'
+                            ? (request.assignedProvider?.displayName
+                              ? `Nurse ${request.assignedProvider.displayName} assigned`
+                              : 'Registered nurse assigned to booking')
                             : idx === 3
-                            ? 'Registered nurse / provider assigned'
-                            : 'Clinical care session completed'}
+                            ? (request.providerResponse === 'ACCEPTED'
+                              ? 'Nurse accepted assignment & delivering care'
+                              : 'Nurse assigned (awaiting care delivery)')
+                            : idx === 4
+                            ? (request.careReport ? 'Clinical care report submitted by nurse' : 'Awaiting clinical care report')
+                            : 'Clinical care session completed & closed'}
                         </Text>
                       </View>
                     </View>
@@ -189,16 +186,23 @@ export default function ServiceRequestDetailsScreen() {
             </View>
 
             {/* Assigned Nurse / Provider Card */}
-            {request.assignedProvider && (
+            {(request.assignedProvider || request.assignedProviderId) && (
               <View style={styles.card}>
                 <Text style={styles.cardHeading}>Assigned Care Provider</Text>
                 <View style={styles.providerRow}>
                   <View style={styles.providerAvatarBox}>
-                    <Ionicons name="person" size={20} color="#0284C7" />
+                    <Ionicons name="person" size={20} color="#059669" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.providerName}>{request.assignedProvider.displayName || 'Gileo Registered Nurse'}</Text>
-                    <Text style={styles.providerRole}>Verified Professional Nurse</Text>
+                    <Text style={styles.providerName}>{request.assignedProvider?.displayName || 'GILEO Registered Nurse'}</Text>
+                    {request.assignedProvider?.phoneNumber && (
+                      <Text style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
+                        📞 {request.assignedProvider.phoneNumber}
+                      </Text>
+                    )}
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: request.providerResponse === 'ACCEPTED' ? '#16A34A' : '#D97706', marginTop: 3 }}>
+                      Status: {request.providerResponse === 'ACCEPTED' ? 'ACCEPTED (Delivering Care)' : 'ASSIGNED (Nurse Alerted)'}
+                    </Text>
                   </View>
                 </View>
               </View>
