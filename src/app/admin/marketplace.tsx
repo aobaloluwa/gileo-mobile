@@ -272,7 +272,10 @@ export default function MarketplaceManagementScreen() {
     ]);
   };
 
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+
   const handleUpdateOrderStatus = async (orderId: string, nextStatus: string) => {
+    setUpdatingOrderId(orderId);
     try {
       await apiRequest(`/shop/orders/${orderId}/status`, {
         method: 'PATCH',
@@ -282,6 +285,8 @@ export default function MarketplaceManagementScreen() {
       void fetchMarketplaceData();
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to update order status.');
+    } finally {
+      setUpdatingOrderId(null);
     }
   };
 
@@ -502,7 +507,7 @@ export default function MarketplaceManagementScreen() {
                       </View>
                     </View>
 
-                    {/* SINGLE SEQUENTIAL NEXT STEP ACTION BUTTON */}
+                    {/* SINGLE SEQUENTIAL NEXT STEP ACTION BUTTON WITH LOADING SPINNER */}
                     <View style={styles.orderActionsRow}>
                       {ord.status === 'DELIVERED' ? (
                         <View style={styles.completedOrderBadge}>
@@ -511,30 +516,51 @@ export default function MarketplaceManagementScreen() {
                         </View>
                       ) : ord.status === 'SHIPPED' ? (
                         <TouchableOpacity
-                          style={styles.nextStepDeliverBtn}
+                          style={[styles.nextStepDeliverBtn, updatingOrderId === ord.id && { opacity: 0.7 }]}
                           onPress={() => handleUpdateOrderStatus(ord.id, 'DELIVERED')}
+                          disabled={updatingOrderId === ord.id}
                           activeOpacity={0.8}
                         >
-                          <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
-                          <Text style={styles.nextStepBtnText}>Mark Order Delivered (Step 5)</Text>
+                          {updatingOrderId === ord.id ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                          ) : (
+                            <>
+                              <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
+                              <Text style={styles.nextStepBtnText}>Mark Order Delivered (Step 5)</Text>
+                            </>
+                          )}
                         </TouchableOpacity>
                       ) : ord.status === 'PROCESSING' ? (
                         <TouchableOpacity
-                          style={styles.nextStepShipBtn}
+                          style={[styles.nextStepShipBtn, updatingOrderId === ord.id && { opacity: 0.7 }]}
                           onPress={() => handleUpdateOrderStatus(ord.id, 'SHIPPED')}
+                          disabled={updatingOrderId === ord.id}
                           activeOpacity={0.8}
                         >
-                          <Ionicons name="airplane-outline" size={16} color="#FFFFFF" />
-                          <Text style={styles.nextStepBtnText}>Ship Order & Dispatch (Step 4)</Text>
+                          {updatingOrderId === ord.id ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                          ) : (
+                            <>
+                              <Ionicons name="airplane-outline" size={16} color="#FFFFFF" />
+                              <Text style={styles.nextStepBtnText}>Ship Order & Dispatch (Step 4)</Text>
+                            </>
+                          )}
                         </TouchableOpacity>
                       ) : (
                         <TouchableOpacity
-                          style={styles.nextStepProcessBtn}
+                          style={[styles.nextStepProcessBtn, updatingOrderId === ord.id && { opacity: 0.7 }]}
                           onPress={() => handleUpdateOrderStatus(ord.id, 'PROCESSING')}
+                          disabled={updatingOrderId === ord.id}
                           activeOpacity={0.8}
                         >
-                          <Ionicons name="cog-outline" size={16} color="#FFFFFF" />
-                          <Text style={styles.nextStepBtnText}>Process Order (Step 2)</Text>
+                          {updatingOrderId === ord.id ? (
+                            <ActivityIndicator size="small" color="#FFFFFF" />
+                          ) : (
+                            <>
+                              <Ionicons name="cog-outline" size={16} color="#FFFFFF" />
+                              <Text style={styles.nextStepBtnText}>Process Order (Step 2)</Text>
+                            </>
+                          )}
                         </TouchableOpacity>
                       )}
                     </View>
