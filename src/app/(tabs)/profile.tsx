@@ -169,10 +169,6 @@ export default function ProfileScreen() {
     void Linking.openURL('tel:+2348165335594');
   };
 
-  if (user?.role === 'ADMIN') {
-    return <AdminHubView />;
-  }
-
   const fullName = getFirstName(user);
   const emailVal = user?.email || 'user@gileomedicals.com';
   const initial = fullName.charAt(0).toUpperCase();

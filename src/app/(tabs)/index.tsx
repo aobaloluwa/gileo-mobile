@@ -22,7 +22,7 @@ import { apiRequest } from '../../services/api';
 import { AuthUser, getInMemoryUserSync, getStoredAccessToken, getStoredRefreshToken, getStoredUser, storeAuthSession } from '../../services/auth';
 import { getFirstName } from './profile';
 import { colors, formatKobo, formatNaira, spacing } from '../../theme/colors';
-import { AdminDashboardView } from '../../components/admin/AdminDashboardView';
+import { ExecutiveDashboardSection } from '../../components/admin/AdminDashboardView';
 import { CustomerHomeSkeleton } from '../../components/customer/CustomerHomeSkeleton';
 import { ManagerDashboardSection } from '../../components/manager/ManagerDashboardSection';
 import { ProviderDashboardSection } from '../../components/provider/ProviderDashboardView';
@@ -314,10 +314,6 @@ export default function HomeScreen() {
 
   const firstName = getFirstName(user);
 
-  if (user?.role === 'ADMIN') {
-    return <AdminDashboardView />;
-  }
-
   const isSearching = searchQuery.trim().length > 0;
   const q = searchQuery.toLowerCase().trim();
 
@@ -413,8 +409,10 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* UPGRADED HOMEPAGE SECTION FOR GILEO MANAGEMENT, INTERNAL STAFF, OR HEALTHCARE PROVIDER */}
-            {Boolean(user?.isManager || user?.isExecutive) ? (
+            {/* UPGRADED HOMEPAGE SECTION FOR GILEO EXECUTIVE, MANAGEMENT, INTERNAL STAFF, OR HEALTHCARE PROVIDER */}
+            {Boolean(user?.role === 'ADMIN' || user?.isExecutive) ? (
+              <ExecutiveDashboardSection searchQuery={searchQuery} />
+            ) : Boolean(user?.isManager) ? (
               <ManagerDashboardSection searchQuery={searchQuery} />
             ) : Boolean(user?.isStaff || user?.department) ? (
               <StaffDashboardSection searchQuery={searchQuery} />

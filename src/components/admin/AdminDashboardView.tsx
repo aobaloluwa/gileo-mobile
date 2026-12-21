@@ -90,10 +90,9 @@ type ExecutiveData = {
   }>;
 };
 
-export function AdminDashboardView() {
+export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: string }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'USERS' | 'STAFF' | 'HEALTHCARE' | 'MARKETPLACE' | 'COMMUNITY' | 'AUDIT'>('OVERVIEW');
 
   // Executive Data State
@@ -123,18 +122,12 @@ export function AdminDashboardView() {
       }
     } finally {
       setIsLoading(false);
-      setRefreshing(false);
     }
   };
 
   useEffect(() => {
     void fetchExecutiveData();
   }, []);
-
-  const onRefresh = () => {
-    setRefreshing(true);
-    void fetchExecutiveData();
-  };
 
   const handleToggleVerification = async (flag: 'isVerifiedProfessional' | 'isHealthcareProvider' | 'isStaff' | 'isManager', currentValue: boolean) => {
     if (!selectedUser) return;
@@ -192,24 +185,17 @@ export function AdminDashboardView() {
 
   if (isLoading || !execData) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerLoading}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading Executive Master Control Center...</Text>
-        </View>
-      </SafeAreaView>
+      <View style={{ paddingVertical: 20, alignItems: 'center', gap: 6 }}>
+        <ActivityIndicator size="small" color={colors.primary} />
+        <Text style={{ fontSize: 12, color: '#64748B' }}>Loading Executive Master Control Center...</Text>
+      </View>
     );
   }
 
   const { overview, users, healthcareManagement, marketplace, community, auditLogs } = execData;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-      >
+    <View style={{ gap: 16, marginTop: 4 }}>
         {/* Master Executive Header */}
         <View style={styles.execHeaderCard}>
           <View style={styles.execHeaderTop}>
@@ -423,7 +409,6 @@ export function AdminDashboardView() {
             ))}
           </View>
         )}
-      </ScrollView>
 
       {/* MODAL: Manage User Verification & Roles */}
       <Modal visible={Boolean(selectedUser)} transparent animationType="slide" onRequestClose={() => setSelectedUser(null)}>
@@ -564,7 +549,7 @@ export function AdminDashboardView() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
-    </SafeAreaView>
+    </View>
   );
 }
 
