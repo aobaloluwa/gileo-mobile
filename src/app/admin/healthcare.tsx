@@ -317,7 +317,7 @@ export default function HealthcareManagementScreen() {
 
               <TouchableOpacity style={styles.addServiceBtn} onPress={openNewServiceModal}>
                 <Ionicons name="add-circle" size={18} color="#FFFFFF" />
-                <Text style={styles.addServiceBtnText}>+ Add Service</Text>
+                <Text style={styles.addServiceBtnText}>Add Healthcare Service</Text>
               </TouchableOpacity>
             </View>
 
