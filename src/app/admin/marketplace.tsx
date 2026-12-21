@@ -42,6 +42,14 @@ type OrderItem = {
   createdAt: string;
 };
 
+function getCategoryName(prod: any): string {
+  if (!prod) return 'Gileo Products';
+  if (typeof prod.categoryName === 'string' && prod.categoryName.trim()) return prod.categoryName.trim();
+  if (typeof prod.category === 'string' && prod.category.trim()) return prod.category.trim();
+  if (typeof prod.category === 'object' && prod.category?.name) return String(prod.category.name).trim();
+  return 'Gileo Products';
+}
+
 export default function MarketplaceManagementScreen() {
   const [activeSection, setActiveSection] = useState<'CATALOG' | 'ORDERS'>('CATALOG');
 
@@ -117,10 +125,10 @@ export default function MarketplaceManagementScreen() {
   const openEditProductModal = (prod: ProductItem) => {
     setIsNewProduct(false);
     setEditingProduct(prod);
-    setProdTitle(prod.title);
+    setProdTitle(prod.title || '');
     setProdSlug(prod.slug || '');
-    setProdCategory(prod.categoryName || prod.category || 'Gileo Scrubs');
-    setProdPriceNaira(Math.round(prod.priceKobo / 100).toString());
+    setProdCategory(getCategoryName(prod));
+    setProdPriceNaira(Math.round((prod.priceKobo || 0) / 100).toString());
     setProdStock((prod.stock ?? 20).toString());
     setProdDesc(prod.description || '');
     setProdStatus(prod.status || 'PUBLISHED');
@@ -279,7 +287,7 @@ export default function MarketplaceManagementScreen() {
               <View key={prod.id} style={styles.productCard}>
                 <View style={styles.cardHeaderRow}>
                   <View style={styles.categoryPill}>
-                    <Text style={styles.categoryPillText}>{prod.categoryName || prod.category || 'Gileo Products'}</Text>
+                    <Text style={styles.categoryPillText}>{getCategoryName(prod)}</Text>
                   </View>
 
                   <View
