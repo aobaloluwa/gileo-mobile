@@ -31,10 +31,12 @@ type ExecutiveData = {
     managersCount: number;
     totalRevenueKobo: number;
     verifiedPaymentsCount?: number;
-    estimatedExpensesKobo?: number;
-    estimatedProfitKobo?: number;
     totalOrdersCount: number;
     totalServiceRequestsCount: number;
+    revenueChart?: {
+      labels: string[];
+      dataPoints: number[];
+    };
   };
   users: Array<{
     id: string;
@@ -235,12 +237,12 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             </View>
           </View>
 
-          {/* Revenue Chart */}
+          {/* Revenue Chart - Real Live Monthly Database Revenue Data */}
           <View style={styles.chartBox}>
-            <Text style={styles.sectionHeading}>Revenue Performance Chart</Text>
+            <Text style={styles.sectionHeading}>Live Monthly Revenue Performance</Text>
             <AdminChartJS
-              labels={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']}
-              dataPoints={[120, 190, 300, 500, 750, overview.totalRevenueKobo / 100000]}
+              labels={overview.revenueChart?.labels || ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar']}
+              dataPoints={overview.revenueChart?.dataPoints || [0, 0, 0, 0, 0, Math.round(overview.totalRevenueKobo / 100)]}
             />
           </View>
 

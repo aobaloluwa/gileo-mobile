@@ -321,6 +321,18 @@ export default function HomeScreen() {
     (p) => p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q),
   );
 
+  const searchMatchingServices = featuredServices.filter(
+    (s) => s.title.toLowerCase().includes(q) || s.description.toLowerCase().includes(q) || s.badge.toLowerCase().includes(q),
+  );
+
+  const searchMatchingOrders = myOrders.filter(
+    (o) => o.reference.toLowerCase().includes(q) || o.status.toLowerCase().includes(q),
+  );
+
+  const searchMatchingRequests = myServiceRequests.filter(
+    (r) => r.reference.toLowerCase().includes(q) || r.status.toLowerCase().includes(q) || (r.service?.title || '').toLowerCase().includes(q),
+  );
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView
@@ -422,24 +434,87 @@ export default function HomeScreen() {
 
             {isSearching ? (
               <View style={styles.searchResultsContainer}>
-                <Text style={styles.searchResultHeading}>Search Results for "{searchQuery}"</Text>
-                {searchMatchingProducts.length > 0 ? (
-                  searchMatchingProducts.map((prod) => (
-                    <Pressable
-                      key={prod.id}
-                      style={styles.searchItemCard}
-                      onPress={() => router.push({ pathname: '/(tabs)/marketplace', params: { productId: prod.id } })}
-                    >
-                      <Ionicons name="bag-handle" size={18} color={colors.primary} />
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.searchItemTitle}>{prod.title}</Text>
-                        <Text style={styles.searchItemSub}>{prod.category} • {prod.price}</Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
-                    </Pressable>
-                  ))
-                ) : (
-                  <Text style={styles.noSearchText}>No products found matching "{searchQuery}".</Text>
+                <Text style={styles.searchResultHeading}>Organized Search Results for "{searchQuery}"</Text>
+
+                {/* Section 1: Marketplace Products */}
+                {searchMatchingProducts.length > 0 && (
+                  <View style={{ gap: 8 }}>
+                    <Text style={styles.searchCategoryHeading}>Medical Products & Supplies ({searchMatchingProducts.length})</Text>
+                    {searchMatchingProducts.map((prod) => (
+                      <Pressable
+                        key={prod.id}
+                        style={styles.searchItemCard}
+                        onPress={() => router.push({ pathname: '/(tabs)/marketplace', params: { productId: prod.id } })}
+                      >
+                        <Ionicons name="bag-handle-outline" size={18} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.searchItemTitle}>{prod.title}</Text>
+                          <Text style={styles.searchItemSub}>{prod.category} • {prod.price}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+
+                {/* Section 2: Healthcare Services */}
+                {searchMatchingServices.length > 0 && (
+                  <View style={{ gap: 8, marginTop: 10 }}>
+                    <Text style={styles.searchCategoryHeading}>Healthcare Services ({searchMatchingServices.length})</Text>
+                    {searchMatchingServices.map((srv) => (
+                      <Pressable
+                        key={srv.id}
+                        style={styles.searchItemCard}
+                        onPress={() => router.push('/(tabs)/services')}
+                      >
+                        <Ionicons name="medical-outline" size={18} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.searchItemTitle}>{srv.title}</Text>
+                          <Text style={styles.searchItemSub}>{srv.badge} • {srv.priceLabel}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+
+                {/* Section 3: Orders & Bookings */}
+                {(searchMatchingOrders.length > 0 || searchMatchingRequests.length > 0) && (
+                  <View style={{ gap: 8, marginTop: 10 }}>
+                    <Text style={styles.searchCategoryHeading}>My Orders & Care Bookings</Text>
+                    {searchMatchingOrders.map((ord) => (
+                      <Pressable
+                        key={ord.id}
+                        style={styles.searchItemCard}
+                        onPress={() => router.push('/(tabs)/profile')}
+                      >
+                        <Ionicons name="receipt-outline" size={18} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.searchItemTitle}>Marketplace Order #{ord.reference}</Text>
+                          <Text style={styles.searchItemSub}>Status: {ord.status} • {formatKobo(ord.totalKobo)}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                      </Pressable>
+                    ))}
+                    {searchMatchingRequests.map((req) => (
+                      <Pressable
+                        key={req.id}
+                        style={styles.searchItemCard}
+                        onPress={() => router.push('/(tabs)/services')}
+                      >
+                        <Ionicons name="heart-outline" size={18} color={colors.primary} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.searchItemTitle}>{req.service?.title || 'Care Booking'}</Text>
+                          <Text style={styles.searchItemSub}>Ref: #{req.reference} • Status: {req.status}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+
+                {searchMatchingProducts.length === 0 && searchMatchingServices.length === 0 && searchMatchingOrders.length === 0 && searchMatchingRequests.length === 0 && (
+                  <Text style={styles.noSearchText}>No matching items found for "{searchQuery}". Try searching for another service or product keyword.</Text>
                 )}
               </View>
             ) : (
@@ -806,6 +881,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     marginBottom: 4,
+  },
+  searchCategoryHeading: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    marginTop: 4,
   },
   searchItemCard: {
     flexDirection: 'row',
