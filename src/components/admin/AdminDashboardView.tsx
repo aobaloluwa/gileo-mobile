@@ -1,583 +1,568 @@
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { AdminChartJS } from '../AdminChartJS';
-import { AdminDashboardSkeleton } from './AdminDashboardSkeleton';
 import { apiRequest } from '../../services/api';
 import { AuthUser, getStoredUser } from '../../services/auth';
-import { formatKobo } from '../../theme/colors';
+import { colors, formatKobo } from '../../theme/colors';
+import { AdminChartJS } from '../AdminChartJS';
 
-type RecentOrder = {
-  id: string;
-  reference: string;
-  customerName: string;
-  dateStr: string;
-  totalKobo: number;
-  status: string;
+type ExecutiveData = {
+  overview: {
+    totalUsers: number;
+    verifiedPros: number;
+    healthcareProviders: number;
+    staffCount: number;
+    managersCount: number;
+    totalRevenueKobo: number;
+    estimatedExpensesKobo: number;
+    estimatedProfitKobo: number;
+    totalOrdersCount: number;
+    totalServiceRequestsCount: number;
+  };
+  users: Array<{
+    id: string;
+    displayName: string;
+    email: string;
+    phoneNumber?: string | null;
+    role: string;
+    isVerifiedProfessional: boolean;
+    isHealthcareProvider: boolean;
+    isStaff: boolean;
+    isManager: boolean;
+    department?: string | null;
+    jobTitle?: string | null;
+    createdAt: string;
+  }>;
+  healthcareManagement: {
+    requests: Array<{
+      id: string;
+      reference: string;
+      serviceTitle: string;
+      clientName: string;
+      assignedProviderName: string;
+      status: string;
+      providerResponse: string;
+      amountKobo?: number | null;
+      createdAt: string;
+      hasCareReport: boolean;
+    }>;
+    careReports: Array<{
+      id: string;
+      reference: string;
+      providerName: string;
+      vitalsSummary?: string | null;
+      treatmentGiven: string;
+      clinicalNotes: string;
+      createdAt: string;
+    }>;
+  };
+  marketplace: {
+    products: any[];
+    orders: any[];
+  };
+  community: {
+    conversationsCount: number;
+    elevateModulesCount: number;
+    elevateModules: any[];
+  };
+  auditLogs: Array<{
+    id: string;
+    actorName: string;
+    action: string;
+    details: string;
+    createdAt: string;
+  }>;
 };
-
-type StockAlert = {
-  id: string;
-  title: string;
-  stockLeft: number;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-};
-
-type TopProduct = {
-  id: string;
-  title: string;
-  sold: string;
-  revenue: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-};
-
-type AdminDashboardStats = {
-  totalUsers?: number;
-  totalOrders?: number;
-  totalRevenueKobo?: number;
-  activeServices?: number;
-  openTickets?: number;
-  conversionRate?: string;
-  revenueLabels?: string[];
-  revenueDataPoints?: number[];
-  stockAlerts?: StockAlert[];
-  recentOrders?: RecentOrder[];
-  customerSegments?: number[];
-  topProducts?: TopProduct[];
-};
-
-type DateFilterOption =
-  | 'Past 30 Days'
-  | 'This Month'
-  | 'Last Month'
-  | 'Past 3 Months'
-  | 'Past 6 Months'
-  | 'All Time';
-
-const DATE_OPTIONS: DateFilterOption[] = [
-  'Past 30 Days',
-  'This Month',
-  'Last Month',
-  'Past 3 Months',
-  'Past 6 Months',
-  'All Time',
-];
 
 export function AdminDashboardView() {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [stats, setStats] = useState<AdminDashboardStats>({});
-  const [loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [timePeriod, setTimePeriod] = useState<'Daily' | 'Weekly' | 'Monthly'>('Weekly');
-  const [dateFilter, setDateFilter] = useState<DateFilterOption>('Past 30 Days');
-  const [unreadNotifCount, setUnreadNotifCount] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'USERS' | 'STAFF' | 'HEALTHCARE' | 'MARKETPLACE' | 'COMMUNITY' | 'AUDIT'>('OVERVIEW');
 
-  // Modals & Network States
-  const [showDateModal, setShowDateModal] = useState(false);
-  const [isNetworkError, setIsNetworkError] = useState(false);
+  // Executive Data State
+  const [execData, setExecData] = useState<ExecutiveData | null>(null);
 
-  const fetchUnreadCount = useCallback(async () => {
-    try {
-      const [ordersRes, reqsRes, prodsRes, notifsRes] = await Promise.allSettled([
-        apiRequest<any[]>('/shop/orders'),
-        apiRequest<any[]>('/service-requests'),
-        apiRequest<any[]>('/shop/products'),
-        apiRequest<any[]>('/notifications'),
-      ]);
+  // Modals State
+  const [showCreateStaffModal, setShowCreateStaffModal] = useState(false);
+  const [staffEmail, setStaffEmail] = useState('');
+  const [staffName, setStaffName] = useState('');
+  const [staffDept, setStaffDept] = useState('Operations');
+  const [staffJobTitle, setStaffJobTitle] = useState('Operations Officer');
+  const [isAppointingManager, setIsAppointingManager] = useState(false);
+  const [isSubmittingStaff, setIsSubmittingStaff] = useState(false);
 
-      let count = 0;
-      if (ordersRes.status === 'fulfilled' && Array.isArray(ordersRes.value)) {
-        count += ordersRes.value.filter(
-          (o) => o.status === 'PAID' || o.status === 'PROCESSING' || o.status === 'SUBMITTED',
-        ).length;
-      }
-      if (reqsRes.status === 'fulfilled' && Array.isArray(reqsRes.value)) {
-        count += reqsRes.value.filter(
-          (r) => r.status === 'SUBMITTED' || r.status === 'UNDER_REVIEW',
-        ).length;
-      }
-      if (prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value)) {
-        count += prodsRes.value.filter((p) => (p.stock ?? 10) <= 3).length;
-      }
-      if (notifsRes.status === 'fulfilled' && Array.isArray(notifsRes.value)) {
-        count += notifsRes.value.filter((n) => !n.read).length;
-      }
+  // Toggle Verification Modal
+  const [selectedUser, setSelectedUser] = useState<any | null>(null);
+  const [isTogglingVerification, setIsTogglingVerification] = useState(false);
 
-      setUnreadNotifCount(count);
-      void AsyncStorage.setItem('@gileo/admin_unread_notif_count', String(count));
-      return count;
-    } catch {
-      return 0;
-    }
-  }, []);
-
-  useEffect(() => {
-    void AsyncStorage.getItem('@gileo/admin_unread_notif_count').then((val) => {
-      if (val) {
-        const parsed = parseInt(val, 10);
-        if (!isNaN(parsed) && parsed > 0) {
-          setUnreadNotifCount(parsed);
-        }
-      }
-    });
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      void fetchUnreadCount();
-    }, [fetchUnreadCount]),
-  );
-
-  const calculateDateRange = (filter: DateFilterOption) => {
-    const now = new Date();
-    let startDate: Date | null = null;
-    let endDate: Date = now;
-
-    if (filter === 'Past 30 Days') {
-      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    } else if (filter === 'This Month') {
-      startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    } else if (filter === 'Last Month') {
-      startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-      endDate = new Date(now.getFullYear(), now.getMonth(), 0);
-    } else if (filter === 'Past 3 Months') {
-      startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-    } else if (filter === 'Past 6 Months') {
-      startDate = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
-    } else {
-      // All Time
-      startDate = null;
-    }
-
-    return {
-      startStr: startDate ? startDate.toISOString() : undefined,
-      endStr: endDate.toISOString(),
-      labelStr: startDate
-        ? `${startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-        : 'All Time Metrics',
-    };
-  };
-
-  const loadData = async (
-    selectedPeriod = timePeriod,
-    selectedDate = dateFilter,
-    isPeriodOnly = false,
-  ) => {
-    if (!isPeriodOnly) setLoading(true);
-    setIsNetworkError(false);
-
+  const fetchExecutiveData = async () => {
     try {
       const u = await getStoredUser();
       setUser(u);
 
-      const dates = calculateDateRange(selectedDate);
-      let queryUrl = `/admin/dashboard?period=${selectedPeriod}`;
-      if (dates.startStr) queryUrl += `&startDate=${encodeURIComponent(dates.startStr)}`;
-      if (dates.endStr) queryUrl += `&endDate=${encodeURIComponent(dates.endStr)}`;
-
-      const [dashboardStats] = await Promise.all([
-        apiRequest<AdminDashboardStats>(queryUrl).catch(() => null),
-        fetchUnreadCount(),
-      ]);
-
-      if (dashboardStats) {
-        setStats((prev) => ({
-          ...prev,
-          ...dashboardStats,
-        }));
+      const res = await apiRequest<ExecutiveData>('/admin/dashboard').catch(() => null);
+      if (res) {
+        setExecData(res);
       }
-    } catch {
-      setIsNetworkError(true);
     } finally {
-      if (!isPeriodOnly) setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadData(timePeriod, dateFilter);
-  }, []);
-
-  const handlePeriodChange = (newPeriod: 'Daily' | 'Weekly' | 'Monthly') => {
-    setTimePeriod(newPeriod);
-    void loadData(newPeriod, dateFilter, true);
-  };
-
-  const handleSelectDateFilter = (option: DateFilterOption) => {
-    setDateFilter(option);
-    setShowDateModal(false);
-    void loadData(timePeriod, option);
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await loadData(timePeriod, dateFilter);
-    } finally {
+      setIsLoading(false);
       setRefreshing(false);
     }
   };
 
-  const getStatusBadgeStyle = (status: string) => {
-    switch (status) {
-      case 'DELIVERED':
-        return { bg: '#ECFDF5', text: '#059669', label: 'Delivered' };
-      case 'PROCESSING':
-        return { bg: '#EFF6FF', text: '#3B82F6', label: 'Processing' };
-      case 'FULFILMENT':
-        return { bg: '#F0F9FF', text: '#0284C7', label: 'On The Way' };
-      case 'CANCELLED':
-        return { bg: '#FEF2F2', text: '#EF4444', label: 'Cancelled' };
-      default:
-        return { bg: '#FEF3C7', text: '#B45309', label: status };
+  useEffect(() => {
+    void fetchExecutiveData();
+  }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    void fetchExecutiveData();
+  };
+
+  const handleToggleVerification = async (flag: 'isVerifiedProfessional' | 'isHealthcareProvider' | 'isStaff' | 'isManager', currentValue: boolean) => {
+    if (!selectedUser) return;
+    setIsTogglingVerification(true);
+
+    try {
+      await apiRequest('/admin/users/toggle-verification', {
+        method: 'POST',
+        body: JSON.stringify({
+          targetUserId: selectedUser.id,
+          [flag]: !currentValue,
+        }),
+      });
+
+      Alert.alert('Verification Updated', 'User account roles and verification status updated.');
+      setSelectedUser(null);
+      void fetchExecutiveData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not update verification status.');
+    } finally {
+      setIsTogglingVerification(false);
     }
   };
 
-  const stockAlerts = stats.stockAlerts || [];
-  const recentOrders = stats.recentOrders || [];
-  const topProducts = stats.topProducts || [];
-  const customerSegments = stats.customerSegments || [35, 45, 20];
-  const revenueLabels = stats.revenueLabels || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const revenueDataPoints = stats.revenueDataPoints || [0, 0, 0, 0, 0, 0, 0];
-  const activeDateLabel = calculateDateRange(dateFilter).labelStr;
+  const handleCreateStaffAccount = async () => {
+    if (!staffEmail.trim() || !staffName.trim()) {
+      Alert.alert('Required Fields', 'Please fill in email and display name.');
+      return;
+    }
+
+    setIsSubmittingStaff(true);
+    try {
+      await apiRequest('/admin/staff/create', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: staffEmail.trim(),
+          displayName: staffName.trim(),
+          department: staffDept.trim(),
+          jobTitle: staffJobTitle.trim(),
+          isManager: isAppointingManager,
+        }),
+      });
+
+      Alert.alert('Account Created', `Staff/Manager account created for ${staffEmail}.`);
+      setShowCreateStaffModal(false);
+      setStaffEmail('');
+      setStaffName('');
+      void fetchExecutiveData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not create staff account.');
+    } finally {
+      setIsSubmittingStaff(false);
+    }
+  };
+
+  if (isLoading || !execData) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.centerLoading}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading Executive Master Control Center...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const { overview, users, healthcareManagement, marketplace, community, auditLogs } = execData;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* Network Disconnected / Error Banner */}
-      {isNetworkError && (
-        <View style={styles.networkErrorBanner}>
-          <Ionicons name="wifi-outline" size={16} color="#FFFFFF" />
-          <Text style={styles.networkErrorText} numberOfLines={1}>
-            Network Disconnected. Please check your connection.
-          </Text>
-          <Pressable style={styles.retryBtn} onPress={() => loadData(timePeriod, dateFilter)}>
-            <Ionicons name="refresh" size={12} color="#F10505" />
-            <Text style={styles.retryBtnText}>Retry</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {/* Top Header Section - Row 1: Title & Right Actions */}
-      <View style={styles.topHeaderContainer}>
-        <View style={styles.topHeaderMainRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.headerSubTitle}>Overview</Text>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              Gileo Operations
-            </Text>
-          </View>
-
-          <View style={styles.headerRightActions}>
-            <Pressable style={styles.notifBtn} onPress={() => router.push('/notifications')}>
-              <Ionicons name="notifications-outline" size={20} color="#0F172A" />
-              {unreadNotifCount > 0 && (
-                <View style={styles.notifBadge}>
-                  <Text style={styles.notifBadgeText}>
-                    {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-
-            <Pressable style={styles.avatarCircle} onPress={() => router.push('/(tabs)/profile')}>
-              <Text style={styles.avatarText}>
-                {(user?.displayName || 'O').charAt(0).toUpperCase()}
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* Row 2: Date Selector Pill moved down into a separate row */}
-        <View style={styles.dateSubRow}>
-          <Pressable style={styles.dateRangePill} onPress={() => setShowDateModal(true)}>
-            <Ionicons name="calendar-outline" size={13} color="#64748B" />
-            <Text style={styles.dateRangeText}>{activeDateLabel}</Text>
-            <Ionicons name="chevron-down" size={12} color="#64748B" />
-          </Pressable>
-        </View>
-      </View>
-
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#F10505" />}
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        {loading ? (
-          <AdminDashboardSkeleton />
-        ) : (
+        {/* Master Executive Header */}
+        <View style={styles.execHeaderCard}>
+          <View style={styles.execHeaderTop}>
+            <View style={styles.execIconCircle}>
+              <Ionicons name="shield-checkmark" size={24} color="#FFFFFF" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.execTitle}>Executive Master Control</Text>
+              <Text style={styles.execSub}>Founder / CEO / Business Owner Portal</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Section Tabs Switcher */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+          {[
+            { key: 'OVERVIEW', label: '📊 Overview' },
+            { key: 'USERS', label: `👥 Users (${overview.totalUsers})` },
+            { key: 'STAFF', label: `🏢 Staff & Managers (${overview.staffCount + overview.managersCount})` },
+            { key: 'HEALTHCARE', label: `🏥 Healthcare (${overview.totalServiceRequestsCount})` },
+            { key: 'MARKETPLACE', label: `🛍️ Marketplace (${overview.totalOrdersCount})` },
+            { key: 'COMMUNITY', label: `💬 Community & Elevate` },
+            { key: 'AUDIT', label: `⚙️ Audit Logs` },
+          ].map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              style={[styles.tabPill, activeTab === tab.key && styles.tabPillActive]}
+              onPress={() => setActiveTab(tab.key as any)}
+            >
+              <Text style={[styles.tabPillText, activeTab === tab.key && styles.tabPillTextActive]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* SECTION A: BUSINESS OVERVIEW */}
+        {activeTab === 'OVERVIEW' && (
           <View style={{ gap: 16 }}>
-            {/* TOP METRIC CARDS GRID */}
-            <View style={styles.metricsGrid}>
-              <View style={styles.metricCard}>
-                <View style={styles.metricHeaderRow}>
-                  <Text style={styles.metricLabel} numberOfLines={1}>Total Revenue</Text>
-                  <View style={[styles.iconCircle, { backgroundColor: '#FDF2F2' }]}>
-                    <Ionicons name="cash-outline" size={16} color="#F10505" />
-                  </View>
-                </View>
-                <Text style={styles.metricValue} numberOfLines={1}>
-                  {formatKobo(stats.totalRevenueKobo || 0)}
-                </Text>
-                <View style={styles.growthBadgeRow}>
-                  <Ionicons name="checkmark-circle" size={12} color="#059669" />
-                  <Text style={styles.growthText} numberOfLines={1}>Paid Orders Only</Text>
-                </View>
-              </View>
-
-              <View style={styles.metricCard}>
-                <View style={styles.metricHeaderRow}>
-                  <Text style={styles.metricLabel} numberOfLines={1}>Total Orders</Text>
-                  <View style={[styles.iconCircle, { backgroundColor: '#EFF6FF' }]}>
-                    <Ionicons name="bag-handle-outline" size={16} color="#3B82F6" />
-                  </View>
-                </View>
-                <Text style={styles.metricValue} numberOfLines={1}>{stats.totalOrders ?? 0}</Text>
-                <View style={styles.growthBadgeRow}>
-                  <Ionicons name="checkmark-circle" size={12} color="#3B82F6" />
-                  <Text style={styles.growthText} numberOfLines={1}>Store Orders</Text>
-                </View>
-              </View>
-
-              <View style={styles.metricCard}>
-                <View style={styles.metricHeaderRow}>
-                  <Text style={styles.metricLabel} numberOfLines={1}>Total Customers</Text>
-                  <View style={[styles.iconCircle, { backgroundColor: '#ECFDF5' }]}>
-                    <Ionicons name="people-outline" size={16} color="#059669" />
-                  </View>
-                </View>
-                <Text style={styles.metricValue} numberOfLines={1}>{stats.totalUsers ?? 0}</Text>
-                <View style={styles.growthBadgeRow}>
-                  <Ionicons name="person-add" size={12} color="#059669" />
-                  <Text style={styles.growthText} numberOfLines={1}>Registered Users</Text>
-                </View>
-              </View>
-
-              <View style={styles.metricCard}>
-                <View style={styles.metricHeaderRow}>
-                  <Text style={styles.metricLabel} numberOfLines={1}>Conversion Rate</Text>
-                  <View style={[styles.iconCircle, { backgroundColor: '#F3E8FF' }]}>
-                    <Ionicons name="stats-chart-outline" size={16} color="#9333EA" />
-                  </View>
-                </View>
-                <Text style={styles.metricValue} numberOfLines={1}>{stats.conversionRate || '0.00'}%</Text>
-                <View style={styles.growthBadgeRow}>
-                  <Ionicons name="flash" size={12} color="#9333EA" />
-                  <Text style={styles.growthText} numberOfLines={1}>Paid / Started Ratio</Text>
-                </View>
+            {/* Revenue & Profit Cards */}
+            <View style={styles.financeHeroCard}>
+              <Text style={styles.financeHeroLabel}>Total Platform Revenue</Text>
+              <Text style={styles.financeHeroAmount}>{formatKobo(overview.totalRevenueKobo)}</Text>
+              <View style={styles.financeMetricsRow}>
+                <Text style={styles.financeMetricSub}>Expenses: {formatKobo(overview.estimatedExpensesKobo)}</Text>
+                <Text style={styles.financeMetricSub}>Profit: {formatKobo(overview.estimatedProfitKobo)}</Text>
               </View>
             </View>
 
-            {/* MIDDLE ROW: SALES OVERVIEW LINE CHART */}
-            <View style={styles.middleRowCard}>
-              <View style={styles.chartHeaderRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardSectionTitle}>Sales Overview</Text>
-                  <Text style={styles.chartMainVal} numberOfLines={1}>
-                    {formatKobo(stats.totalRevenueKobo || 0)}
-                  </Text>
-                </View>
-
-                {/* Period Switcher */}
-                <View style={styles.periodSwitcherPill}>
-                  {(['Daily', 'Weekly', 'Monthly'] as const).map((p) => (
-                    <Pressable
-                      key={p}
-                      onPress={() => handlePeriodChange(p)}
-                      style={[styles.periodBtn, timePeriod === p && styles.periodBtnActive]}
-                    >
-                      <Text style={[styles.periodBtnText, timePeriod === p && styles.periodBtnTextActive]}>
-                        {p}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
+            {/* Platform Metrics Grid */}
+            <View style={styles.statsGrid}>
+              <View style={styles.statCard}>
+                <Ionicons name="people" size={20} color={colors.primary} />
+                <Text style={styles.statNumber}>{overview.totalUsers}</Text>
+                <Text style={styles.statLabel}>Registered Users</Text>
               </View>
 
-              {/* Chart.js Embedded Vector Line Chart */}
+              <View style={styles.statCard}>
+                <Ionicons name="medical" size={20} color="#2563EB" />
+                <Text style={styles.statNumber}>{overview.healthcareProviders}</Text>
+                <Text style={styles.statLabel}>Healthcare Providers</Text>
+              </View>
+
+              <View style={styles.statCard}>
+                <Ionicons name="briefcase" size={20} color="#9333EA" />
+                <Text style={styles.statNumber}>{overview.staffCount + overview.managersCount}</Text>
+                <Text style={styles.statLabel}>Staff & Managers</Text>
+              </View>
+
+              <View style={styles.statCard}>
+                <Ionicons name="bag-check" size={20} color="#16A34A" />
+                <Text style={styles.statNumber}>{overview.totalOrdersCount + overview.totalServiceRequestsCount}</Text>
+                <Text style={styles.statLabel}>Orders & Bookings</Text>
+              </View>
+            </View>
+
+            {/* Revenue Chart */}
+            <View style={styles.chartBox}>
+              <Text style={styles.sectionHeading}>Revenue Performance Chart</Text>
               <AdminChartJS
-                type="line"
-                labels={revenueLabels}
-                dataPoints={revenueDataPoints}
-                chartTitle="Revenue (₦)"
-                height={210}
+                labels={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']}
+                dataPoints={[120, 190, 300, 500, 750, overview.totalRevenueKobo / 100000]}
               />
             </View>
+          </View>
+        )}
 
-            {/* INVENTORY STOCK ALERTS CARD */}
-            <View style={styles.cardSection}>
-              <View style={styles.cardSectionHeader}>
-                <Text style={styles.cardSectionTitle}>Inventory Alerts</Text>
-                <Pressable onPress={() => router.push('/(tabs)/marketplace')}>
-                  <Text style={styles.seeAllText}>View all alerts ›</Text>
-                </Pressable>
-              </View>
-
-              {stockAlerts.length === 0 ? (
-                <Text style={styles.emptyText}>All products are well stocked in database.</Text>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {stockAlerts.map((item) => (
-                    <View key={item.id} style={styles.alertItemRow}>
-                      <View style={[styles.alertIconSquare, { backgroundColor: item.color + '15' }]}>
-                        <Ionicons name={item.icon} size={20} color={item.color} />
-                      </View>
-
-                      <View style={{ flex: 1, gap: 2 }}>
-                        <Text style={styles.alertTitle} numberOfLines={1}>{item.title}</Text>
-                        <Text style={styles.alertSub}>Stock running low</Text>
-                      </View>
-
-                      <View style={styles.alertBadgePill}>
-                        <Text style={styles.alertBadgeText}>{item.stockLeft} left</Text>
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </View>
-
-            {/* RECENT ORDERS TABLE CARD */}
-            <View style={styles.cardSection}>
-              <View style={styles.cardSectionHeader}>
-                <Text style={styles.cardSectionTitle}>Recent Orders</Text>
-                <Pressable onPress={() => router.push('/(tabs)/community')}>
-                  <Text style={styles.seeAllText}>View all ›</Text>
-                </Pressable>
-              </View>
-
-              {recentOrders.length === 0 ? (
-                <Text style={styles.emptyText}>No recent orders recorded in database yet.</Text>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {recentOrders.map((ord) => {
-                    const b = getStatusBadgeStyle(ord.status);
-                    return (
-                      <View key={ord.id} style={styles.orderItemRow}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.orderRefText}>{ord.reference}</Text>
-                          <Text style={styles.orderCustomerText} numberOfLines={1}>
-                            {ord.customerName} • {ord.dateStr}
-                          </Text>
-                        </View>
-
-                        <Text style={styles.orderAmountText}>{formatKobo(ord.totalKobo)}</Text>
-
-                        <View style={[styles.orderStatusPill, { backgroundColor: b.bg }]}>
-                          <Text style={[styles.orderStatusText, { color: b.text }]}>{b.label}</Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-
-            {/* CUSTOMER SEGMENTS DONUT CHART */}
-            <View style={styles.cardSection}>
-              <Text style={styles.cardSectionTitle}>Customer Segments</Text>
-
-              <View style={styles.donutRow}>
-                <View style={{ flex: 1, minWidth: 140 }}>
-                  <AdminChartJS
-                    type="doughnut"
-                    labels={['New Customers', 'Returning Members', 'Loyal Members']}
-                    dataPoints={customerSegments}
-                    colorsList={['#F10505', '#3F0106', '#059669']}
-                    centerLabel={String(stats.totalUsers ?? 0)}
-                    height={180}
-                  />
-                </View>
-
-                <View style={{ flex: 1, gap: 10, justifyContent: 'center' }}>
-                  <View style={styles.segmentLegendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#F10505' }]} />
-                    <Text style={styles.legendLabel} numberOfLines={1}>New ({customerSegments[0] || 0}%)</Text>
+        {/* SECTION B: USER MANAGEMENT */}
+        {activeTab === 'USERS' && (
+          <View style={{ gap: 14 }}>
+            <Text style={styles.sectionHeading}>Registered Users & Verification</Text>
+            {users.map((u) => (
+              <View key={u.id} style={styles.userCard}>
+                <View style={styles.userCardHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.userNameText}>{u.displayName}</Text>
+                    <Text style={styles.userEmailText}>{u.email}</Text>
                   </View>
+                  <TouchableOpacity
+                    style={styles.manageUserBtn}
+                    onPress={() => setSelectedUser(u)}
+                  >
+                    <Ionicons name="settings-outline" size={16} color={colors.primary} />
+                    <Text style={styles.manageUserBtnText}>Manage Roles</Text>
+                  </TouchableOpacity>
+                </View>
 
-                  <View style={styles.segmentLegendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#3F0106' }]} />
-                    <Text style={styles.legendLabel} numberOfLines={1}>Returning ({customerSegments[1] || 0}%)</Text>
-                  </View>
-
-                  <View style={styles.segmentLegendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: '#059669' }]} />
-                    <Text style={styles.legendLabel} numberOfLines={1}>Loyal ({customerSegments[2] || 0}%)</Text>
-                  </View>
+                {/* Flags Badges */}
+                <View style={styles.badgesRow}>
+                  <Text style={styles.roleTagPill}>ROLE: {u.role}</Text>
+                  {u.isVerifiedProfessional && <Text style={[styles.roleTagPill, { backgroundColor: '#DBEAFE', color: '#2563EB' }]}>Verified Pro</Text>}
+                  {u.isHealthcareProvider && <Text style={[styles.roleTagPill, { backgroundColor: '#DCFCE7', color: '#16A34A' }]}>Healthcare Provider</Text>}
+                  {u.isStaff && <Text style={[styles.roleTagPill, { backgroundColor: '#F3E8FF', color: '#9333EA' }]}>Staff</Text>}
+                  {u.isManager && <Text style={[styles.roleTagPill, { backgroundColor: '#FEF3C7', color: '#D97706' }]}>Manager</Text>}
                 </View>
               </View>
+            ))}
+          </View>
+        )}
+
+        {/* SECTION C: STAFF & MANAGEMENT */}
+        {activeTab === 'STAFF' && (
+          <View style={{ gap: 14 }}>
+            <View style={styles.sectionHeaderBetween}>
+              <Text style={styles.sectionHeading}>Staff & Department Heads</Text>
+              <TouchableOpacity
+                style={styles.createStaffBtn}
+                onPress={() => setShowCreateStaffModal(true)}
+              >
+                <Ionicons name="add-circle" size={16} color="#FFFFFF" />
+                <Text style={styles.createStaffBtnText}>+ Create Staff / Manager</Text>
+              </TouchableOpacity>
             </View>
 
-            {/* TOP SELLING PRODUCTS CAROUSEL */}
-            <View style={styles.cardSection}>
-              <View style={styles.cardSectionHeader}>
-                <Text style={styles.cardSectionTitle}>Top Selling Products</Text>
-                <Pressable onPress={() => router.push('/(tabs)/marketplace')}>
-                  <Text style={styles.seeAllText}>View all products ›</Text>
-                </Pressable>
+            {users.filter((u) => u.isStaff || u.isManager).map((s) => (
+              <View key={s.id} style={styles.userCard}>
+                <View style={styles.userCardHeader}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.userNameText}>{s.displayName}</Text>
+                    <Text style={styles.userEmailText}>{s.jobTitle || 'Staff Member'} • {s.department || 'Operations'}</Text>
+                  </View>
+                  {s.isManager ? (
+                    <Text style={[styles.roleTagPill, { backgroundColor: '#FEF3C7', color: '#D97706' }]}>Manager</Text>
+                  ) : (
+                    <Text style={[styles.roleTagPill, { backgroundColor: '#F3E8FF', color: '#9333EA' }]}>Staff</Text>
+                  )}
+                </View>
               </View>
+            ))}
+          </View>
+        )}
 
-              {topProducts.length === 0 ? (
-                <Text style={styles.emptyText}>No products added to database yet.</Text>
-              ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-                  {topProducts.map((p) => (
-                    <View key={p.id} style={styles.topProdCard}>
-                      <View style={[styles.topProdIconBox, { backgroundColor: p.color + '15' }]}>
-                        <Ionicons name={p.icon} size={28} color={p.color} />
-                      </View>
-                      <Text style={styles.topProdTitle} numberOfLines={1}>{p.title}</Text>
-                      <Text style={styles.topProdSold}>{p.sold}</Text>
-                      <Text style={styles.topProdRevenue}>{p.revenue}</Text>
-                    </View>
-                  ))}
-                </ScrollView>
-              )}
-            </View>
+        {/* SECTION D: HEALTHCARE MANAGEMENT */}
+        {activeTab === 'HEALTHCARE' && (
+          <View style={{ gap: 14 }}>
+            <Text style={styles.sectionHeading}>Healthcare Bookings & Care Reports</Text>
+            {healthcareManagement.requests.map((req) => (
+              <View key={req.id} style={styles.userCard}>
+                <View style={styles.userCardHeader}>
+                  <Text style={styles.jobRefText}>#{req.reference}</Text>
+                  <Text style={styles.statusPillText}>{req.status}</Text>
+                </View>
+                <Text style={styles.userNameText}>{req.serviceTitle}</Text>
+                <Text style={styles.userEmailText}>Client: {req.clientName} • Provider: {req.assignedProviderName}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* SECTION E: MARKETPLACE */}
+        {activeTab === 'MARKETPLACE' && (
+          <View style={{ gap: 14 }}>
+            <Text style={styles.sectionHeading}>Marketplace Orders & Products</Text>
+            {marketplace.orders.map((ord) => (
+              <View key={ord.id} style={styles.userCard}>
+                <Text style={styles.userNameText}>Order #{ord.reference}</Text>
+                <Text style={styles.userEmailText}>Client: {ord.clientName} • Total: {formatKobo(ord.totalKobo)}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* SECTION F: COMMUNITY & ELEVATE */}
+        {activeTab === 'COMMUNITY' && (
+          <View style={{ gap: 14 }}>
+            <Text style={styles.sectionHeading}>Nurses Community & GILEO Elevate</Text>
+            <Text style={styles.userEmailText}>Conversations: {community.conversationsCount} • Elevate Modules: {community.elevateModulesCount}</Text>
+            <TouchableOpacity
+              style={styles.createStaffBtn}
+              onPress={() => router.push('/(tabs)/community')}
+            >
+              <Ionicons name="chatbubbles" size={16} color="#FFFFFF" />
+              <Text style={styles.createStaffBtnText}>Open Community & Elevate Hub</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* SECTION G & H: AUDIT LOGS & SETTINGS */}
+        {activeTab === 'AUDIT' && (
+          <View style={{ gap: 12 }}>
+            <Text style={styles.sectionHeading}>System Audit Logs & Platform Activity</Text>
+            {auditLogs.map((log) => (
+              <View key={log.id} style={styles.auditLogCard}>
+                <View style={styles.cardHeaderRow}>
+                  <Text style={styles.auditActionText}>{log.action}</Text>
+                  <Text style={styles.auditTimeText}>{new Date(log.createdAt).toLocaleTimeString()}</Text>
+                </View>
+                <Text style={styles.auditDetailsText}>{log.details}</Text>
+                <Text style={styles.auditActorText}>Actor: {log.actorName}</Text>
+              </View>
+            ))}
           </View>
         )}
       </ScrollView>
 
-      {/* Real Date Range Filter Modal */}
-      <Modal visible={showDateModal} animationType="slide" onRequestClose={() => setShowDateModal(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#FFFFFF', padding: 20, gap: 16 }}>
-          <View style={styles.dateModalHeader}>
-            <Text style={{ fontSize: 18, fontWeight: '800', color: '#0F172A' }}>Select Date Range</Text>
-            <Pressable style={styles.circleBtn} onPress={() => setShowDateModal(false)}>
-              <Ionicons name="close" size={20} color="#0F172A" />
-            </Pressable>
-          </View>
+      {/* MODAL: Manage User Verification & Roles */}
+      <Modal visible={Boolean(selectedUser)} transparent animationType="slide" onRequestClose={() => setSelectedUser(null)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setSelectedUser(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Manage User Roles & Verification</Text>
+              <TouchableOpacity onPress={() => setSelectedUser(null)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
 
-          <Text style={{ fontSize: 13, color: '#64748B' }}>Filter all analytics metrics across your selected timeframe:</Text>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+              <Text style={styles.modalUserName}>{selectedUser?.displayName}</Text>
+              <Text style={styles.modalUserEmail}>{selectedUser?.email}</Text>
 
-          <View style={{ gap: 10 }}>
-            {DATE_OPTIONS.map((opt) => {
-              const isSelected = dateFilter === opt;
-              return (
-                <Pressable
-                  key={opt}
-                  onPress={() => handleSelectDateFilter(opt)}
-                  style={[styles.dateOptionCard, isSelected && styles.dateOptionCardActive]}
+              <View style={styles.toggleRow}>
+                <Text style={styles.toggleLabel}>Verified Professional</Text>
+                <TouchableOpacity
+                  style={[styles.toggleBtn, selectedUser?.isVerifiedProfessional && styles.toggleBtnActive]}
+                  onPress={() => handleToggleVerification('isVerifiedProfessional', selectedUser?.isVerifiedProfessional)}
+                  disabled={isTogglingVerification}
                 >
-                  <Ionicons name="calendar-outline" size={18} color={isSelected ? '#F10505' : '#64748B'} />
-                  <Text style={[styles.dateOptionText, isSelected && styles.dateOptionTextActive]}>{opt}</Text>
-                  {isSelected && <Ionicons name="checkmark-circle" size={18} color="#F10505" />}
-                </Pressable>
-              );
-            })}
+                  <Text style={styles.toggleBtnText}>{selectedUser?.isVerifiedProfessional ? 'ENABLED' : 'DISABLED'}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.toggleRow}>
+                <Text style={styles.toggleLabel}>Healthcare Provider</Text>
+                <TouchableOpacity
+                  style={[styles.toggleBtn, selectedUser?.isHealthcareProvider && styles.toggleBtnActive]}
+                  onPress={() => handleToggleVerification('isHealthcareProvider', selectedUser?.isHealthcareProvider)}
+                  disabled={isTogglingVerification}
+                >
+                  <Text style={styles.toggleBtnText}>{selectedUser?.isHealthcareProvider ? 'ENABLED' : 'DISABLED'}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.toggleRow}>
+                <Text style={styles.toggleLabel}>Internal Staff Member</Text>
+                <TouchableOpacity
+                  style={[styles.toggleBtn, selectedUser?.isStaff && styles.toggleBtnActive]}
+                  onPress={() => handleToggleVerification('isStaff', selectedUser?.isStaff)}
+                  disabled={isTogglingVerification}
+                >
+                  <Text style={styles.toggleBtnText}>{selectedUser?.isStaff ? 'ENABLED' : 'DISABLED'}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.toggleRow}>
+                <Text style={styles.toggleLabel}>Department Head / Manager</Text>
+                <TouchableOpacity
+                  style={[styles.toggleBtn, selectedUser?.isManager && styles.toggleBtnActive]}
+                  onPress={() => handleToggleVerification('isManager', selectedUser?.isManager)}
+                  disabled={isTogglingVerification}
+                >
+                  <Text style={styles.toggleBtnText}>{selectedUser?.isManager ? 'ENABLED' : 'DISABLED'}</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
           </View>
-        </SafeAreaView>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* MODAL: Create Staff Account */}
+      <Modal visible={showCreateStaffModal} transparent animationType="slide" onRequestClose={() => setShowCreateStaffModal(false)}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setShowCreateStaffModal(false)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Create Staff / Manager Account</Text>
+              <TouchableOpacity onPress={() => setShowCreateStaffModal(false)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
+              <Text style={styles.inputLabel}>Staff Email *</Text>
+              <TextInput
+                value={staffEmail}
+                onChangeText={setStaffEmail}
+                placeholder="staff@gileomedicals.com"
+                placeholderTextColor="#94A3B8"
+                autoCapitalize="none"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Full Name *</Text>
+              <TextInput
+                value={staffName}
+                onChangeText={setStaffName}
+                placeholder="Full Name"
+                placeholderTextColor="#94A3B8"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Assigned Department</Text>
+              <TextInput
+                value={staffDept}
+                onChangeText={setStaffDept}
+                placeholder="Operations, Healthcare Coordination, Finance, HR..."
+                placeholderTextColor="#94A3B8"
+                style={styles.modalInput}
+              />
+
+              <Text style={styles.inputLabel}>Job Title</Text>
+              <TextInput
+                value={staffJobTitle}
+                onChangeText={setStaffJobTitle}
+                placeholder="Operations Officer / Clinical Coordinator"
+                placeholderTextColor="#94A3B8"
+                style={styles.modalInput}
+              />
+
+              <View style={styles.toggleRow}>
+                <Text style={styles.toggleLabel}>Appoint as Manager / Department Head</Text>
+                <TouchableOpacity
+                  style={[styles.toggleBtn, isAppointingManager && styles.toggleBtnActive]}
+                  onPress={() => setIsAppointingManager(!isAppointingManager)}
+                >
+                  <Text style={styles.toggleBtnText}>{isAppointingManager ? 'YES' : 'NO'}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.submitActionBtn, isSubmittingStaff && { opacity: 0.7 }]}
+                onPress={handleCreateStaffAccount}
+                disabled={isSubmittingStaff}
+              >
+                {isSubmittingStaff ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.submitActionBtnText}>Create / Upgrade Account</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -586,402 +571,341 @@ export function AdminDashboardView() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#F6F7F9',
+    backgroundColor: '#F8FAFC',
   },
-  networkErrorBanner: {
+  centerLoading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  loadingText: {
+    fontSize: 14,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  execHeaderCard: {
+    backgroundColor: colors.primary,
+    borderRadius: 22,
+    padding: 20,
+  },
+  execHeaderTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#3F0106',
+    gap: 14,
+  },
+  execIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  execTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  execSub: {
+    color: '#FFFFFF',
+    opacity: 0.9,
+    fontSize: 12,
+  },
+  tabRow: {
     gap: 8,
   },
-  networkErrorText: {
+  tabPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  tabPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  tabPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  tabPillTextActive: {
+    color: '#FFFFFF',
+  },
+  financeHeroCard: {
+    backgroundColor: colors.primary,
+    borderRadius: 20,
+    padding: 20,
+    gap: 8,
+  },
+  financeHeroLabel: {
+    color: '#FFFFFF',
+    opacity: 0.85,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  financeHeroAmount: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  financeMetricsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  financeMetricSub: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
-    flex: 1,
   },
-  retryBtn: {
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: '45%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 14,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  statNumber: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  statLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '600',
+  },
+  chartBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  sectionHeading: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  sectionHeaderBetween: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  userCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  userCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  userNameText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  userEmailText: {
+    fontSize: 12,
+    color: '#64748B',
+  },
+  manageUserBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: colors.primarySoft,
   },
-  retryBtnText: {
-    color: '#F10505',
+  manageUserBtnText: {
     fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 4,
+  },
+  roleTagPill: {
+    fontSize: 10,
     fontWeight: '800',
+    color: colors.primary,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
   },
-  topHeaderContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    gap: 10,
-  },
-  topHeaderMainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerSubTitle: {
-    color: '#64748B',
-    fontSize: 12,
-  },
-  headerTitle: {
-    color: '#0F172A',
-    fontSize: 22,
-    fontWeight: '800',
-  },
-  headerRightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  dateSubRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  dateRangePill: {
+  createStaffBtn: {
+    backgroundColor: colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  dateRangeText: {
-    color: '#64748B',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  notifBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  notifBadge: {
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: 4,
-    borderRadius: 9,
-    backgroundColor: '#F10505',
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-  },
-  notifBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: '800',
-  },
-  avatarCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F10505',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 96,
-  },
-  metricsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  metricCard: {
-    flex: 1,
-    minWidth: 150,
-    padding: 14,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    gap: 6,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 8,
-    elevation: 1,
-  },
-  metricHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metricLabel: {
-    color: '#64748B',
-    fontSize: 11,
-    fontWeight: '600',
-    flex: 1,
-  },
-  iconCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  metricValue: {
-    color: '#0F172A',
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  growthBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  growthText: {
-    color: '#059669',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  middleRowCard: {
-    padding: 16,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    gap: 12,
-  },
-  chartHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  cardSectionTitle: {
-    color: '#0F172A',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  chartMainVal: {
-    color: '#0F172A',
-    fontSize: 17,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  periodSwitcherPill: {
-    flexDirection: 'row',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 999,
-    padding: 3,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  periodBtn: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  periodBtnActive: {
-    backgroundColor: '#3F0106',
-  },
-  periodBtnText: {
-    color: '#64748B',
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  periodBtnTextActive: {
-    color: '#FFFFFF',
-  },
-  cardSection: {
-    padding: 16,
-    borderRadius: 24,
-    backgroundColor: '#FFFFFF',
-    gap: 12,
-  },
-  cardSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  seeAllText: {
-    color: '#F10505',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  alertItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: '#F8FAFC',
-    gap: 10,
-  },
-  alertIconSquare: {
-    width: 36,
-    height: 36,
+    paddingVertical: 8,
     borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  alertTitle: {
-    color: '#0F172A',
-    fontSize: 13,
+  createStaffBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
     fontWeight: '700',
   },
-  alertSub: {
-    color: '#64748B',
-    fontSize: 11,
-  },
-  alertBadgePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#FEF3C7',
-  },
-  alertBadgeText: {
-    color: '#B45309',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  orderItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    gap: 8,
-  },
-  orderRefText: {
-    color: '#0F172A',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  orderCustomerText: {
-    color: '#64748B',
-    fontSize: 11,
-  },
-  orderAmountText: {
-    color: '#0F172A',
+  jobRefText: {
     fontSize: 12,
     fontWeight: '800',
+    color: colors.primary,
   },
-  orderStatusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  orderStatusText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  donutRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flexWrap: 'wrap',
-  },
-  segmentLegendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  legendLabel: {
-    color: '#0F172A',
+  statusPillText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
+    color: '#475569',
   },
-  topProdCard: {
-    width: 140,
-    padding: 12,
-    borderRadius: 18,
-    backgroundColor: '#F8FAFC',
+  auditLogCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 14,
     gap: 4,
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  topProdIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  topProdTitle: {
-    color: '#0F172A',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  topProdSold: {
-    color: '#64748B',
-    fontSize: 10,
-  },
-  topProdRevenue: {
-    color: '#F10505',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  emptyText: {
-    color: '#94A3B8',
-    fontSize: 12,
-    textAlign: 'center',
-    paddingVertical: 16,
-  },
-  dateModalHeader: {
+  cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  circleBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#F8FAFC',
-    alignItems: 'center',
-    justifyContent: 'center',
+  auditActionText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primary,
   },
-  dateOptionCard: {
+  auditTimeText: {
+    fontSize: 11,
+    color: '#94A3B8',
+  },
+  auditDetailsText: {
+    fontSize: 12,
+    color: '#0F172A',
+  },
+  auditActorText: {
+    fontSize: 11,
+    color: '#64748B',
+    fontStyle: 'italic',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    justifyContent: 'flex-end',
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    maxHeight: '85%',
+    gap: 14,
+  },
+  modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: 16,
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  modalUserName: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  modalUserEmail: {
+    fontSize: 12,
+    color: '#64748B',
+    marginBottom: 6,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  toggleLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  toggleBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  toggleBtnActive: {
+    backgroundColor: colors.primary,
+  },
+  toggleBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  inputLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  modalInput: {
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    gap: 12,
-  },
-  dateOptionCardActive: {
-    backgroundColor: '#FDF2F2',
-    borderColor: '#F10505',
-  },
-  dateOptionText: {
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 13,
     color: '#0F172A',
+  },
+  submitActionBtn: {
+    backgroundColor: colors.primary,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  submitActionBtnText: {
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
-    flex: 1,
-  },
-  dateOptionTextActive: {
-    color: '#F10505',
-    fontWeight: '800',
   },
 });
