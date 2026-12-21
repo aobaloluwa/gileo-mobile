@@ -286,13 +286,13 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             />
           </View>
 
-          {/* CUSTOMER-SERVICES-STYLE EXECUTIVE MANAGEMENT NAVIGATION CARDS (B through H) */}
+          {/* CUSTOMER-SERVICES-STYLE EXECUTIVE MANAGEMENT NAVIGATION CARDS LINKED TO DEDICATED PAGES (B through H) */}
           <Text style={styles.sectionHeading}>Executive Management & Control</Text>
           <View style={{ gap: 12 }}>
             {/* B. User Management */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => setActiveTab('USERS')}
+              onPress={() => router.push('/admin/users')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
@@ -310,7 +310,7 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             {/* C. Staff and Management */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => setActiveTab('STAFF')}
+              onPress={() => router.push('/admin/staff')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
@@ -328,7 +328,7 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             {/* D. Healthcare Management */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => setActiveTab('HEALTHCARE')}
+              onPress={() => router.push('/admin/healthcare')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
@@ -346,7 +346,7 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             {/* E. Marketplace Management */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => setActiveTab('MARKETPLACE')}
+              onPress={() => router.push('/admin/marketplace')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
@@ -382,7 +382,7 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             {/* G. Finance and Reporting */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => setActiveTab('FINANCE')}
+              onPress={() => router.push('/admin/finance')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
@@ -400,7 +400,7 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             {/* H. System Administration */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => setActiveTab('AUDIT')}
+              onPress={() => router.push('/admin/audit')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
@@ -416,157 +416,6 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* DEDICATED FULL SCREEN SEPARATE PAGE MODAL FOR MANAGEMENT SECTIONS (B through H) */}
-        <Modal
-          visible={activeTab !== 'OVERVIEW'}
-          animationType="slide"
-          onRequestClose={() => setActiveTab('OVERVIEW')}
-        >
-          <SafeAreaView style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-            {/* Top Back Header Bar */}
-            <View style={styles.detailHeaderBar}>
-              <TouchableOpacity
-                style={styles.detailBackBtn}
-                onPress={() => setActiveTab('OVERVIEW')}
-              >
-                <Ionicons name="arrow-back" size={20} color={colors.primary} />
-                <Text style={styles.detailBackBtnText}>Back to Overview</Text>
-              </TouchableOpacity>
-
-              <Text style={styles.detailHeaderTitle}>
-                {activeTab === 'USERS' ? 'User Management' : activeTab === 'STAFF' ? 'Staff & Manager Control' : activeTab === 'HEALTHCARE' ? 'Healthcare Management' : activeTab === 'MARKETPLACE' ? 'Marketplace Control' : activeTab === 'FINANCE' ? 'Finance & Reporting' : 'System Administration'}
-              </Text>
-            </View>
-
-            <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
-              {/* SECTION B: USER MANAGEMENT */}
-              {activeTab === 'USERS' && (
-                <View style={{ gap: 14 }}>
-                  <Text style={styles.sectionHeading}>Registered Users & Verification</Text>
-                  {users.map((u) => (
-                    <View key={u.id} style={styles.userCard}>
-                      <View style={styles.userCardHeader}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.userNameText}>{u.displayName}</Text>
-                          <Text style={styles.userEmailText}>{u.email}</Text>
-                        </View>
-                        <TouchableOpacity
-                          style={styles.manageUserBtn}
-                          onPress={() => setSelectedUser(u)}
-                        >
-                          <Ionicons name="settings-outline" size={16} color={colors.primary} />
-                          <Text style={styles.manageUserBtnText}>Manage Roles</Text>
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Flags Badges */}
-                      <View style={styles.badgesRow}>
-                        <Text style={styles.roleTagPill}>ROLE: {u.role}</Text>
-                        {u.isVerifiedProfessional && <Text style={[styles.roleTagPill, { backgroundColor: '#DBEAFE', color: '#2563EB' }]}>Verified Pro</Text>}
-                        {u.isHealthcareProvider && <Text style={[styles.roleTagPill, { backgroundColor: '#DCFCE7', color: '#16A34A' }]}>Healthcare Provider</Text>}
-                        {u.isStaff && <Text style={[styles.roleTagPill, { backgroundColor: '#F3E8FF', color: '#9333EA' }]}>Staff</Text>}
-                        {u.isManager && <Text style={[styles.roleTagPill, { backgroundColor: '#FEF3C7', color: '#D97706' }]}>Manager</Text>}
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              )}
-
-              {/* SECTION C: STAFF & MANAGEMENT */}
-              {activeTab === 'STAFF' && (
-                <View style={{ gap: 14 }}>
-                  <View style={styles.sectionHeaderBetween}>
-                    <Text style={styles.sectionHeading}>Staff & Department Heads</Text>
-                    <TouchableOpacity
-                      style={styles.createStaffBtn}
-                      onPress={() => setShowCreateStaffModal(true)}
-                    >
-                      <Ionicons name="add-circle" size={16} color="#FFFFFF" />
-                      <Text style={styles.createStaffBtnText}>+ Create Staff / Manager</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {users.filter((u) => u.isStaff || u.isManager).map((s) => (
-                    <View key={s.id} style={styles.userCard}>
-                      <View style={styles.userCardHeader}>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.userNameText}>{s.displayName}</Text>
-                          <Text style={styles.userEmailText}>{s.jobTitle || 'Staff Member'} • {s.department || 'Operations'}</Text>
-                        </View>
-                        {s.isManager ? (
-                          <Text style={[styles.roleTagPill, { backgroundColor: '#FEF3C7', color: '#D97706' }]}>Manager</Text>
-                        ) : (
-                          <Text style={[styles.roleTagPill, { backgroundColor: '#F3E8FF', color: '#9333EA' }]}>Staff</Text>
-                        )}
-                      </View>
-                    </View>
-                  ))}
-                </View>
-              )}
-
-              {/* SECTION D: HEALTHCARE MANAGEMENT */}
-              {activeTab === 'HEALTHCARE' && (
-                <View style={{ gap: 14 }}>
-                  <Text style={styles.sectionHeading}>Healthcare Bookings & Care Reports</Text>
-                  {healthcareManagement.requests.map((req) => (
-                    <View key={req.id} style={styles.userCard}>
-                      <View style={styles.userCardHeader}>
-                        <Text style={styles.jobRefText}>#{req.reference}</Text>
-                        <Text style={styles.statusPillText}>{req.status}</Text>
-                      </View>
-                      <Text style={styles.userNameText}>{req.serviceTitle}</Text>
-                      <Text style={styles.userEmailText}>Client: {req.clientName} • Provider: {req.assignedProviderName}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-
-              {/* SECTION E: MARKETPLACE */}
-              {activeTab === 'MARKETPLACE' && (
-                <View style={{ gap: 14 }}>
-                  <Text style={styles.sectionHeading}>Marketplace Orders & Products</Text>
-                  {marketplace.orders.map((ord) => (
-                    <View key={ord.id} style={styles.userCard}>
-                      <Text style={styles.userNameText}>Order #{ord.reference}</Text>
-                      <Text style={styles.userEmailText}>Client: {ord.clientName} • Total: {formatKobo(ord.totalKobo)}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-
-              {/* SECTION G: FINANCE & REPORTING */}
-              {activeTab === 'FINANCE' && (
-                <View style={{ gap: 14 }}>
-                  <Text style={styles.sectionHeading}>Financial Records & Profit Overview</Text>
-                  <View style={styles.financeHeroCard}>
-                    <Text style={styles.financeHeroLabel}>Total Revenue: {formatKobo(overview.totalRevenueKobo)}</Text>
-                    <Text style={styles.financeHeroLabel}>Expenses: {formatKobo(overview.estimatedExpensesKobo)}</Text>
-                    <Text style={styles.financeHeroLabel}>Net Profit: {formatKobo(overview.estimatedProfitKobo)}</Text>
-                  </View>
-                </View>
-              )}
-
-              {/* SECTION H: AUDIT LOGS & SETTINGS */}
-              {activeTab === 'AUDIT' && (
-                <View style={{ gap: 12 }}>
-                  <Text style={styles.sectionHeading}>System Audit Logs & Platform Activity</Text>
-                  {auditLogs.map((log) => (
-                    <View key={log.id} style={styles.auditLogCard}>
-                      <View style={styles.cardHeaderRow}>
-                        <Text style={styles.auditActionText}>{log.action}</Text>
-                        <Text style={styles.auditTimeText}>{new Date(log.createdAt).toLocaleTimeString()}</Text>
-                      </View>
-                      <Text style={styles.auditDetailsText}>{log.details}</Text>
-                      <Text style={styles.auditActorText}>Actor: {log.actorName}</Text>
-                    </View>
-                  ))}
-                </View>
-              )}
-            </ScrollView>
-          </SafeAreaView>
-        </Modal>
-
       {/* MODAL: Manage User Verification & Roles */}
       <Modal visible={Boolean(selectedUser)} transparent animationType="slide" onRequestClose={() => setSelectedUser(null)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
