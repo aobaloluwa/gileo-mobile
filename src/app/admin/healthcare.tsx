@@ -100,10 +100,17 @@ export default function HealthcareManagementScreen() {
   const [serviceStatus, setServiceStatus] = useState('PUBLISHED');
   const [isSavingService, setIsSavingService] = useState(false);
 
-  // Modal State: Assign Provider to Booking
+  // Modal State: Assign Provider/Nurse
   const [assigningBooking, setAssigningBooking] = useState<RequestItem | null>(null);
+  const [nurseSearchQuery, setNurseSearchQuery] = useState('');
   const [selectedProviderId, setSelectedProviderId] = useState('');
   const [isAssigning, setIsAssigning] = useState(false);
+
+  const filteredProviders = providers.filter((p) => {
+    if (!nurseSearchQuery.trim()) return true;
+    const q = nurseSearchQuery.toLowerCase().trim();
+    return p.displayName.toLowerCase().includes(q) || p.email.toLowerCase().includes(q);
+  });
 
   // Modal State: View Care Report
   const [viewingReport, setViewingReport] = useState<CareReportItem | null>(null);
@@ -671,36 +678,76 @@ export default function HealthcareManagementScreen() {
           <Pressable style={{ flex: 1 }} onPress={() => setAssigningBooking(null)} />
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Assign Healthcare Provider</Text>
+              <Text style={styles.modalTitle}>Assign Healthcare Provider / Nurse</Text>
               <TouchableOpacity onPress={() => setAssigningBooking(null)}>
                 <Ionicons name="close" size={24} color="#64748B" />
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12 }}>
               <Text style={{ fontSize: 14, fontWeight: '800', color: '#0F172A' }}>
                 Booking #{assigningBooking?.reference} - {assigningBooking?.serviceTitle}
               </Text>
 
-              <Text style={styles.inputLabel}>Select Approved Healthcare Nurse *</Text>
-              <View style={{ gap: 8 }}>
-                {providers.map((p) => (
-                  <TouchableOpacity
-                    key={p.id}
-                    style={[styles.providerOptionCard, selectedProviderId === p.id && styles.providerOptionCardActive]}
-                    onPress={() => setSelectedProviderId(p.id)}
-                  >
-                    <Ionicons
-                      name={selectedProviderId === p.id ? 'checkmark-circle' : 'ellipse-outline'}
-                      size={20}
-                      color={selectedProviderId === p.id ? colors.primary : '#CBD5E1'}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.providerNameText}>{p.displayName}</Text>
-                      <Text style={styles.providerEmailText}>{p.email}</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
+              <Text style={styles.inputLabel}>Select Approved Healthcare Nurse ({providers.length} Available) *</Text>
+
+              {/* Nurse Search Input */}
+              <View style={styles.nurseSearchBox}>
+                <Ionicons name="search-outline" size={16} color="#64748B" />
+                <TextInput
+                  value={nurseSearchQuery}
+                  onChangeText={setNurseSearchQuery}
+                  placeholder="Type to search nurse by name or email..."
+                  placeholderTextColor="#94A3B8"
+                  style={styles.nurseSearchInput}
+                />
+                {nurseSearchQuery.length > 0 && (
+                  <Pressable onPress={() => setNurseSearchQuery('')} hitSlop={8}>
+                    <Ionicons name="close-circle" size={16} color="#64748B" />
+                  </Pressable>
+                )}
+              </View>
+
+              {/* Nurse Selection Radio List */}
+              <View style={{ maxHeight: 220, marginTop: 2 }}>
+                <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ maxHeight: 220 }}>
+                  <View style={{ gap: 8 }}>
+                    {filteredProviders.length === 0 ? (
+                      <Text style={{ fontSize: 12, color: '#64748B', fontStyle: 'italic', paddingVertical: 12, textAlign: 'center' }}>
+                        No approved healthcare nurses found matching "{nurseSearchQuery}".
+                      </Text>
+                    ) : (
+                      filteredProviders.map((p) => {
+                        const isSelected = selectedProviderId === p.id;
+                        return (
+                          <TouchableOpacity
+                            key={p.id}
+                            style={[styles.providerOptionCard, isSelected && styles.providerOptionCardActive]}
+                            onPress={() => setSelectedProviderId(p.id)}
+                            activeOpacity={0.7}
+                          >
+                            <Ionicons
+                              name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
+                              size={20}
+                              color={isSelected ? colors.primary : '#CBD5E1'}
+                            />
+                            <View style={{ flex: 1 }}>
+                              <Text style={[styles.providerNameText, isSelected && { color: colors.primary }]}>
+                                {p.displayName}
+                              </Text>
+                              <Text style={styles.providerEmailText}>{p.email}</Text>
+                            </View>
+                            {isSelected && (
+                              <View style={styles.selectedCheckBadge}>
+                                <Text style={styles.selectedCheckBadgeText}>SELECTED</Text>
+                              </View>
+                            )}
+                          </TouchableOpacity>
+                        );
+                      })
+                    )}
+                  </View>
+                </ScrollView>
               </View>
 
               <TouchableOpacity
@@ -984,6 +1031,33 @@ const styles = StyleSheet.create({
   submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   providerOptionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, padding: 12 },
   providerOptionCardActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+  nurseSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    height: 38,
+    gap: 6,
+  },
+  nurseSearchInput: {
+    flex: 1,
+    fontSize: 12,
+    color: '#0F172A',
+  },
+  selectedCheckBadge: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  selectedCheckBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+  },
   providerNameText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
   providerEmailText: { fontSize: 12, color: '#64748B' },
   reportBox: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, gap: 4, borderWidth: 1, borderColor: '#E2E8F0' },
