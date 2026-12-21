@@ -52,13 +52,17 @@ function getCategoryName(prod: any): string {
   return 'Gileo Products';
 }
 
-function getImageUrl(prod: any): string {
-  if (!prod) return '';
-  if (typeof prod.coverImage === 'string' && prod.coverImage.trim()) return prod.coverImage.trim();
-  if (Array.isArray(prod.images) && prod.images.length > 0 && typeof prod.images[0] === 'string') return prod.images[0];
-  if (typeof prod.images === 'object' && Array.isArray(prod.images?.urls) && prod.images.urls.length > 0) return prod.images.urls[0];
-  if (typeof prod.imageUrl === 'string') return prod.imageUrl;
-  return '';
+function getAllImageUrls(prod: any): string[] {
+  if (!prod) return [];
+  if (Array.isArray(prod.images) && prod.images.length > 0) {
+    return prod.images.filter((img: any) => typeof img === 'string' && img.trim().length > 0);
+  }
+  if (typeof prod.images === 'object' && Array.isArray(prod.images?.urls)) {
+    return prod.images.urls.filter((img: any) => typeof img === 'string' && img.trim().length > 0);
+  }
+  if (typeof prod.coverImage === 'string' && prod.coverImage.trim()) return [prod.coverImage.trim()];
+  if (typeof prod.imageUrl === 'string' && prod.imageUrl.trim()) return [prod.imageUrl.trim()];
+  return [];
 }
 
 export default function MarketplaceManagementScreen() {
@@ -79,7 +83,7 @@ export default function MarketplaceManagementScreen() {
   const [prodPriceNaira, setProdPriceNaira] = useState('');
   const [prodStock, setProdStock] = useState('20');
   const [prodDesc, setProdDesc] = useState('');
-  const [prodImageUrl, setProdImageUrl] = useState('');
+  const [prodImages, setProdImages] = useState<string[]>([]);
   const [prodStatus, setProdStatus] = useState('PUBLISHED');
   const [isSavingProduct, setIsSavingProduct] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -135,6 +139,7 @@ export default function MarketplaceManagementScreen() {
         const asset = result.assets[0];
         setIsUploadingImage(true);
 
+        let uploadedUrl = asset.uri;
         if (asset.base64) {
           const base64Data = `data:image/jpeg;base64,${asset.base64}`;
           try {
@@ -143,20 +148,23 @@ export default function MarketplaceManagementScreen() {
               body: JSON.stringify({ file: base64Data }),
             });
             if (uploadRes?.url) {
-              setProdImageUrl(uploadRes.url);
-              Alert.alert('Cloudinary Upload Success', 'Product image uploaded to Cloudinary successfully.');
-              return;
+              uploadedUrl = uploadRes.url;
             }
           } catch {}
         }
-        // Fallback URI
-        setProdImageUrl(asset.uri);
+
+        setProdImages((prev) => [...prev, uploadedUrl]);
+        Alert.alert('Image Uploaded', 'Product image added successfully.');
       }
     } catch (err: any) {
-      Alert.alert('Image Picker Error', err?.message || 'Could not pick product image.');
+      Alert.alert('Image Upload Error', err?.message || 'Could not upload product image.');
     } finally {
       setIsUploadingImage(false);
     }
+  };
+
+  const removeImageAt = (index: number) => {
+    setProdImages((prev) => prev.filter((_, i) => i !== index));
   };
 
   const openNewProductModal = () => {
@@ -176,7 +184,7 @@ export default function MarketplaceManagementScreen() {
     setProdPriceNaira('15000');
     setProdStock('20');
     setProdDesc('');
-    setProdImageUrl('');
+    setProdImages([]);
     setProdStatus('PUBLISHED');
   };
 
@@ -189,7 +197,7 @@ export default function MarketplaceManagementScreen() {
     setProdPriceNaira(Math.round((prod.priceKobo || 0) / 100).toString());
     setProdStock((prod.stock ?? 20).toString());
     setProdDesc(prod.description || '');
-    setProdImageUrl(getImageUrl(prod));
+    setProdImages(getAllImageUrls(prod));
     setProdStatus(prod.status || 'PUBLISHED');
   };
 
@@ -214,8 +222,8 @@ export default function MarketplaceManagementScreen() {
         stock: stockNum,
         description: prodDesc.trim() || 'Premium Gileo medical supply product.',
         status: prodStatus,
-        images: prodImageUrl.trim() ? [prodImageUrl.trim()] : [],
-        coverImage: prodImageUrl.trim() || undefined,
+        images: prodImages,
+        coverImage: prodImages[0] || undefined,
       };
 
       if (isNewProduct) {
@@ -345,7 +353,7 @@ export default function MarketplaceManagementScreen() {
             </View>
 
             {products.map((prod) => {
-              const imgUrl = getImageUrl(prod);
+              const allImgs = getAllImageUrls(prod);
 
               return (
                 <View key={prod.id} style={styles.productCard}>
@@ -371,20 +379,24 @@ export default function MarketplaceManagementScreen() {
                     </View>
                   </View>
 
-                  {/* Product Title + Image Row */}
-                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    {imgUrl ? (
-                      <Image source={{ uri: imgUrl }} style={styles.productThumbnail} />
+                  {/* Multi-Image Gallery Strip / Title Row */}
+                  <View style={{ gap: 8 }}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.productTitleText}>{prod.title}</Text>
+                      <Text style={styles.priceTagText}>{formatKobo(prod.priceKobo)}</Text>
+                    </View>
+
+                    {allImgs.length > 0 ? (
+                      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+                        {allImgs.map((imgUri, idx) => (
+                          <Image key={idx} source={{ uri: imgUri }} style={styles.productGalleryThumb} />
+                        ))}
+                      </ScrollView>
                     ) : (
                       <View style={styles.productIconCircle}>
                         <Ionicons name="bag-handle" size={20} color={colors.primary} />
                       </View>
                     )}
-
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={styles.productTitleText}>{prod.title}</Text>
-                      <Text style={styles.priceTagText}>{formatKobo(prod.priceKobo)}</Text>
-                    </View>
                   </View>
 
                   {prod.description && <Text style={styles.productDescText}>{prod.description}</Text>}
@@ -393,7 +405,7 @@ export default function MarketplaceManagementScreen() {
                   <View style={styles.productActionsRow}>
                     <TouchableOpacity style={styles.editBtn} onPress={() => openEditProductModal(prod)}>
                       <Ionicons name="create-outline" size={16} color={colors.primary} />
-                      <Text style={styles.editBtnText}>Edit Product & Stock</Text>
+                      <Text style={styles.editBtnText}>Edit Product & Images</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteProduct(prod.id)}>
@@ -532,9 +544,9 @@ export default function MarketplaceManagementScreen() {
                 multiline
               />
 
-              {/* Cloudinary Upload & Image URL Input */}
-              <Text style={styles.inputLabel}>Product Image (Cloudinary / Image URL)</Text>
-              <View style={{ gap: 8 }}>
+              {/* Multi-Image Upload & Multi-Image Gallery Grid */}
+              <Text style={styles.inputLabel}>Product Images ({prodImages.length} Uploaded)</Text>
+              <View style={{ gap: 10 }}>
                 <TouchableOpacity
                   style={[styles.uploadImageBtn, isUploadingImage && { opacity: 0.6 }]}
                   onPress={handlePickAndUploadImage}
@@ -546,27 +558,22 @@ export default function MarketplaceManagementScreen() {
                   ) : (
                     <>
                       <Ionicons name="cloud-upload-outline" size={18} color={colors.primary} />
-                      <Text style={styles.uploadImageBtnText}>Upload Image via Cloudinary</Text>
+                      <Text style={styles.uploadImageBtnText}>+ Add Product Image</Text>
                     </>
                   )}
                 </TouchableOpacity>
 
-                <TextInput
-                  value={prodImageUrl}
-                  onChangeText={setProdImageUrl}
-                  placeholder="Or paste direct Image URL (https://...)"
-                  placeholderTextColor="#94A3B8"
-                  autoCapitalize="none"
-                  style={styles.modalInput}
-                />
-
-                {/* Live Image Preview Box */}
-                {prodImageUrl ? (
-                  <View style={styles.imagePreviewBox}>
-                    <Image source={{ uri: prodImageUrl }} style={styles.imagePreviewPic} />
-                    <TouchableOpacity style={styles.removeImageBtn} onPress={() => setProdImageUrl('')}>
-                      <Ionicons name="close-circle" size={22} color="#EF4444" />
-                    </TouchableOpacity>
+                {/* Multi-Image Preview Gallery Grid */}
+                {prodImages.length > 0 ? (
+                  <View style={styles.multiImageGrid}>
+                    {prodImages.map((uri, idx) => (
+                      <View key={idx} style={styles.multiImageCard}>
+                        <Image source={{ uri }} style={styles.multiImagePic} />
+                        <TouchableOpacity style={styles.removeMultiImgBtn} onPress={() => removeImageAt(idx)}>
+                          <Ionicons name="close-circle" size={20} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
                   </View>
                 ) : null}
               </View>
@@ -709,24 +716,39 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
-  imagePreviewBox: {
-    position: 'relative',
-    width: '100%',
-    height: 120,
+  productGalleryThumb: {
+    width: 60,
+    height: 60,
     borderRadius: 12,
-    overflow: 'hidden',
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  multiImageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
     marginTop: 4,
   },
-  imagePreviewPic: {
+  multiImageCard: {
+    position: 'relative',
+    width: 76,
+    height: 76,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  multiImagePic: {
     width: '100%',
     height: '100%',
     borderRadius: 12,
   },
-  removeImageBtn: {
+  removeMultiImgBtn: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 2,
+    right: 2,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    borderRadius: 10,
   },
 });
