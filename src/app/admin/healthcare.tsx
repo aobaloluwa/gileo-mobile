@@ -115,6 +115,11 @@ export default function HealthcareManagementScreen() {
   // Modal State: View Care Report
   const [viewingReport, setViewingReport] = useState<CareReportItem | null>(null);
 
+  // Bookings Search & Filter State
+  const [bookingSearchQuery, setBookingSearchQuery] = useState('');
+  const [activeBookingFilter, setActiveBookingFilter] = useState<'ALL' | 'SUBMITTED' | 'ASSIGNED' | 'IN_PROGRESS' | 'REPORT_IN' | 'COMPLETED'>('ALL');
+  const [bookingDateSort, setBookingDateSort] = useState<'NEWEST' | 'OLDEST'>('NEWEST');
+
   const fetchHealthcareData = async () => {
     try {
       const res = await apiRequest<any>('/admin/dashboard').catch(() => null);
@@ -288,6 +293,32 @@ export default function HealthcareManagementScreen() {
     }
   };
 
+  const filteredRequests = requests
+    .filter((req) => {
+      if (bookingSearchQuery.trim()) {
+        const q = bookingSearchQuery.toLowerCase().trim();
+        const matchesRef = req.reference.toLowerCase().includes(q);
+        const matchesClient = req.clientName.toLowerCase().includes(q);
+        const matchesService = req.serviceTitle.toLowerCase().includes(q);
+        const matchesNurse = req.assignedProviderName.toLowerCase().includes(q);
+        const matchesStatus = req.status.toLowerCase().includes(q);
+        if (!matchesRef && !matchesClient && !matchesService && !matchesNurse && !matchesStatus) return false;
+      }
+
+      if (activeBookingFilter === 'SUBMITTED') return req.currentStep === 1;
+      if (activeBookingFilter === 'ASSIGNED') return req.currentStep === 2;
+      if (activeBookingFilter === 'IN_PROGRESS') return req.currentStep === 3 || req.currentStep === 4;
+      if (activeBookingFilter === 'REPORT_IN') return req.currentStep === 5;
+      if (activeBookingFilter === 'COMPLETED') return req.currentStep === 6;
+
+      return true;
+    })
+    .sort((a, b) => {
+      const timeA = new Date(a.createdAt).getTime();
+      const timeB = new Date(b.createdAt).getTime();
+      return bookingDateSort === 'NEWEST' ? timeB - timeA : timeA - timeB;
+    });
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Header Bar */}
@@ -390,11 +421,76 @@ export default function HealthcareManagementScreen() {
             ))}
           </View>
         ) : (
-          /* SECTION 2: INCOMING HEALTHCARE ORDERS & BOOKINGS (10-STEP ROADMAP WORKFLOW) */
+          /* SECTION 2: INCOMING HEALTHCARE ORDERS & BOOKINGS (WITH UNCONGESTED SEARCH & FILTERS) */
           <View style={{ gap: 14 }}>
             <Text style={styles.sectionHeading}>Healthcare Assignment Stepper & Booking Oversight</Text>
 
-            {requests.map((req) => {
+            {/* Live Booking Search Input */}
+            <View style={styles.bookingSearchBox}>
+              <Ionicons name="search-outline" size={16} color="#64748B" />
+              <TextInput
+                value={bookingSearchQuery}
+                onChangeText={setBookingSearchQuery}
+                placeholder="Search bookings by reference #, client, service, or nurse..."
+                placeholderTextColor="#94A3B8"
+                style={styles.bookingSearchInput}
+              />
+              {bookingSearchQuery.length > 0 && (
+                <Pressable onPress={() => setBookingSearchQuery('')} hitSlop={8}>
+                  <Ionicons name="close-circle" size={16} color="#64748B" />
+                </Pressable>
+              )}
+            </View>
+
+            {/* Booking Workflow Step Filter Pills */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {[
+                { key: 'ALL', label: `All Bookings (${requests.length})` },
+                { key: 'SUBMITTED', label: `Submitted (${requests.filter((r) => r.currentStep === 1).length})` },
+                { key: 'ASSIGNED', label: `Nurse Assigned (${requests.filter((r) => r.currentStep === 2).length})` },
+                { key: 'IN_PROGRESS', label: `Care In Progress (${requests.filter((r) => r.currentStep === 3 || r.currentStep === 4).length})` },
+                { key: 'REPORT_IN', label: `Report Submitted (${requests.filter((r) => r.currentStep === 5).length})` },
+                { key: 'COMPLETED', label: `Completed (${requests.filter((r) => r.currentStep === 6).length})` },
+              ].map((filter) => (
+                <TouchableOpacity
+                  key={filter.key}
+                  style={[styles.chipPill, activeBookingFilter === filter.key && styles.chipPillActive]}
+                  onPress={() => setActiveBookingFilter(filter.key as any)}
+                >
+                  <Text style={[styles.chipPillText, activeBookingFilter === filter.key && styles.chipPillTextActive]}>
+                    {filter.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* Date Sort Toggle Row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B' }}>
+                Showing {filteredRequests.length} booking(s)
+              </Text>
+
+              <TouchableOpacity
+                style={styles.sortToggleBtn}
+                onPress={() => setBookingDateSort(bookingDateSort === 'NEWEST' ? 'OLDEST' : 'NEWEST')}
+              >
+                <Ionicons name="swap-vertical" size={14} color={colors.primary} />
+                <Text style={styles.sortToggleBtnText}>
+                  Sort: {bookingDateSort === 'NEWEST' ? 'Newest First' : 'Oldest First'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {filteredRequests.length === 0 ? (
+              <View style={styles.emptyBox}>
+                <Ionicons name="medical-outline" size={40} color="#CBD5E1" />
+                <Text style={styles.emptyTitle}>No matching healthcare bookings found</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2, textAlign: 'center' }}>
+                  Try searching with another reference # or clearing filters.
+                </Text>
+              </View>
+            ) : (
+              filteredRequests.map((req) => {
               const WORKFLOW_STEPS = [
                 { step: 1, label: 'Submitted' },
                 { step: 2, label: 'Assigned' },
@@ -577,7 +673,8 @@ export default function HealthcareManagementScreen() {
                   </View>
                 </View>
               );
-            })}
+            })
+            )}
           </View>
         )}
       </ScrollView>
@@ -844,7 +941,52 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   sectionHeading: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  bookingSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 42,
+    gap: 8,
+  },
+  bookingSearchInput: {
+    flex: 1,
+    fontSize: 12,
+    color: '#0F172A',
+  },
+  sortToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  sortToggleBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+  },
   sectionHeaderBetween: { gap: 8 },
+  emptyBox: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingHorizontal: 20,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginTop: 8,
+  },
   addServiceBtn: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 14, marginTop: 2 },
   addServiceBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   centerLoading: { paddingVertical: 40, alignItems: 'center', gap: 10 },
