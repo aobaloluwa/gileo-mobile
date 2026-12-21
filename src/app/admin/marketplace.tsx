@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { apiRequest } from '../../services/api';
 import { colors, formatKobo } from '../../theme/colors';
@@ -50,6 +52,15 @@ function getCategoryName(prod: any): string {
   return 'Gileo Products';
 }
 
+function getImageUrl(prod: any): string {
+  if (!prod) return '';
+  if (typeof prod.coverImage === 'string' && prod.coverImage.trim()) return prod.coverImage.trim();
+  if (Array.isArray(prod.images) && prod.images.length > 0 && typeof prod.images[0] === 'string') return prod.images[0];
+  if (typeof prod.images === 'object' && Array.isArray(prod.images?.urls) && prod.images.urls.length > 0) return prod.images.urls[0];
+  if (typeof prod.imageUrl === 'string') return prod.imageUrl;
+  return '';
+}
+
 export default function MarketplaceManagementScreen() {
   const [activeSection, setActiveSection] = useState<'CATALOG' | 'ORDERS'>('CATALOG');
 
@@ -68,8 +79,10 @@ export default function MarketplaceManagementScreen() {
   const [prodPriceNaira, setProdPriceNaira] = useState('');
   const [prodStock, setProdStock] = useState('20');
   const [prodDesc, setProdDesc] = useState('');
+  const [prodImageUrl, setProdImageUrl] = useState('');
   const [prodStatus, setProdStatus] = useState('PUBLISHED');
   const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const fetchMarketplaceData = async () => {
     try {
@@ -102,6 +115,50 @@ export default function MarketplaceManagementScreen() {
     void fetchMarketplaceData();
   };
 
+  const handlePickAndUploadImage = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) {
+        Alert.alert('Permission Required', 'Access to photos is required to upload product image.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const asset = result.assets[0];
+        setIsUploadingImage(true);
+
+        if (asset.base64) {
+          const base64Data = `data:image/jpeg;base64,${asset.base64}`;
+          try {
+            const uploadRes = await apiRequest<any>('/upload/cloudinary', {
+              method: 'POST',
+              body: JSON.stringify({ file: base64Data }),
+            });
+            if (uploadRes?.url) {
+              setProdImageUrl(uploadRes.url);
+              Alert.alert('Cloudinary Upload Success', 'Product image uploaded to Cloudinary successfully.');
+              return;
+            }
+          } catch {}
+        }
+        // Fallback URI
+        setProdImageUrl(asset.uri);
+      }
+    } catch (err: any) {
+      Alert.alert('Image Picker Error', err?.message || 'Could not pick product image.');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
   const openNewProductModal = () => {
     setIsNewProduct(true);
     setEditingProduct({
@@ -119,6 +176,7 @@ export default function MarketplaceManagementScreen() {
     setProdPriceNaira('15000');
     setProdStock('20');
     setProdDesc('');
+    setProdImageUrl('');
     setProdStatus('PUBLISHED');
   };
 
@@ -131,6 +189,7 @@ export default function MarketplaceManagementScreen() {
     setProdPriceNaira(Math.round((prod.priceKobo || 0) / 100).toString());
     setProdStock((prod.stock ?? 20).toString());
     setProdDesc(prod.description || '');
+    setProdImageUrl(getImageUrl(prod));
     setProdStatus(prod.status || 'PUBLISHED');
   };
 
@@ -155,6 +214,8 @@ export default function MarketplaceManagementScreen() {
         stock: stockNum,
         description: prodDesc.trim() || 'Premium Gileo medical supply product.',
         status: prodStatus,
+        images: prodImageUrl.trim() ? [prodImageUrl.trim()] : [],
+        coverImage: prodImageUrl.trim() || undefined,
       };
 
       if (isNewProduct) {
@@ -283,47 +344,65 @@ export default function MarketplaceManagementScreen() {
               </TouchableOpacity>
             </View>
 
-            {products.map((prod) => (
-              <View key={prod.id} style={styles.productCard}>
-                <View style={styles.cardHeaderRow}>
-                  <View style={styles.categoryPill}>
-                    <Text style={styles.categoryPillText}>{getCategoryName(prod)}</Text>
-                  </View>
+            {products.map((prod) => {
+              const imgUrl = getImageUrl(prod);
 
-                  <View
-                    style={[
-                      styles.stockPill,
-                      (prod.stock ?? 20) <= 5 ? { backgroundColor: '#FEF2F2' } : { backgroundColor: '#DCFCE7' },
-                    ]}
-                  >
-                    <Text
+              return (
+                <View key={prod.id} style={styles.productCard}>
+                  <View style={styles.cardHeaderRow}>
+                    <View style={styles.categoryPill}>
+                      <Text style={styles.categoryPillText}>{getCategoryName(prod)}</Text>
+                    </View>
+
+                    <View
                       style={[
-                        styles.stockPillText,
-                        (prod.stock ?? 20) <= 5 ? { color: '#EF4444' } : { color: '#16A34A' },
+                        styles.stockPill,
+                        (prod.stock ?? 20) <= 5 ? { backgroundColor: '#FEF2F2' } : { backgroundColor: '#DCFCE7' },
                       ]}
                     >
-                      Stock: {prod.stock ?? 20} Units
-                    </Text>
+                      <Text
+                        style={[
+                          styles.stockPillText,
+                          (prod.stock ?? 20) <= 5 ? { color: '#EF4444' } : { color: '#16A34A' },
+                        ]}
+                      >
+                        Stock: {prod.stock ?? 20} Units
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Product Title + Image Row */}
+                  <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                    {imgUrl ? (
+                      <Image source={{ uri: imgUrl }} style={styles.productThumbnail} />
+                    ) : (
+                      <View style={styles.productIconCircle}>
+                        <Ionicons name="bag-handle" size={20} color={colors.primary} />
+                      </View>
+                    )}
+
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.productTitleText}>{prod.title}</Text>
+                      <Text style={styles.priceTagText}>{formatKobo(prod.priceKobo)}</Text>
+                    </View>
+                  </View>
+
+                  {prod.description && <Text style={styles.productDescText}>{prod.description}</Text>}
+
+                  {/* Card Action Buttons */}
+                  <View style={styles.productActionsRow}>
+                    <TouchableOpacity style={styles.editBtn} onPress={() => openEditProductModal(prod)}>
+                      <Ionicons name="create-outline" size={16} color={colors.primary} />
+                      <Text style={styles.editBtnText}>Edit Product & Stock</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteProduct(prod.id)}>
+                      <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                    </TouchableOpacity>
                   </View>
                 </View>
-
-                <Text style={styles.productTitleText}>{prod.title}</Text>
-                <Text style={styles.priceTagText}>{formatKobo(prod.priceKobo)}</Text>
-                {prod.description && <Text style={styles.productDescText}>{prod.description}</Text>}
-
-                {/* Card Action Buttons */}
-                <View style={styles.productActionsRow}>
-                  <TouchableOpacity style={styles.editBtn} onPress={() => openEditProductModal(prod)}>
-                    <Ionicons name="create-outline" size={16} color={colors.primary} />
-                    <Text style={styles.editBtnText}>Edit Product & Stock</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteProduct(prod.id)}>
-                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))}
+              );
+            })}
           </View>
         ) : (
           /* SECTION 2: MARKETPLACE CUSTOMER ORDERS & DELIVERIES */
@@ -453,6 +532,45 @@ export default function MarketplaceManagementScreen() {
                 multiline
               />
 
+              {/* Cloudinary Upload & Image URL Input */}
+              <Text style={styles.inputLabel}>Product Image (Cloudinary / Image URL)</Text>
+              <View style={{ gap: 8 }}>
+                <TouchableOpacity
+                  style={[styles.uploadImageBtn, isUploadingImage && { opacity: 0.6 }]}
+                  onPress={handlePickAndUploadImage}
+                  disabled={isUploadingImage}
+                  activeOpacity={0.8}
+                >
+                  {isUploadingImage ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <>
+                      <Ionicons name="cloud-upload-outline" size={18} color={colors.primary} />
+                      <Text style={styles.uploadImageBtnText}>Upload Image via Cloudinary</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+
+                <TextInput
+                  value={prodImageUrl}
+                  onChangeText={setProdImageUrl}
+                  placeholder="Or paste direct Image URL (https://...)"
+                  placeholderTextColor="#94A3B8"
+                  autoCapitalize="none"
+                  style={styles.modalInput}
+                />
+
+                {/* Live Image Preview Box */}
+                {prodImageUrl ? (
+                  <View style={styles.imagePreviewBox}>
+                    <Image source={{ uri: prodImageUrl }} style={styles.imagePreviewPic} />
+                    <TouchableOpacity style={styles.removeImageBtn} onPress={() => setProdImageUrl('')}>
+                      <Ionicons name="close-circle" size={22} color="#EF4444" />
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </View>
+
               <Text style={styles.inputLabel}>Publish Status</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {['PUBLISHED', 'DRAFT'].map((st) => (
@@ -528,6 +646,20 @@ const styles = StyleSheet.create({
   categoryPillText: { fontSize: 11, fontWeight: '800', color: colors.primary },
   stockPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
   stockPillText: { fontSize: 10, fontWeight: '800' },
+  productThumbnail: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+  },
+  productIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   productTitleText: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   priceTagText: { fontSize: 15, fontWeight: '800', color: colors.primary },
   productDescText: { fontSize: 12, color: '#475569', lineHeight: 17 },
@@ -561,4 +693,40 @@ const styles = StyleSheet.create({
   chipPillTextActive: { color: '#FFFFFF' },
   submitActionBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 8 },
   submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  uploadImageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
+  uploadImageBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primary,
+  },
+  imagePreviewBox: {
+    position: 'relative',
+    width: '100%',
+    height: 120,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginTop: 4,
+  },
+  imagePreviewPic: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
+  },
+  removeImageBtn: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+  },
 });
