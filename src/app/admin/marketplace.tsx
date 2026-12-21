@@ -123,41 +123,45 @@ export default function MarketplaceManagementScreen() {
     try {
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
-        Alert.alert('Permission Required', 'Access to photos is required to upload product image.');
+        Alert.alert('Permission Required', 'Access to photo gallery is required to upload product images.');
         return;
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
+        allowsMultipleSelection: true,
+        selectionLimit: 10,
         quality: 0.8,
         base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        const asset = result.assets[0];
         setIsUploadingImage(true);
 
-        let uploadedUrl = asset.uri;
-        if (asset.base64) {
-          const base64Data = `data:image/jpeg;base64,${asset.base64}`;
-          try {
-            const uploadRes = await apiRequest<any>('/upload/cloudinary', {
-              method: 'POST',
-              body: JSON.stringify({ file: base64Data }),
-            });
-            if (uploadRes?.url) {
-              uploadedUrl = uploadRes.url;
-            }
-          } catch {}
+        const newUploadedUrls: string[] = [];
+
+        for (const asset of result.assets) {
+          let uploadedUrl = asset.uri;
+          if (asset.base64) {
+            const base64Data = `data:image/jpeg;base64,${asset.base64}`;
+            try {
+              const uploadRes = await apiRequest<any>('/upload/cloudinary', {
+                method: 'POST',
+                body: JSON.stringify({ file: base64Data }),
+              });
+              if (uploadRes?.url) {
+                uploadedUrl = uploadRes.url;
+              }
+            } catch {}
+          }
+          newUploadedUrls.push(uploadedUrl);
         }
 
-        setProdImages((prev) => [...prev, uploadedUrl]);
-        Alert.alert('Image Uploaded', 'Product image added successfully.');
+        setProdImages((prev) => [...prev, ...newUploadedUrls]);
+        Alert.alert('Images Added', `${newUploadedUrls.length} product image(s) uploaded and added.`);
       }
     } catch (err: any) {
-      Alert.alert('Image Upload Error', err?.message || 'Could not upload product image.');
+      Alert.alert('Image Upload Error', err?.message || 'Could not upload product images.');
     } finally {
       setIsUploadingImage(false);
     }
