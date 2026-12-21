@@ -558,7 +558,7 @@ export default function MarketplaceManagementScreen() {
                   ) : (
                     <>
                       <Ionicons name="cloud-upload-outline" size={18} color={colors.primary} />
-                      <Text style={styles.uploadImageBtnText}>+ Add Product Image</Text>
+                      <Text style={styles.uploadImageBtnText}>Add Product Image</Text>
                     </>
                   )}
                 </TouchableOpacity>
