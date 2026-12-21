@@ -155,7 +155,9 @@ export default function SystemAdminAuditScreen() {
   const renderAuditCard = ({ item }: { item: AuditLogItem }) => (
     <View style={styles.auditLogCard}>
       <View style={styles.cardHeaderRow}>
-        <Text style={styles.auditActionText}>{item.action}</Text>
+        <View style={styles.actionBadgePill}>
+          <Text style={styles.auditActionText}>{item.action}</Text>
+        </View>
         <Text style={styles.auditTimeText}>{formatFullDateTime(item.createdAt)}</Text>
       </View>
       <Text style={styles.auditDetailsText}>{item.details}</Text>
@@ -299,10 +301,33 @@ const styles = StyleSheet.create({
   emptyBox: { paddingVertical: 40, alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', paddingHorizontal: 20 },
   emptyTitle: { fontSize: 15, fontWeight: '800', color: '#0F172A', marginTop: 8 },
   emptySub: { fontSize: 12, color: '#64748B', textAlign: 'center', marginTop: 2 },
-  auditLogCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, gap: 6, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 10 },
-  cardHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  auditActionText: { fontSize: 12, fontWeight: '800', color: colors.primary },
-  auditTimeText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
+  auditLogCard: { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, gap: 8, borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 10 },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  actionBadgePill: {
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    flexShrink: 1,
+  },
+  auditActionText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  auditTimeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#64748B',
+    flexShrink: 1,
+    marginTop: 2,
+  },
   auditDetailsText: { fontSize: 12, color: '#0F172A', lineHeight: 17 },
   auditActorText: { fontSize: 11, color: '#64748B', fontStyle: 'italic' },
   loadMoreFooter: { paddingVertical: 16, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
