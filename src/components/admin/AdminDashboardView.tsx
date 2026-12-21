@@ -286,6 +286,136 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
                 dataPoints={[120, 190, 300, 500, 750, overview.totalRevenueKobo / 100000]}
               />
             </View>
+
+            {/* CUSTOMER-SERVICES-STYLE EXECUTIVE MANAGEMENT NAVIGATION CARDS (B through H) */}
+            <Text style={styles.sectionHeading}>Executive Management & Control</Text>
+            <View style={{ gap: 12 }}>
+              {/* B. User Management */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('USERS')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="people-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>User Management</Text>
+                  <Text style={styles.pillarSub}>
+                    View & manage registered users, verify professionals, healthcare provider apps & roles
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* C. Staff and Management */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('STAFF')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="briefcase-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>Staff & Management Control</Text>
+                  <Text style={styles.pillarSub}>
+                    Create staff accounts, appoint department managers & assign operational responsibilities
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* D. Healthcare Management */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('HEALTHCARE')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="medical-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>Healthcare Management</Text>
+                  <Text style={styles.pillarSub}>
+                    Oversee bookings, monitor providers, service delivery & review clinical care reports
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* E. Marketplace Management */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('MARKETPLACE')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="cart-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>Marketplace Management</Text>
+                  <Text style={styles.pillarSub}>
+                    Manage products, stock levels, orders, pricing & sales revenue
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* F. Community Management */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('COMMUNITY')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="chatbubbles-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>Community Management</Text>
+                  <Text style={styles.pillarSub}>
+                    Nurses Community, Elevate CPD modules & moderators
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* G. Finance and Reporting */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('OVERVIEW')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="cash-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>Finance & Reporting</Text>
+                  <Text style={styles.pillarSub}>
+                    View financial records, profit, expenses & transaction approvals
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              {/* H. System Administration */}
+              <TouchableOpacity
+                style={styles.pillarCard}
+                onPress={() => setActiveTab('AUDIT')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.pillarIconBox}>
+                  <Ionicons name="shield-checkmark-outline" size={20} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pillarTitle}>System Administration</Text>
+                  <Text style={styles.pillarSub}>
+                    System settings, audit logs & overall platform activity
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
           </View>
         )}
 
@@ -654,6 +784,40 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.03,
     shadowRadius: 8,
     elevation: 2,
+  },
+  pillarCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  pillarIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pillarTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  pillarSub: {
+    fontSize: 11,
+    color: '#64748B',
+    lineHeight: 16,
+    marginTop: 2,
   },
   financeHeroLabel: {
     color: '#64748B',
