@@ -74,6 +74,11 @@ export default function MarketplaceManagementScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Orders Search & Filter State
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [activeOrderStatusFilter, setActiveOrderStatusFilter] = useState<'ALL' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED'>('ALL');
+  const [orderDateSort, setOrderDateSort] = useState<'NEWEST' | 'OLDEST'>('NEWEST');
+
   // Modal State: Create/Edit Product
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
@@ -290,6 +295,30 @@ export default function MarketplaceManagementScreen() {
     }
   };
 
+  const filteredOrders = orders
+    .filter((ord) => {
+      if (orderSearchQuery.trim()) {
+        const q = orderSearchQuery.toLowerCase().trim();
+        const matchesRef = ord.reference.toLowerCase().includes(q);
+        const matchesClient = ord.clientName.toLowerCase().includes(q);
+        const matchesStatus = ord.status.toLowerCase().includes(q);
+        if (!matchesRef && !matchesClient && !matchesStatus) return false;
+      }
+
+      if (activeOrderStatusFilter === 'PAID') return ord.status === 'PAID' || ord.status === 'PENDING_PAYMENT';
+      if (activeOrderStatusFilter === 'PROCESSING') return ord.status === 'PROCESSING' || ord.status === 'FULFILMENT';
+      if (activeOrderStatusFilter === 'SHIPPED') return ord.status === 'SHIPPED';
+      if (activeOrderStatusFilter === 'DELIVERED') return ord.status === 'DELIVERED';
+      if (activeOrderStatusFilter === 'CANCELLED') return ord.status === 'CANCELLED';
+
+      return true;
+    })
+    .sort((a, b) => {
+      const timeA = new Date(a.createdAt).getTime();
+      const timeB = new Date(b.createdAt).getTime();
+      return orderDateSort === 'NEWEST' ? timeB - timeA : timeA - timeB;
+    });
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Page Header Bar */}
@@ -426,17 +455,75 @@ export default function MarketplaceManagementScreen() {
             })}
           </View>
         ) : (
-          /* SECTION 2: MARKETPLACE CUSTOMER ORDERS & DELIVERIES (WITH VISUAL ORDER STEPPER) */
+          /* SECTION 2: MARKETPLACE CUSTOMER ORDERS & DELIVERIES (WITH UNCONGESTED SEARCH & FILTERS) */
           <View style={{ gap: 14 }}>
             <Text style={styles.sectionHeading}>Marketplace Orders & Delivery Fulfillment</Text>
 
-            {orders.length === 0 ? (
+            {/* Live Order Search Input */}
+            <View style={styles.orderSearchBox}>
+              <Ionicons name="search-outline" size={16} color="#64748B" />
+              <TextInput
+                value={orderSearchQuery}
+                onChangeText={setOrderSearchQuery}
+                placeholder="Search orders by reference #, client name, or status..."
+                placeholderTextColor="#94A3B8"
+                style={styles.orderSearchInput}
+              />
+              {orderSearchQuery.length > 0 && (
+                <Pressable onPress={() => setOrderSearchQuery('')} hitSlop={8}>
+                  <Ionicons name="close-circle" size={16} color="#64748B" />
+                </Pressable>
+              )}
+            </View>
+
+            {/* Order Status Filter Pills */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {[
+                { key: 'ALL', label: `All Orders (${orders.length})` },
+                { key: 'PROCESSING', label: `Processing (${orders.filter((o) => o.status === 'PROCESSING').length})` },
+                { key: 'SHIPPED', label: `Shipped (${orders.filter((o) => o.status === 'SHIPPED').length})` },
+                { key: 'DELIVERED', label: `Delivered (${orders.filter((o) => o.status === 'DELIVERED').length})` },
+                { key: 'PAID', label: `Paid (${orders.filter((o) => o.status === 'PAID' || o.status === 'PENDING_PAYMENT').length})` },
+              ].map((filter) => (
+                <TouchableOpacity
+                  key={filter.key}
+                  style={[styles.chipPill, activeOrderStatusFilter === filter.key && styles.chipPillActive]}
+                  onPress={() => setActiveOrderStatusFilter(filter.key as any)}
+                >
+                  <Text style={[styles.chipPillText, activeOrderStatusFilter === filter.key && styles.chipPillTextActive]}>
+                    {filter.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {/* Date Sort Toggle Row */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B' }}>
+                Showing {filteredOrders.length} order(s)
+              </Text>
+
+              <TouchableOpacity
+                style={styles.sortToggleBtn}
+                onPress={() => setOrderDateSort(orderDateSort === 'NEWEST' ? 'OLDEST' : 'NEWEST')}
+              >
+                <Ionicons name="swap-vertical" size={14} color={colors.primary} />
+                <Text style={styles.sortToggleBtnText}>
+                  Sort: {orderDateSort === 'NEWEST' ? 'Newest First' : 'Oldest First'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {filteredOrders.length === 0 ? (
               <View style={styles.emptyBox}>
                 <Ionicons name="bag-handle-outline" size={40} color="#CBD5E1" />
-                <Text style={styles.emptyTitle}>No marketplace orders yet</Text>
+                <Text style={styles.emptyTitle}>No matching orders found</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2, textAlign: 'center' }}>
+                  Try searching with another order reference or clearing filters.
+                </Text>
               </View>
             ) : (
-              orders.map((ord) => {
+              filteredOrders.map((ord) => {
                 const getOrderStepNumber = (status: string) => {
                   switch (status) {
                     case 'DELIVERED':
@@ -774,6 +861,36 @@ const styles = StyleSheet.create({
   clientNameText: { fontSize: 13, fontWeight: '700', color: '#334155' },
   orderTotalText: { fontSize: 13, fontWeight: '800', color: colors.primary },
   orderDateText: { fontSize: 11, color: '#64748B' },
+  sortToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  sortToggleBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  orderSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 42,
+    gap: 8,
+  },
+  orderSearchInput: {
+    flex: 1,
+    fontSize: 12,
+    color: '#0F172A',
+  },
   stepperContainer: {
     gap: 6,
     marginVertical: 4,
