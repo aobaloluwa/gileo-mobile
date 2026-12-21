@@ -158,11 +158,15 @@ export default function UserManagementScreen() {
 
   const renderToggleSwitch = (isOn: boolean, onPress: () => void) => (
     <Pressable
-      style={[styles.switchTrack, isOn ? styles.switchTrackOn : styles.switchTrackOff]}
+      style={[styles.switchTrack, isOn ? styles.switchTrackOn : styles.switchTrackOff, isToggling && { opacity: 0.6 }]}
       onPress={onPress}
       disabled={isToggling}
     >
-      <View style={[styles.switchThumb, isOn ? styles.switchThumbOn : styles.switchThumbOff]} />
+      {isToggling ? (
+        <ActivityIndicator size="small" color="#FFFFFF" />
+      ) : (
+        <View style={[styles.switchThumb, isOn ? styles.switchThumbOn : styles.switchThumbOff]} />
+      )}
     </Pressable>
   );
 
@@ -350,12 +354,18 @@ export default function UserManagementScreen() {
 
               {/* Permanently Delete Account Button */}
               <TouchableOpacity
-                style={styles.deleteUserBtn}
+                style={[styles.deleteUserBtn, isToggling && { opacity: 0.6 }]}
                 onPress={handleDeleteUserPermanently}
                 disabled={isToggling}
               >
-                <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                <Text style={styles.deleteUserBtnText}>Permanently Delete Account</Text>
+                {isToggling ? (
+                  <ActivityIndicator size="small" color="#EF4444" />
+                ) : (
+                  <>
+                    <Ionicons name="trash-outline" size={16} color="#EF4444" />
+                    <Text style={styles.deleteUserBtnText}>Permanently Delete Account</Text>
+                  </>
+                )}
               </TouchableOpacity>
             </ScrollView>
           </View>
