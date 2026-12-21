@@ -197,10 +197,11 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
   return (
     <View style={{ gap: 16, marginTop: 4 }}>
         {/* Master Executive Header */}
+        {/* Master Executive Header - Clean Minimalist White Card */}
         <View style={styles.execHeaderCard}>
           <View style={styles.execHeaderTop}>
             <View style={styles.execIconCircle}>
-              <Ionicons name="shield-checkmark" size={24} color="#FFFFFF" />
+              <Ionicons name="shield-checkmark" size={24} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.execTitle}>Executive Master Control</Text>
@@ -580,9 +581,16 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   execHeaderCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FFFFFF',
     borderRadius: 22,
-    padding: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
   },
   execHeaderTop: {
     flexDirection: 'row',
@@ -593,19 +601,20 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   execTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
+    color: '#0F172A',
+    fontSize: 18,
     fontWeight: '800',
   },
   execSub: {
-    color: '#FFFFFF',
-    opacity: 0.9,
+    color: '#64748B',
     fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
   },
   tabRow: {
     gap: 8,
@@ -634,19 +643,25 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   financeHeroCard: {
-    backgroundColor: colors.primary,
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 20,
     gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 2,
   },
   financeHeroLabel: {
-    color: '#FFFFFF',
-    opacity: 0.85,
+    color: '#64748B',
     fontSize: 13,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   financeHeroAmount: {
-    color: '#FFFFFF',
+    color: '#0F172A',
     fontSize: 28,
     fontWeight: '800',
   },
@@ -657,10 +672,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.2)',
+    borderTopColor: '#F1F5F9',
   },
   financeMetricSub: {
-    color: '#FFFFFF',
+    color: '#475569',
     fontSize: 12,
     fontWeight: '700',
   },
