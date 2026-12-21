@@ -12,6 +12,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -40,6 +41,10 @@ export default function UserManagementScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
   const [isToggling, setIsToggling] = useState(false);
+
+  // Search & Filter State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeRoleFilter, setActiveRoleFilter] = useState<'ALL' | 'VERIFIED_PRO' | 'PROVIDER' | 'STAFF' | 'MANAGER' | 'ADMIN'>('ALL');
 
   const fetchUsers = async () => {
     try {
@@ -85,6 +90,38 @@ export default function UserManagementScreen() {
     }
   };
 
+  const filteredUsers = users.filter((u) => {
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        u.displayName.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        (u.phoneNumber || '').toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q) ||
+        (u.department || '').toLowerCase().includes(q) ||
+        (u.jobTitle || '').toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+    }
+
+    if (activeRoleFilter === 'VERIFIED_PRO') return u.isVerifiedProfessional;
+    if (activeRoleFilter === 'PROVIDER') return u.isHealthcareProvider;
+    if (activeRoleFilter === 'STAFF') return u.isStaff;
+    if (activeRoleFilter === 'MANAGER') return u.isManager;
+    if (activeRoleFilter === 'ADMIN') return u.role === 'ADMIN';
+
+    return true;
+  });
+
+  const renderToggleSwitch = (isOn: boolean, onPress: () => void) => (
+    <Pressable
+      style={[styles.switchTrack, isOn ? styles.switchTrackOn : styles.switchTrackOff]}
+      onPress={onPress}
+      disabled={isToggling}
+    >
+      <View style={[styles.switchThumb, isOn ? styles.switchThumbOn : styles.switchThumbOff]} />
+    </Pressable>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Page Header with Rounded Circle Back Button */}
@@ -105,25 +142,71 @@ export default function UserManagementScreen() {
           Manage registered users, verify professionals, assign staff & healthcare provider roles.
         </Text>
 
+        {/* Live Search Bar */}
+        <View style={styles.searchBarWrapper}>
+          <Ionicons name="search-outline" size={18} color="#64748B" />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search users by name, email, phone, or role..."
+            placeholderTextColor="#94A3B8"
+            style={styles.searchInput}
+          />
+          {searchQuery.length > 0 && (
+            <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
+              <Ionicons name="close-circle" size={18} color="#64748B" />
+            </Pressable>
+          )}
+        </View>
+
+        {/* Role Filter Pills */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.roleFilterRow}>
+          {[
+            { key: 'ALL', label: `All Users (${users.length})` },
+            { key: 'VERIFIED_PRO', label: `Verified Pros (${users.filter((u) => u.isVerifiedProfessional).length})` },
+            { key: 'PROVIDER', label: `Providers (${users.filter((u) => u.isHealthcareProvider).length})` },
+            { key: 'STAFF', label: `Staff (${users.filter((u) => u.isStaff).length})` },
+            { key: 'MANAGER', label: `Managers (${users.filter((u) => u.isManager).length})` },
+            { key: 'ADMIN', label: `Admins (${users.filter((u) => u.role === 'ADMIN').length})` },
+          ].map((filter) => (
+            <TouchableOpacity
+              key={filter.key}
+              style={[styles.filterPill, activeRoleFilter === filter.key && styles.filterPillActive]}
+              onPress={() => setActiveRoleFilter(filter.key as any)}
+            >
+              <Text style={[styles.filterPillText, activeRoleFilter === filter.key && styles.filterPillTextActive]}>
+                {filter.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
         {isLoading ? (
           <View style={styles.centerLoading}>
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={styles.loadingText}>Fetching registered users...</Text>
           </View>
-        ) : users.length === 0 ? (
+        ) : filteredUsers.length === 0 ? (
           <View style={styles.emptyBox}>
             <Ionicons name="people-outline" size={40} color="#CBD5E1" />
-            <Text style={styles.emptyTitle}>No registered users found</Text>
+            <Text style={styles.emptyTitle}>No matching users found</Text>
+            <Text style={styles.emptySub}>Try searching with another name or clearing your filter.</Text>
           </View>
         ) : (
           <View style={{ gap: 12 }}>
-            {users.map((u) => (
+            {filteredUsers.map((u) => (
               <View key={u.id} style={styles.userCard}>
                 <View style={styles.userCardHeader}>
-                  <View style={{ flex: 1 }}>
+                  <View style={styles.userAvatarCircle}>
+                    <Text style={styles.userAvatarInitial}>{u.displayName.charAt(0).toUpperCase()}</Text>
+                  </View>
+
+                  <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.userNameText}>{u.displayName}</Text>
                     <Text style={styles.userEmailText}>{u.email}</Text>
+                    {u.phoneNumber && <Text style={styles.userPhoneText}>📞 {u.phoneNumber}</Text>}
                   </View>
+
                   <TouchableOpacity style={styles.manageBtn} onPress={() => setSelectedUser(u)}>
                     <Ionicons name="settings-outline" size={16} color={colors.primary} />
                     <Text style={styles.manageBtnText}>Manage Roles</Text>
@@ -140,10 +223,10 @@ export default function UserManagementScreen() {
                     <Text style={[styles.roleTagPill, { backgroundColor: '#DCFCE7', color: '#16A34A' }]}>Healthcare Provider</Text>
                   )}
                   {u.isStaff && (
-                    <Text style={[styles.roleTagPill, { backgroundColor: '#F3E8FF', color: '#9333EA' }]}>Staff</Text>
+                    <Text style={[styles.roleTagPill, { backgroundColor: '#F3E8FF', color: '#9333EA' }]}>Staff ({u.department || 'Ops'})</Text>
                   )}
                   {u.isManager && (
-                    <Text style={[styles.roleTagPill, { backgroundColor: '#FEF3C7', color: '#D97706' }]}>Manager</Text>
+                    <Text style={[styles.roleTagPill, { backgroundColor: '#FEF3C7', color: '#D97706' }]}>Manager ({u.department || 'Ops'})</Text>
                   )}
                 </View>
               </View>
@@ -152,7 +235,7 @@ export default function UserManagementScreen() {
         )}
       </ScrollView>
 
-      {/* Role Management Modal */}
+      {/* Role Management Modal with Interactive Toggle Switches */}
       <Modal visible={Boolean(selectedUser)} transparent animationType="slide" onRequestClose={() => setSelectedUser(null)}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
           <Pressable style={{ flex: 1 }} onPress={() => setSelectedUser(null)} />
@@ -169,47 +252,43 @@ export default function UserManagementScreen() {
               <Text style={styles.modalUserEmail}>{selectedUser?.email}</Text>
 
               <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>Verified Professional</Text>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, selectedUser?.isVerifiedProfessional && styles.toggleBtnActive]}
-                  onPress={() => handleToggleVerification('isVerifiedProfessional', selectedUser?.isVerifiedProfessional || false)}
-                  disabled={isToggling}
-                >
-                  <Text style={styles.toggleBtnText}>{selectedUser?.isVerifiedProfessional ? 'ENABLED' : 'DISABLED'}</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.toggleLabel}>Verified Clinical Professional</Text>
+                  <Text style={styles.toggleSub}>Grants access to Nurses Community & Elevate</Text>
+                </View>
+                {renderToggleSwitch(selectedUser?.isVerifiedProfessional || false, () =>
+                  handleToggleVerification('isVerifiedProfessional', selectedUser?.isVerifiedProfessional || false)
+                )}
               </View>
 
               <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>Healthcare Provider</Text>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, selectedUser?.isHealthcareProvider && styles.toggleBtnActive]}
-                  onPress={() => handleToggleVerification('isHealthcareProvider', selectedUser?.isHealthcareProvider || false)}
-                  disabled={isToggling}
-                >
-                  <Text style={styles.toggleBtnText}>{selectedUser?.isHealthcareProvider ? 'ENABLED' : 'DISABLED'}</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.toggleLabel}>GILEO Healthcare Provider</Text>
+                  <Text style={styles.toggleSub}>Approved to receive patient care job assignments</Text>
+                </View>
+                {renderToggleSwitch(selectedUser?.isHealthcareProvider || false, () =>
+                  handleToggleVerification('isHealthcareProvider', selectedUser?.isHealthcareProvider || false)
+                )}
               </View>
 
               <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>Internal Staff Member</Text>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, selectedUser?.isStaff && styles.toggleBtnActive]}
-                  onPress={() => handleToggleVerification('isStaff', selectedUser?.isStaff || false)}
-                  disabled={isToggling}
-                >
-                  <Text style={styles.toggleBtnText}>{selectedUser?.isStaff ? 'ENABLED' : 'DISABLED'}</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.toggleLabel}>Internal Staff Member</Text>
+                  <Text style={styles.toggleSub}>Grants access to internal operations dashboard</Text>
+                </View>
+                {renderToggleSwitch(selectedUser?.isStaff || false, () =>
+                  handleToggleVerification('isStaff', selectedUser?.isStaff || false)
+                )}
               </View>
 
               <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>Department Head / Manager</Text>
-                <TouchableOpacity
-                  style={[styles.toggleBtn, selectedUser?.isManager && styles.toggleBtnActive]}
-                  onPress={() => handleToggleVerification('isManager', selectedUser?.isManager || false)}
-                  disabled={isToggling}
-                >
-                  <Text style={styles.toggleBtnText}>{selectedUser?.isManager ? 'ENABLED' : 'DISABLED'}</Text>
-                </TouchableOpacity>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.toggleLabel}>Department Head / Manager</Text>
+                  <Text style={styles.toggleSub}>Appoints as department manager with approval authority</Text>
+                </View>
+                {renderToggleSwitch(selectedUser?.isManager || false, () =>
+                  handleToggleVerification('isManager', selectedUser?.isManager || false)
+                )}
               </View>
             </ScrollView>
           </View>
@@ -260,9 +339,100 @@ const styles = StyleSheet.create({
   modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   modalUserName: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   modalUserEmail: { fontSize: 12, color: '#64748B' },
-  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: 10 },
   toggleLabel: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
-  toggleBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: '#F1F5F9' },
-  toggleBtnActive: { backgroundColor: colors.primary },
-  toggleBtnText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
+  toggleSub: { fontSize: 11, color: '#64748B' },
+  searchBarWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 44,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: '#0F172A',
+  },
+  roleFilterRow: {
+    gap: 8,
+    marginVertical: 2,
+  },
+  filterPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  filterPillActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  filterPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  filterPillTextActive: {
+    color: '#FFFFFF',
+  },
+  userAvatarCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 4,
+  },
+  userAvatarInitial: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  userPhoneText: {
+    fontSize: 11,
+    color: '#64748B',
+  },
+  emptySub: {
+    fontSize: 12,
+    color: '#64748B',
+    textAlign: 'center',
+  },
+  switchTrack: {
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    padding: 2,
+    justifyContent: 'center',
+  },
+  switchTrackOn: {
+    backgroundColor: colors.primary,
+  },
+  switchTrackOff: {
+    backgroundColor: '#CBD5E1',
+  },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  switchThumbOn: {
+    alignSelf: 'flex-end',
+  },
+  switchThumbOff: {
+    alignSelf: 'flex-start',
+  },
 });
