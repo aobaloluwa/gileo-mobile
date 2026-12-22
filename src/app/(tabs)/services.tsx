@@ -7,8 +7,10 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -1026,15 +1028,23 @@ export default function ServicesScreen() {
         onRequestClose={() => setShowRequestModal(false)}
       >
         <SafeAreaView style={styles.formSafeArea}>
-          <View style={[styles.formHeader, { paddingTop: 6 }]}>
-            <Pressable onPress={() => setShowRequestModal(false)} style={styles.circleBtn}>
-              <Ionicons name="close" size={20} color="#0F172A" />
-            </Pressable>
-            <Text style={styles.formHeaderTitle}>Request Care Service</Text>
-            <View style={{ width: 40 }} />
-          </View>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{ flex: 1 }}
+          >
+            <View style={[styles.formHeader, { paddingTop: 6 }]}>
+              <Pressable onPress={() => setShowRequestModal(false)} style={styles.circleBtn}>
+                <Ionicons name="close" size={20} color="#0F172A" />
+              </Pressable>
+              <Text style={styles.formHeaderTitle}>Request Care Service</Text>
+              <View style={{ width: 40 }} />
+            </View>
 
-          <ScrollView contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom, 24) }]}>
+            <ScrollView
+              contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom, 80) }]}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
             {selectedService && (
               <View style={styles.selectedServiceBanner}>
                 <Ionicons name="medkit" size={20} color="#F10505" />
@@ -1130,6 +1140,7 @@ export default function ServicesScreen() {
               )}
             </Pressable>
           </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
 
@@ -1176,116 +1187,125 @@ export default function ServicesScreen() {
         onRequestClose={() => setOnboardingTargetRequest(null)}
       >
         <SafeAreaView style={styles.formSafeArea}>
-          <View style={[styles.formHeader, { paddingTop: 6 }]}>
-            <Pressable
-              onPress={() => setOnboardingTargetRequest(null)}
-              style={styles.circleBtn}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={{ flex: 1 }}
+          >
+            <View style={[styles.formHeader, { paddingTop: 6 }]}>
+              <Pressable
+                onPress={() => setOnboardingTargetRequest(null)}
+                style={styles.circleBtn}
+              >
+                <Ionicons name="close" size={20} color="#0F172A" />
+              </Pressable>
+              <Text style={styles.formHeaderTitle}>Care Onboarding Form</Text>
+              <View style={{ width: 40 }} />
+            </View>
+
+            <ScrollView
+              contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom, 80) }]}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
             >
-              <Ionicons name="close" size={20} color="#0F172A" />
-            </Pressable>
-            <Text style={styles.formHeaderTitle}>Care Onboarding Form</Text>
-            <View style={{ width: 40 }} />
-          </View>
+              <View style={styles.noticeBoxLight}>
+                <Ionicons name="lock-closed" size={20} color="#F10505" />
+                <Text style={styles.noticeBoxLightText}>
+                  Confidential clinical onboarding. Patient and emergency details are restricted strictly to assigned GILEO registered nurses.
+                </Text>
+              </View>
 
-          <ScrollView contentContainerStyle={[styles.formContent, { paddingBottom: Math.max(insets.bottom, 24) }]}>
-            <View style={styles.noticeBoxLight}>
-              <Ionicons name="lock-closed" size={20} color="#F10505" />
-              <Text style={styles.noticeBoxLightText}>
-                Confidential clinical onboarding. Patient and emergency details are restricted strictly to assigned GILEO registered nurses.
-              </Text>
-            </View>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Patient Full Name *</Text>
+                <TextInput
+                  value={patientName}
+                  onChangeText={setPatientName}
+                  placeholder="Full Name"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.inputField}
+                />
+              </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Patient Full Name *</Text>
-              <TextInput
-                value={patientName}
-                onChangeText={setPatientName}
-                placeholder="Full Name"
-                placeholderTextColor="#94A3B8"
-                style={styles.inputField}
-              />
-            </View>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Patient Contact Phone *</Text>
+                <TextInput
+                  value={contactPhone}
+                  onChangeText={setContactPhone}
+                  placeholder="Phone Number"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="phone-pad"
+                  style={styles.inputField}
+                />
+              </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Patient Contact Phone *</Text>
-              <TextInput
-                value={contactPhone}
-                onChangeText={setContactPhone}
-                placeholder="Phone Number"
-                placeholderTextColor="#94A3B8"
-                keyboardType="phone-pad"
-                style={styles.inputField}
-              />
-            </View>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Emergency Contact Name *</Text>
+                <TextInput
+                  value={emergencyContactName}
+                  onChangeText={setEmergencyContactName}
+                  placeholder="Emergency Contact Name"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.inputField}
+                />
+              </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Emergency Contact Name *</Text>
-              <TextInput
-                value={emergencyContactName}
-                onChangeText={setEmergencyContactName}
-                placeholder="Emergency Contact Name"
-                placeholderTextColor="#94A3B8"
-                style={styles.inputField}
-              />
-            </View>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Emergency Contact Phone *</Text>
+                <TextInput
+                  value={emergencyContactPhone}
+                  onChangeText={setEmergencyContactPhone}
+                  placeholder="Emergency Contact Phone"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="phone-pad"
+                  style={styles.inputField}
+                />
+              </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Emergency Contact Phone *</Text>
-              <TextInput
-                value={emergencyContactPhone}
-                onChangeText={setEmergencyContactPhone}
-                placeholder="Emergency Contact Phone"
-                placeholderTextColor="#94A3B8"
-                keyboardType="phone-pad"
-                style={styles.inputField}
-              />
-            </View>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Care Notes & Medical History (Optional)</Text>
+                <TextInput
+                  value={careNotes}
+                  onChangeText={setCareNotes}
+                  placeholder="Allergies, chronic conditions, or specific nursing instructions"
+                  placeholderTextColor="#94A3B8"
+                  multiline
+                  numberOfLines={3}
+                  style={[styles.inputField, { height: 80, textAlignVertical: 'top' }]}
+                />
+              </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Care Notes & Medical History (Optional)</Text>
-              <TextInput
-                value={careNotes}
-                onChangeText={setCareNotes}
-                placeholder="Allergies, chronic conditions, or specific nursing instructions"
-                placeholderTextColor="#94A3B8"
-                multiline
-                numberOfLines={3}
-                style={[styles.inputField, { height: 80, textAlignVertical: 'top' }]}
-              />
-            </View>
+              <Pressable
+                style={styles.consentRow}
+                onPress={() => setConsentGiven(!consentGiven)}
+              >
+                <Ionicons
+                  name={consentGiven ? 'checkbox' : 'square-outline'}
+                  size={22}
+                  color={consentGiven ? '#F10505' : '#94A3B8'}
+                />
+                <Text style={styles.consentText}>
+                  I confirm that I authorize GILEO Medicals to process this care information to assign a qualified registered nurse.
+                </Text>
+              </Pressable>
 
-            <Pressable
-              style={styles.consentRow}
-              onPress={() => setConsentGiven(!consentGiven)}
-            >
-              <Ionicons
-                name={consentGiven ? 'checkbox' : 'square-outline'}
-                size={22}
-                color={consentGiven ? '#F10505' : '#94A3B8'}
-              />
-              <Text style={styles.consentText}>
-                I confirm that I authorize GILEO Medicals to process this care information to assign a qualified registered nurse.
-              </Text>
-            </Pressable>
-
-            <Pressable
-              style={[
-                styles.submitFormBtn,
-                (isSubmittingOnboarding || !consentGiven) && { opacity: 0.6 },
-              ]}
-              disabled={isSubmittingOnboarding || !consentGiven}
-              onPress={handleSubmitCareOnboarding}
-            >
-              {isSubmittingOnboarding ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <>
-                  <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
-                  <Text style={styles.submitFormText}>Submit Care Information</Text>
-                </>
-              )}
-            </Pressable>
-          </ScrollView>
+              <Pressable
+                style={[
+                  styles.submitFormBtn,
+                  (isSubmittingOnboarding || !consentGiven) && { opacity: 0.6 },
+                ]}
+                disabled={isSubmittingOnboarding || !consentGiven}
+                onPress={handleSubmitCareOnboarding}
+              >
+                {isSubmittingOnboarding ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="shield-checkmark" size={18} color="#FFFFFF" />
+                    <Text style={styles.submitFormText}>Submit Care Information</Text>
+                  </>
+                )}
+              </Pressable>
+            </ScrollView>
+          </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>
 
