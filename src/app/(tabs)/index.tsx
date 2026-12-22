@@ -552,15 +552,27 @@ export default function HomeScreen() {
                       <Text style={styles.actionLabel}>Requests</Text>
                     </Pressable>
 
-                    <Pressable
-                      style={styles.quickActionButton}
-                      onPress={() => router.push({ pathname: '/(tabs)/community', params: { tab: 'elevate' } })}
-                    >
-                      <View style={styles.actionIconCircle}>
-                        <Ionicons name="school-outline" size={20} color={colors.primary} />
-                      </View>
-                      <Text style={styles.actionLabel}>Elevate CPD</Text>
-                    </Pressable>
+                    {user?.isVerifiedProfessional ? (
+                      <Pressable
+                        style={styles.quickActionButton}
+                        onPress={() => router.push({ pathname: '/(tabs)/community', params: { tab: 'elevate' } })}
+                      >
+                        <View style={styles.actionIconCircle}>
+                          <Ionicons name="school-outline" size={20} color={colors.primary} />
+                        </View>
+                        <Text style={styles.actionLabel}>Elevate CPD</Text>
+                      </Pressable>
+                    ) : (
+                      <Pressable
+                        style={styles.quickActionButton}
+                        onPress={() => router.push('/(tabs)/profile')}
+                      >
+                        <View style={styles.actionIconCircle}>
+                          <Ionicons name="receipt-outline" size={20} color={colors.primary} />
+                        </View>
+                        <Text style={styles.actionLabel}>My Orders</Text>
+                      </Pressable>
+                    )}
                   </View>
                 )}
 
