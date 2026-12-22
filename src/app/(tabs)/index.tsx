@@ -554,7 +554,7 @@ export default function HomeScreen() {
 
                     <Pressable
                       style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/community')}
+                      onPress={() => router.push({ pathname: '/(tabs)/community', params: { tab: 'elevate' } })}
                     >
                       <View style={styles.actionIconCircle}>
                         <Ionicons name="school-outline" size={20} color={colors.primary} />

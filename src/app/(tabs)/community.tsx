@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { router, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -340,12 +340,21 @@ const DEFAULT_ELEVATE_COURSES: ElevateCourse[] = [
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const params = useLocalSearchParams<{ tab?: string }>();
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isVerifiedProf, setIsVerifiedProf] = useState(false);
 
   // Sub-Section State: 'chats' or 'elevate'
   const [activeSubSection, setActiveSubSection] = useState<'chats' | 'elevate'>('chats');
+
+  useEffect(() => {
+    if (params.tab === 'elevate') {
+      setActiveSubSection('elevate');
+    } else if (params.tab === 'chats') {
+      setActiveSubSection('chats');
+    }
+  }, [params.tab]);
 
   // Admin Elevate Module Management state
   const [elevateModules, setElevateModules] = useState<ElevateCourse[]>(DEFAULT_ELEVATE_COURSES);
