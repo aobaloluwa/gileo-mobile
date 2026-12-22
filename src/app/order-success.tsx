@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -57,7 +58,9 @@ export default function OrderSuccessScreen() {
             {parsedItems.map((item, idx) => (
               <View key={item.id || idx} style={styles.itemRow}>
                 <View style={styles.itemThumbBox}>
-                  {item.icon ? (
+                  {item.image ? (
+                    <Image source={{ uri: item.image }} style={styles.itemPic} />
+                  ) : item.icon ? (
                     <Ionicons name={item.icon} size={28} color="#0F172A" />
                   ) : (
                     <Ionicons name="bag-handle" size={28} color="#0F172A" />
@@ -193,6 +196,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    overflow: 'hidden',
+  },
+  itemPic: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 16,
   },
   itemTitle: {
     color: '#0F172A',
