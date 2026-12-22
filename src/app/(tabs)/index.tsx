@@ -524,7 +524,7 @@ export default function HomeScreen() {
                   <View style={styles.quickActionsRow}>
                     <Pressable
                       style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/services')}
+                      onPress={() => router.push({ pathname: '/(tabs)/services', params: { tab: 'browse' } })}
                     >
                       <View style={styles.actionIconCircle}>
                         <Ionicons name="medical-outline" size={20} color={colors.primary} />
@@ -544,22 +544,22 @@ export default function HomeScreen() {
 
                     <Pressable
                       style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/services')}
+                      onPress={() => router.push({ pathname: '/(tabs)/services', params: { tab: 'my_requests' } })}
                     >
                       <View style={styles.actionIconCircle}>
-                        <Ionicons name="time-outline" size={20} color={colors.primary} />
+                        <Ionicons name="clipboard-outline" size={20} color={colors.primary} />
                       </View>
                       <Text style={styles.actionLabel}>Requests</Text>
                     </Pressable>
 
                     <Pressable
                       style={styles.quickActionButton}
-                      onPress={() => router.push('/(tabs)/profile')}
+                      onPress={() => router.push('/(tabs)/community')}
                     >
                       <View style={styles.actionIconCircle}>
-                        <Ionicons name="ellipsis-horizontal" size={20} color={colors.primary} />
+                        <Ionicons name="school-outline" size={20} color={colors.primary} />
                       </View>
-                      <Text style={styles.actionLabel}>More</Text>
+                      <Text style={styles.actionLabel}>Elevate CPD</Text>
                     </Pressable>
                   </View>
                 )}

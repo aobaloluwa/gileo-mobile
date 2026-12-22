@@ -233,11 +233,17 @@ function ensureServicePricing(service: ServiceItem, index: number): ServiceItem 
 }
 
 export default function ServicesScreen() {
-  const params = useLocalSearchParams<{ serviceId?: string }>();
+  const params = useLocalSearchParams<{ serviceId?: string; tab?: 'browse' | 'my_requests' }>();
   const handledServiceParamRef = useRef<string | null>(null);
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [activeTab, setActiveTab] = useState<'browse' | 'my_requests'>('browse');
+
+  useEffect(() => {
+    if (params.tab === 'my_requests' || params.tab === 'browse') {
+      setActiveTab(params.tab);
+    }
+  }, [params.tab]);
 
   // Services Data State
   const [services, setServices] = useState<ServiceItem[]>(defaultServices.map((s, idx) => ensureServicePricing(s, idx)));
