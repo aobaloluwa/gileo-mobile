@@ -666,10 +666,6 @@ export default function ServicesScreen() {
     }
   };
 
-  if (user?.role === 'ADMIN') {
-    return <AdminCareRequestsView />;
-  }
-
   const filteredServices = services.filter((item) => {
     const q = searchQuery.toLowerCase().trim();
     if (!q) return true;

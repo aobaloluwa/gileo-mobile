@@ -755,10 +755,6 @@ export default function MarketplaceScreen() {
     void Linking.openURL('tel:+2348165335594');
   };
 
-  if (user?.role === 'ADMIN') {
-    return <AdminProductsView />;
-  }
-
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <ScrollView
