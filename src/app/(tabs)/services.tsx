@@ -339,6 +339,7 @@ export default function ServicesScreen() {
         router.push({
           pathname: '/order-success',
           params: {
+            requestId: res?.serviceRequestId || res?.targetId || res?.id || undefined,
             reference: ref,
             total: 'Service Booking Paid',
             address: 'Clinical Home Care Service',

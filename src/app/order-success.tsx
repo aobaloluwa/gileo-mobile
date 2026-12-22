@@ -11,7 +11,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 
 export default function OrderSuccessScreen() {
-  const params = useLocalSearchParams<{ orderId?: string; reference?: string; total?: string; items?: string; address?: string }>();
+  const params = useLocalSearchParams<{
+    orderId?: string;
+    requestId?: string;
+    reference?: string;
+    total?: string;
+    items?: string;
+    address?: string;
+  }>();
 
   const reference = params.reference || 'GILEO-ORD-88291';
   const total = params.total || '₦0.00';
@@ -95,14 +102,23 @@ export default function OrderSuccessScreen() {
         <View style={styles.bottomActionContainer}>
           <Pressable
             style={styles.trackOrderBtn}
-            onPress={() =>
-              router.replace({
-                pathname: '/order-details',
-                params: { id: params.orderId, reference: reference },
-              })
-            }
+            onPress={() => {
+              if (params.requestId) {
+                router.replace({
+                  pathname: '/service-request-details',
+                  params: { id: params.requestId, reference: reference },
+                });
+              } else {
+                router.replace({
+                  pathname: '/order-details',
+                  params: { id: params.orderId, reference: reference },
+                });
+              }
+            }}
           >
-            <Text style={styles.trackOrderText}>Track order</Text>
+            <Text style={styles.trackOrderText}>
+              {params.requestId ? 'Track Care Booking' : 'Track order'}
+            </Text>
           </Pressable>
 
           <Text style={styles.transitStatusText}>Your order is confirmed and in transit</Text>
