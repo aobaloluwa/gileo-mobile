@@ -265,7 +265,7 @@ export default function ProfileScreen() {
               <View style={styles.cardGroup}>
                 <Pressable
                   style={({ pressed }) => [styles.rowItem, pressed && styles.pressed]}
-                  onPress={openEditProfile}
+                  onPress={() => router.push('/edit-profile')}
                 >
                   <View style={styles.rowLeft}>
                     <Ionicons name="person-outline" size={20} color="#0F172A" />

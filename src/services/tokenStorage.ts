@@ -14,6 +14,7 @@ export type AuthUser = {
   id: string;
   email: string | null;
   displayName: string | null;
+  phoneNumber?: string | null;
   role?: 'CUSTOMER' | 'ADMIN';
   isHealthcareProvider?: boolean;
   isVerifiedProfessional?: boolean;
