@@ -56,6 +56,15 @@ type RequestItem = {
   createdAt: string;
   currentStep: number;
   stepName: string;
+  onboarding?: {
+    id: string;
+    patientName: string;
+    contactPhone: string;
+    emergencyContactName: string;
+    emergencyContactPhone: string;
+    careNotes?: string | null;
+    createdAt: string;
+  } | null;
   careReport?: {
     id: string;
     vitalsSummary?: string | null;
@@ -121,8 +130,9 @@ export default function HealthcareManagementScreen() {
     return p.displayName.toLowerCase().includes(q) || p.email.toLowerCase().includes(q);
   });
 
-  // Modal State: View Care Report
+  // Modal State: View Care Report & Onboarding
   const [viewingReport, setViewingReport] = useState<CareReportItem | null>(null);
+  const [viewingOnboarding, setViewingOnboarding] = useState<any | null>(null);
 
   // Bookings Search & Filter State
   const [bookingSearchQuery, setBookingSearchQuery] = useState('');
@@ -616,6 +626,17 @@ export default function HealthcareManagementScreen() {
                       </TouchableOpacity>
                     )}
 
+                    {/* View Patient Care Onboarding Details */}
+                    {req.onboarding && (
+                      <TouchableOpacity
+                        style={styles.viewOnboardingBtn}
+                        onPress={() => setViewingOnboarding(req.onboarding)}
+                      >
+                        <Ionicons name="clipboard-outline" size={15} color="#9333EA" />
+                        <Text style={styles.viewOnboardingBtnText}>View Care Onboarding</Text>
+                      </TouchableOpacity>
+                    )}
+
                     {/* Review Clinical Care Report */}
                     {req.careReport && (
                       <TouchableOpacity
@@ -887,6 +908,47 @@ export default function HealthcareManagementScreen() {
                 <Text style={styles.reportLabel}>Clinical Notes & Progress:</Text>
                 <Text style={styles.reportText}>{viewingReport?.clinicalNotes}</Text>
               </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* MODAL: View Patient Care Onboarding Information */}
+      <Modal visible={Boolean(viewingOnboarding)} transparent animationType="slide" onRequestClose={() => setViewingOnboarding(null)}>
+        <View style={styles.modalOverlay}>
+          <Pressable style={{ flex: 1 }} onPress={() => setViewingOnboarding(null)} />
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Patient Care Onboarding Details</Text>
+              <TouchableOpacity onPress={() => setViewingOnboarding(null)}>
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+              <View style={styles.reportBox}>
+                <Text style={styles.reportLabel}>Patient Full Name:</Text>
+                <Text style={styles.reportText}>{viewingOnboarding?.patientName}</Text>
+              </View>
+
+              <View style={styles.reportBox}>
+                <Text style={styles.reportLabel}>Patient Contact Phone:</Text>
+                <Text style={styles.reportText}>{viewingOnboarding?.contactPhone}</Text>
+              </View>
+
+              <View style={styles.reportBox}>
+                <Text style={styles.reportLabel}>Emergency Contact Person:</Text>
+                <Text style={styles.reportText}>
+                  {viewingOnboarding?.emergencyContactName} ({viewingOnboarding?.emergencyContactPhone})
+                </Text>
+              </View>
+
+              {viewingOnboarding?.careNotes && (
+                <View style={styles.reportBox}>
+                  <Text style={styles.reportLabel}>Clinical Care Notes & Special Health Instructions:</Text>
+                  <Text style={styles.reportText}>{viewingOnboarding?.careNotes}</Text>
+                </View>
+              )}
             </ScrollView>
           </View>
         </View>
@@ -1200,6 +1262,20 @@ const styles = StyleSheet.create({
   },
   providerNameText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
   providerEmailText: { fontSize: 12, color: '#64748B' },
+  viewOnboardingBtn: {
+    backgroundColor: '#F3E8FF',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  viewOnboardingBtnText: {
+    color: '#9333EA',
+    fontSize: 12,
+    fontWeight: '700',
+  },
   reportBox: { backgroundColor: '#F8FAFC', borderRadius: 16, padding: 14, gap: 4, borderWidth: 1, borderColor: '#E2E8F0' },
   reportLabel: { fontSize: 12, fontWeight: '800', color: colors.primary },
   reportText: { fontSize: 12, color: '#334155', lineHeight: 17 },
