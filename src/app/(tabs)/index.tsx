@@ -177,7 +177,14 @@ const customerPillars = [
 ];
 
 function shuffleArray<T>(arr: T[]): T[] {
-  return [...arr].sort(() => Math.random() - 0.5);
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = temp;
+  }
+  return copy;
 }
 
 export default function HomeScreen() {
@@ -242,7 +249,7 @@ export default function HomeScreen() {
         setMyServiceRequests(myRequestsRes.value);
       }
 
-      if (prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value)) {
+      if (prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value) && prodsRes.value.length > 0) {
         const mapped: LiveProduct[] = prodsRes.value.map((p) => {
           const urls = extractProductMedia(p);
           const category = extractProductCategory(p);
@@ -260,6 +267,8 @@ export default function HomeScreen() {
         });
         setAllProducts(mapped);
         setRandomProducts(shuffleArray(mapped).slice(0, 4));
+      } else {
+        setRandomProducts((prev) => (prev.length > 0 ? shuffleArray(prev).slice(0, 4) : prev));
       }
 
       if (servicesRes.status === 'fulfilled' && Array.isArray(servicesRes.value) && servicesRes.value.length > 0) {
