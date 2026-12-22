@@ -45,12 +45,22 @@ type ServiceRequestItem = {
   id: string;
   reference: string;
   status: string;
+  providerResponse?: string | null;
   preferredDate?: string;
   location?: string;
   customerNote?: string;
   createdAt: string;
   service: ServiceItem;
-  assignedProvider?: { id: string; displayName: string };
+  assignedProvider?: { id: string; displayName: string; email?: string | null; phoneNumber?: string | null } | null;
+  onboarding?: {
+    id: string;
+    patientName: string;
+    contactPhone: string;
+    emergencyContactName: string;
+    emergencyContactPhone: string;
+    careNotes?: string | null;
+  } | null;
+  careReport?: any;
 };
 
 const defaultServices: ServiceItem[] = [
@@ -567,6 +577,25 @@ export default function ServicesScreen() {
     }
   };
 
+  const handleOpenOnboardingForm = (req: ServiceRequestItem) => {
+    setOnboardingTargetRequest(req);
+    if (req.onboarding) {
+      setPatientName(req.onboarding.patientName || '');
+      setContactPhone(req.onboarding.contactPhone || '');
+      setEmergencyContactName(req.onboarding.emergencyContactName || '');
+      setEmergencyContactPhone(req.onboarding.emergencyContactPhone || '');
+      setCareNotes(req.onboarding.careNotes || '');
+      setConsentGiven(true);
+    } else {
+      setPatientName('');
+      setContactPhone('');
+      setEmergencyContactName('');
+      setEmergencyContactPhone('');
+      setCareNotes('');
+      setConsentGiven(false);
+    }
+  };
+
   const handleSubmitCareOnboarding = async () => {
     if (!onboardingTargetRequest) return;
 
@@ -923,16 +952,28 @@ export default function ServicesScreen() {
                           </Pressable>
                         )}
 
-                        {['PAID', 'ONBOARDING_REQUIRED', 'ASSIGNED', 'IN_PROGRESS'].includes(req.status) && (
+                        {req.onboarding ? (
                           <Pressable
-                            style={styles.onboardingActionBtn}
-                            onPress={() => setOnboardingTargetRequest(req)}
+                            style={styles.onboardingSubmittedBtn}
+                            onPress={() => handleOpenOnboardingForm(req)}
                           >
-                            <Ionicons name="document-text-outline" size={16} color="#FFFFFF" />
-                            <Text style={styles.onboardingActionText}>
-                              Complete Care Onboarding
+                            <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
+                            <Text style={styles.onboardingSubmittedText}>
+                              Onboarding Done (Tap to Edit)
                             </Text>
                           </Pressable>
+                        ) : (
+                          ['PAID', 'ONBOARDING_REQUIRED', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'ACCEPTED'].includes(req.status) && (
+                            <Pressable
+                              style={styles.onboardingActionBtn}
+                              onPress={() => handleOpenOnboardingForm(req)}
+                            >
+                              <Ionicons name="document-text-outline" size={16} color="#FFFFFF" />
+                              <Text style={styles.onboardingActionText}>
+                                Complete Care Onboarding
+                              </Text>
+                            </Pressable>
+                          )
                         )}
 
                         <Pressable
@@ -1709,6 +1750,23 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
+  },
+  onboardingSubmittedBtn: {
+    width: '100%',
+    height: 48,
+    borderRadius: 999,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  onboardingSubmittedText: {
+    color: '#16A34A',
+    fontSize: 13,
+    fontWeight: '800',
   },
   modalOverlay: {
     flex: 1,
