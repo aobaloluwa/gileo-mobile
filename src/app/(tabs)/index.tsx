@@ -565,7 +565,7 @@ export default function HomeScreen() {
                     ) : (
                       <Pressable
                         style={styles.quickActionButton}
-                        onPress={() => router.push('/(tabs)/profile')}
+                        onPress={() => router.push('/orders-and-bookings')}
                       >
                         <View style={styles.actionIconCircle}>
                           <Ionicons name="receipt-outline" size={20} color={colors.primary} />
