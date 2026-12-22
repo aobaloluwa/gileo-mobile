@@ -61,6 +61,7 @@ type CartItem = {
   size: string;
   quantity: number;
   icon: keyof typeof Ionicons.glyphMap;
+  image?: string;
 };
 
 type CustomAlert = {
@@ -527,6 +528,7 @@ export default function MarketplaceScreen() {
           size,
           quantity,
           icon: product.icon,
+          image: product.images && product.images.length > 0 ? product.images[0] : undefined,
         },
       ];
     });
@@ -1266,7 +1268,11 @@ export default function MarketplaceScreen() {
                     {cart.map((item) => (
                       <View key={item.id} style={styles.cartItemCard}>
                         <View style={styles.cartIconBox}>
-                          <Ionicons name={item.icon} size={28} color="#F10505" />
+                          {item.image ? (
+                            <Image source={{ uri: item.image }} style={styles.cartItemPic} />
+                          ) : (
+                            <Ionicons name={item.icon || 'bag-handle-outline'} size={24} color="#F10505" />
+                          )}
                         </View>
 
                         <View style={{ flex: 1, gap: 4 }}>
@@ -2061,6 +2067,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF1F2',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  cartItemPic: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 16,
   },
   cartItemTitle: {
     color: '#0F172A',
