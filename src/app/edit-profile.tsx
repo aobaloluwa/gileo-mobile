@@ -39,10 +39,42 @@ export default function EditProfileScreen() {
       const stored = await getStoredUser();
       if (stored) {
         setUser(stored);
-        setDisplayName(stored.displayName || '');
-        setPhoneNumber(stored.phoneNumber || '');
-        setEmail(stored.email || '');
+        if (stored.displayName) setDisplayName(stored.displayName);
+        if (stored.phoneNumber) setPhoneNumber(stored.phoneNumber);
+        if (stored.email) setEmail(stored.email);
       }
+
+      try {
+        const liveProfile = await apiRequest<any>('/profile/me');
+        if (liveProfile) {
+          const fullUser: AuthUser = {
+            ...stored,
+            id: liveProfile.id || stored?.id || '',
+            email: liveProfile.email || stored?.email || '',
+            displayName: liveProfile.displayName || stored?.displayName || null,
+            phoneNumber: liveProfile.phoneNumber || stored?.phoneNumber || null,
+            role: liveProfile.role || stored?.role,
+            isHealthcareProvider: Boolean(liveProfile.isHealthcareProvider),
+            isVerifiedProfessional: Boolean(liveProfile.isVerifiedProfessional),
+            isStaff: Boolean(liveProfile.isStaff),
+            isManager: Boolean(liveProfile.isManager),
+            isExecutive: Boolean(liveProfile.isExecutive),
+            department: liveProfile.department,
+            jobTitle: liveProfile.jobTitle,
+          };
+
+          setUser(fullUser);
+          setDisplayName(fullUser.displayName || '');
+          setPhoneNumber(fullUser.phoneNumber || '');
+          setEmail(fullUser.email || '');
+
+          const access = await getStoredAccessToken();
+          const refresh = await getStoredRefreshToken();
+          if (access && refresh) {
+            void storeAuthSession({ accessToken: access, refreshToken: refresh, user: fullUser });
+          }
+        }
+      } catch {}
     }
     void loadUserData();
   }, []);
@@ -124,19 +156,30 @@ export default function EditProfileScreen() {
             <View style={styles.avatarCircle}>
               <Text style={styles.avatarInitial}>{initial}</Text>
             </View>
-            <Text style={styles.userRoleBadgeText}>
-              {user?.role === 'ADMIN' || user?.isExecutive
-                ? 'Master Administrator'
-                : user?.isManager
-                ? 'Department Head / Manager'
-                : user?.isStaff
-                ? 'Internal Operations Staff'
-                : user?.isHealthcareProvider
-                ? 'Approved Healthcare Nurse'
-                : user?.isVerifiedProfessional
-                ? 'Verified Professional Nurse'
-                : 'Standard Client'}
+
+            <Text style={styles.userDisplayNameText}>
+              {displayName || user?.displayName || email.split('@')[0] || 'User Account'}
             </Text>
+
+            {Boolean(email || user?.email) && (
+              <Text style={styles.userEmailSubText}>{email || user?.email}</Text>
+            )}
+
+            <View style={styles.roleBadgePillBox}>
+              <Text style={styles.userRoleBadgeText}>
+                {user?.role === 'ADMIN' || user?.isExecutive
+                  ? 'Master Administrator'
+                  : user?.isManager
+                  ? `Manager • ${user.department || 'Operations'}`
+                  : user?.isStaff
+                  ? `Staff • ${user.department || 'Operations'}`
+                  : user?.isHealthcareProvider
+                  ? 'Approved Healthcare Nurse'
+                  : user?.isVerifiedProfessional
+                  ? 'Verified Professional Nurse'
+                  : 'Standard Client'}
+              </Text>
+            </View>
           </View>
 
           {/* Form Card */}
@@ -227,10 +270,13 @@ const styles = StyleSheet.create({
   backBtnCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   scrollContent: { padding: 16, gap: 14, paddingBottom: 40 },
-  avatarCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, alignItems: 'center', gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
-  avatarCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  avatarCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, alignItems: 'center', gap: 6, borderWidth: 1, borderColor: '#E2E8F0' },
+  avatarCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   avatarInitial: { fontSize: 28, fontWeight: '800', color: colors.primary },
-  userRoleBadgeText: { fontSize: 12, fontWeight: '800', color: colors.primary, backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
+  userDisplayNameText: { fontSize: 18, fontWeight: '800', color: '#0F172A', textAlign: 'center' },
+  userEmailSubText: { fontSize: 12, color: '#64748B', textAlign: 'center' },
+  roleBadgePillBox: { marginTop: 4 },
+  userRoleBadgeText: { fontSize: 11, fontWeight: '800', color: colors.primary, backgroundColor: colors.primarySoft, paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12 },
   formCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, gap: 14, borderWidth: 1, borderColor: '#E2E8F0' },
   formCardTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   inputGroup: { gap: 6 },
