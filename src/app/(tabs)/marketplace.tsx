@@ -945,7 +945,8 @@ export default function MarketplaceScreen() {
 
                       {Boolean(product.isBestSeller) && (
                         <View style={styles.nikeTopLeftBadge}>
-                          <Text style={styles.nikeTopLeftBadgeText}>🔥 BEST SELLER</Text>
+                          <Ionicons name="flame" size={12} color="#FFFFFF" />
+                          <Text style={styles.nikeTopLeftBadgeText}>BEST SELLER</Text>
                         </View>
                       )}
 
@@ -2689,15 +2690,18 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 12,
     left: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   nikeTopLeftBadgeText: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 10,
+    fontWeight: '800',
   },
   nikeTopRightIconBtn: {
     position: 'absolute',
