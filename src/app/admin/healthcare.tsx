@@ -76,6 +76,15 @@ type CareReportItem = {
   createdAt: string;
 };
 
+const WORKFLOW_STEPS = [
+  { step: 1, label: 'Submitted' },
+  { step: 2, label: 'Assigned' },
+  { step: 3, label: 'Accepted' },
+  { step: 4, label: 'In Progress' },
+  { step: 5, label: 'Report In' },
+  { step: 6, label: 'Completed' },
+];
+
 export default function HealthcareManagementScreen() {
   const [activeSection, setActiveSection] = useState<'CATALOG' | 'BOOKINGS'>('CATALOG');
 
@@ -490,17 +499,7 @@ export default function HealthcareManagementScreen() {
                 </Text>
               </View>
             ) : (
-              filteredRequests.map((req) => {
-              const WORKFLOW_STEPS = [
-                { step: 1, label: 'Submitted' },
-                { step: 2, label: 'Assigned' },
-                { step: 3, label: 'Accepted' },
-                { step: 4, label: 'In Progress' },
-                { step: 5, label: 'Report In' },
-                { step: 6, label: 'Completed' },
-              ];
-
-              return (
+              filteredRequests.map((req) => (
                 <View key={req.id} style={styles.userCard}>
                   {/* Card Header */}
                   <View style={styles.cardHeaderRow}>
@@ -672,8 +671,7 @@ export default function HealthcareManagementScreen() {
                     )}
                   </View>
                 </View>
-              );
-            })
+              ))
             )}
           </View>
         )}
@@ -916,8 +914,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderRadius: 16,
+    paddingHorizontal: 12,
+    borderRadius: 24,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
@@ -987,7 +985,7 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     marginTop: 8,
   },
-  addServiceBtn: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 14, marginTop: 2 },
+  addServiceBtn: { backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, borderRadius: 24, marginTop: 2 },
   addServiceBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   centerLoading: { paddingVertical: 40, alignItems: 'center', gap: 10 },
   loadingText: { fontSize: 13, color: '#64748B' },
@@ -1000,10 +998,57 @@ const styles = StyleSheet.create({
   serviceDescText: { fontSize: 12, color: '#475569', lineHeight: 17 },
   inclusionsText: { fontSize: 11, color: '#64748B', fontStyle: 'italic' },
   serviceActionsRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  editBtn: { flex: 1, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 12 },
+  editBtn: { flex: 1, backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 20 },
   editBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
-  deleteBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12 },
+  deleteBtn: { backgroundColor: '#FEF2F2', paddingHorizontal: 12, paddingVertical: 10, borderRadius: 20 },
   userCard: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 16, gap: 10, borderWidth: 1, borderColor: '#E2E8F0' },
+  bookingActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%', gap: 14 },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
+  inputLabel: { fontSize: 12, fontWeight: '700', color: '#334155' },
+  modalInput: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
+  assignNurseBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
+  assignNurseBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  lockedNurseBadge: {
+    backgroundColor: '#DCFCE7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  lockedNurseBadgeText: {
+    color: '#16A34A',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  reminderBtn: {
+    backgroundColor: '#FEF3C7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+  },
+  reminderBtnText: {
+    color: '#D97706',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  viewReportBtn: { backgroundColor: '#DBEAFE', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
+  viewReportBtnText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
+  closeBookingBtn: { backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
+  closeBookingBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  chipPill: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#F1F5F9' },
+  chipPillActive: { backgroundColor: colors.primary },
+  chipPillText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  chipPillTextActive: { color: '#FFFFFF' },
+  submitActionBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 24, alignItems: 'center', marginTop: 8 },
+  submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   clientDetailsBox: {
     backgroundColor: '#F8FAFC',
     borderRadius: 12,
@@ -1124,54 +1169,7 @@ const styles = StyleSheet.create({
   userNameText: { fontSize: 15, fontWeight: '800', color: '#0F172A' },
   userEmailText: { fontSize: 12, color: '#64748B' },
   payoutText: { fontSize: 13, fontWeight: '800', color: colors.primary },
-  bookingActionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  assignNurseBtn: { backgroundColor: colors.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
-  assignNurseBtnText: { color: colors.primary, fontSize: 12, fontWeight: '700' },
-  lockedNurseBadge: {
-    backgroundColor: '#DCFCE7',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 12,
-  },
-  lockedNurseBadgeText: {
-    color: '#16A34A',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  reminderBtn: {
-    backgroundColor: '#FEF3C7',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 12,
-  },
-  reminderBtnText: {
-    color: '#D97706',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  viewReportBtn: { backgroundColor: '#DBEAFE', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
-  viewReportBtnText: { color: '#2563EB', fontSize: 12, fontWeight: '700' },
-  closeBookingBtn: { backgroundColor: '#16A34A', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12 },
-  closeBookingBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
-  modalCard: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%', gap: 14 },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  modalTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
-  inputLabel: { fontSize: 12, fontWeight: '700', color: '#334155' },
-  modalInput: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 13, color: '#0F172A' },
-  chipPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, backgroundColor: '#F1F5F9' },
-  chipPillActive: { backgroundColor: colors.primary },
-  chipPillText: { fontSize: 12, fontWeight: '700', color: '#475569' },
-  chipPillTextActive: { color: '#FFFFFF' },
-  submitActionBtn: { backgroundColor: colors.primary, paddingVertical: 14, borderRadius: 12, alignItems: 'center', marginTop: 8 },
-  submitActionBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
-  providerOptionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, padding: 12 },
+  providerOptionCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, padding: 12 },
   providerOptionCardActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
   nurseSearchBox: {
     flexDirection: 'row',
@@ -1179,9 +1177,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    height: 38,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    height: 40,
     gap: 6,
   },
   nurseSearchInput: {
@@ -1191,9 +1189,9 @@ const styles = StyleSheet.create({
   },
   selectedCheckBadge: {
     backgroundColor: colors.primary,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
   selectedCheckBadgeText: {
     color: '#FFFFFF',
@@ -1202,7 +1200,7 @@ const styles = StyleSheet.create({
   },
   providerNameText: { fontSize: 14, fontWeight: '800', color: '#0F172A' },
   providerEmailText: { fontSize: 12, color: '#64748B' },
-  reportBox: { backgroundColor: '#F8FAFC', borderRadius: 12, padding: 12, gap: 4, borderWidth: 1, borderColor: '#E2E8F0' },
+  reportBox: { backgroundColor: '#F8FAFC', borderRadius: 16, padding: 14, gap: 4, borderWidth: 1, borderColor: '#E2E8F0' },
   reportLabel: { fontSize: 12, fontWeight: '800', color: colors.primary },
   reportText: { fontSize: 12, color: '#334155', lineHeight: 17 },
 });
