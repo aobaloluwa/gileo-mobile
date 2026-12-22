@@ -258,7 +258,7 @@ export default function AdminCommunityManagementScreen() {
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
-        {/* Section Switcher Pills */}
+        {/* Section Switcher Pills - 100% Responsive & Vector Icons */}
         <View style={styles.sectionPillsRow}>
           <TouchableOpacity
             style={[styles.sectionPillBtn, activeSection === 'COMMUNITY' && styles.sectionPillBtnActive]}
@@ -266,7 +266,12 @@ export default function AdminCommunityManagementScreen() {
             activeOpacity={0.8}
           >
             <Ionicons name="chatbubbles" size={17} color={activeSection === 'COMMUNITY' ? '#FFFFFF' : colors.primary} />
-            <Text style={[styles.sectionPillText, activeSection === 'COMMUNITY' && styles.sectionPillTextActive]}>
+            <Text
+              style={[styles.sectionPillText, activeSection === 'COMMUNITY' && styles.sectionPillTextActive]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
               Nurses Community ({conversations.length})
             </Text>
           </TouchableOpacity>
@@ -277,7 +282,12 @@ export default function AdminCommunityManagementScreen() {
             activeOpacity={0.8}
           >
             <Ionicons name="school" size={17} color={activeSection === 'ELEVATE' ? '#FFFFFF' : colors.primary} />
-            <Text style={[styles.sectionPillText, activeSection === 'ELEVATE' && styles.sectionPillTextActive]}>
+            <Text
+              style={[styles.sectionPillText, activeSection === 'ELEVATE' && styles.sectionPillTextActive]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
               Elevate CPD ({elevateModules.length})
             </Text>
           </TouchableOpacity>
@@ -329,11 +339,18 @@ export default function AdminCommunityManagementScreen() {
               filteredConversations.map((conv) => (
                 <View key={conv.id} style={styles.card}>
                   <View style={styles.cardHeaderRow}>
-                    <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flex: 1, gap: 4 }}>
                       <Text style={styles.cardTitleText}>{conv.title}</Text>
-                      <Text style={styles.cardSubText}>
-                        👥 {conv._count?.members || 1} Members • 💬 {conv._count?.messages || 0} Messages
-                      </Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Ionicons name="people-outline" size={14} color="#64748B" />
+                          <Text style={styles.cardSubText}>{conv._count?.members || 1} Members</Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <Ionicons name="chatbubbles-outline" size={14} color="#64748B" />
+                          <Text style={styles.cardSubText}>{conv._count?.messages || 0} Messages</Text>
+                        </View>
+                      </View>
                     </View>
                     <View style={styles.groupBadge}>
                       <Text style={styles.groupBadgeText}>OFFICIAL</Text>
