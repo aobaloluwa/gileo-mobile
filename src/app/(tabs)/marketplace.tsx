@@ -228,6 +228,17 @@ function cleanProductDescription(desc?: string): string {
   return desc.replace(/\[Category:\s*[^\]]+\]\s*/gi, '').trim();
 }
 
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = temp;
+  }
+  return copy;
+}
+
 export default function MarketplaceScreen() {
   const insets = useSafeAreaInsets();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -399,7 +410,9 @@ export default function MarketplaceScreen() {
             stock: p.stock ?? 10,
           };
         });
-        setProductsList(mapped);
+        setProductsList(shuffleArray(mapped));
+      } else {
+        setProductsList((prev) => shuffleArray(prev));
       }
     } catch {}
   };
@@ -412,6 +425,9 @@ export default function MarketplaceScreen() {
     setRefreshing(true);
     try {
       const u = await getStoredUser();
+      setUser(u);
+      await fetchProducts();
+      setProductsList((prev) => shuffleArray(prev));
       setUser(u);
       await fetchProducts();
     } catch {
