@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '../theme/colors';
 
 export default function OrderSuccessScreen() {
-  const params = useLocalSearchParams<{ reference?: string; total?: string; items?: string; address?: string }>();
+  const params = useLocalSearchParams<{ orderId?: string; reference?: string; total?: string; items?: string; address?: string }>();
 
   const reference = params.reference || 'GILEO-ORD-88291';
   const total = params.total || '₦0.00';
@@ -95,7 +95,12 @@ export default function OrderSuccessScreen() {
         <View style={styles.bottomActionContainer}>
           <Pressable
             style={styles.trackOrderBtn}
-            onPress={() => router.replace('/(tabs)/profile')}
+            onPress={() =>
+              router.replace({
+                pathname: '/order-details',
+                params: { id: params.orderId, reference: reference },
+              })
+            }
           >
             <Text style={styles.trackOrderText}>Track order</Text>
           </Pressable>

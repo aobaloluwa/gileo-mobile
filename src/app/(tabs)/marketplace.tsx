@@ -570,6 +570,7 @@ export default function MarketplaceScreen() {
         router.push({
           pathname: '/order-success',
           params: {
+            orderId: res?.orderId || res?.targetId || res?.id || undefined,
             reference: ref,
             total: totalAmountFormatted || cartTotalFormatted,
             items: JSON.stringify(cart),
