@@ -115,9 +115,18 @@ export default function NotificationsScreen() {
 
   const groupKeys = Object.keys(groupedNotifications);
 
+  const handleMarkAllAsRead = async () => {
+    try {
+      await apiRequest('/notifications/mark-read', { method: 'POST' }).catch(() =>
+        apiRequest('/notifications/read-all', { method: 'PATCH' }),
+      );
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch {}
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* Header matching reference mockup: Back arrow, Centered Title, Three dots menu */}
+      {/* Header matching reference mockup: Back arrow, Centered Title, Mark All Read Button */}
       <View style={styles.headerRow}>
         <Pressable
           accessibilityRole="button"
@@ -131,10 +140,11 @@ export default function NotificationsScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => {}}
+          onPress={handleMarkAllAsRead}
           style={({ pressed }) => [styles.headerMenuButton, pressed && styles.pressed]}
+          hitSlop={8}
         >
-          <Ionicons name="ellipsis-vertical" size={20} color="#0F172A" />
+          <Ionicons name="checkmark-done" size={20} color={colors.primary} />
         </Pressable>
       </View>
 
