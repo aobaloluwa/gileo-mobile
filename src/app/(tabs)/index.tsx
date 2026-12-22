@@ -588,8 +588,8 @@ export default function HomeScreen() {
                 {/* REAL BACKEND ORDERS & BOOKINGS TRACKER SECTION */}
                 <View style={styles.sectionHeaderRow}>
                   <Text style={styles.sectionTitle}>My Orders & Healthcare Bookings</Text>
-                  <Pressable onPress={() => router.push('/(tabs)/services')}>
-                    <Text style={styles.seeAllText}>View</Text>
+                  <Pressable onPress={() => router.push('/orders-and-bookings')}>
+                    <Text style={styles.seeAllText}>View All</Text>
                   </Pressable>
                 </View>
 
@@ -607,7 +607,7 @@ export default function HomeScreen() {
                         <Pressable
                           key={ord.id}
                           style={styles.trackerItemRow}
-                          onPress={() => router.push('/(tabs)/profile')}
+                          onPress={() => router.push({ pathname: '/order-details', params: { id: ord.id, reference: ord.reference } })}
                         >
                           <View style={styles.trackerIconBox}>
                             <Ionicons name="bag-check-outline" size={18} color={colors.primary} />
@@ -625,7 +625,7 @@ export default function HomeScreen() {
                         <Pressable
                           key={req.id}
                           style={styles.trackerItemRow}
-                          onPress={() => router.push('/(tabs)/services')}
+                          onPress={() => router.push({ pathname: '/service-request-details', params: { id: req.id, reference: req.reference } })}
                         >
                           <View style={styles.trackerIconBox}>
                             <Ionicons name="medical-outline" size={18} color={colors.primary} />
