@@ -324,7 +324,7 @@ export function ExecutiveDashboardSection({ searchQuery = '' }: { searchQuery?: 
             {/* F. Community Management */}
             <TouchableOpacity
               style={styles.pillarCard}
-              onPress={() => router.push('/(tabs)/community')}
+              onPress={() => router.push('/admin/community')}
               activeOpacity={0.8}
             >
               <View style={styles.pillarIconBox}>
