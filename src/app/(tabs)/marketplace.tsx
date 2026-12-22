@@ -48,6 +48,7 @@ type Product = {
   availableSizes: string[];
   images?: string[];
   stock?: number;
+  isBestSeller?: boolean;
 };
 
 type CartItem = {
@@ -408,6 +409,7 @@ export default function MarketplaceScreen() {
             availableSizes: sizes.length > 0 ? sizes : ['S', 'M', 'L', 'XL'],
             images: urls,
             stock: p.stock ?? 10,
+            isBestSeller: Boolean(p.isBestSeller),
           };
         });
         setProductsList(shuffleArray(mapped));
@@ -941,24 +943,11 @@ export default function MarketplaceScreen() {
                         </View>
                       )}
 
-                      <View style={styles.nikeTopLeftBadge}>
-                        <Text style={styles.nikeTopLeftBadgeText}>Best Seller</Text>
-                      </View>
-
-                      <Pressable
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          toggleFavorite(product.id);
-                        }}
-                        hitSlop={8}
-                        style={styles.nikeTopRightIconBtn}
-                      >
-                        <Ionicons
-                          name={isFav ? 'heart' : 'heart-outline'}
-                          size={16}
-                          color={isFav ? '#EF4444' : '#0F172A'}
-                        />
-                      </Pressable>
+                      {Boolean(product.isBestSeller) && (
+                        <View style={styles.nikeTopLeftBadge}>
+                          <Text style={styles.nikeTopLeftBadgeText}>🔥 BEST SELLER</Text>
+                        </View>
+                      )}
 
                       <View style={styles.nikeImageDotsRow}>
                         <View style={[styles.nikeDot, styles.nikeDotActive]} />
