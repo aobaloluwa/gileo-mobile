@@ -38,6 +38,8 @@ export type Conversation = {
   lastMessage?: { text?: string; senderName: string; createdAt: number } | null;
   membersCount: number;
   isFavorite?: boolean;
+  isGroupAdmin?: boolean;
+  creatorUserId?: string;
 };
 
 export type ChatMessage = {
@@ -955,8 +957,9 @@ export default function CommunityScreen() {
           title: newGroupTitle.trim(),
           description: newGroupDesc.trim(),
           isGroup: true,
+          memberUserIds: [],
         }),
-      }).catch(() => null);
+      });
 
       const newConv: Conversation = {
         id: created?.id || `group-${Date.now()}`,
@@ -965,6 +968,7 @@ export default function CommunityScreen() {
         updatedAt: Date.now(),
         unreadCount: 0,
         membersCount: created?.membersCount || 1,
+        isGroupAdmin: true,
         lastMessage: { text: 'Group chat created. Welcome everyone!', senderName: user?.displayName || 'Host', createdAt: Date.now() },
         isFavorite: false,
       };
@@ -972,12 +976,16 @@ export default function CommunityScreen() {
       setMessages([]);
       setRealMembers([]);
       setConversations((prev) => [newConv, ...prev.filter((c) => c.id !== newConv.id)]);
-      setActiveConversation(newConv);
       setIsModalVisible(false);
       setNewGroupTitle('');
       setNewGroupDesc('');
       Alert.alert('Group Chat Created', `Group chat "${newGroupTitle.trim()}" created successfully. You are the Group Admin.`);
-      await checkAndJoinVerifiedGeneralGroup();
+
+      // Sync latest list from backend
+      const apiConvs = await apiRequest<Conversation[]>('/community/conversations').catch(() => null);
+      if (Array.isArray(apiConvs) && apiConvs.length > 0) {
+        setConversations(apiConvs);
+      }
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to create group chat.');
     } finally {
