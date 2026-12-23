@@ -416,6 +416,43 @@ export default function CommunityScreen() {
   const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
 
+  // Message Actions State (Edit / Delete / Long Press Options)
+  const [selectedMessageOptions, setSelectedMessageOptions] = useState<ChatMessage | null>(null);
+  const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
+  const [editingText, setEditingText] = useState('');
+
+  const handleEditMessageSubmit = async () => {
+    if (!editingMessage || !editingText.trim()) return;
+
+    try {
+      await apiRequest(`/community/messages/${editingMessage.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ message: editingText.trim() }),
+      });
+
+      setMessages((prev) =>
+        prev.map((m) => (m.id === editingMessage.id ? { ...m, message: editingText.trim() } : m))
+      );
+      setEditingMessage(null);
+      setEditingText('');
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not edit message.');
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    try {
+      await apiRequest(`/community/messages/${messageId}`, {
+        method: 'DELETE',
+      });
+
+      setMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setSelectedMessageOptions(null);
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Could not delete message.');
+    }
+  };
+
   const isGroupAdmin = Boolean(
     (activeConversation as any)?.isGroupAdmin ||
     (activeConversation as any)?.creatorUserId === user?.id ||
@@ -1339,7 +1376,8 @@ export default function CommunityScreen() {
                         isMatch && (msg.isMe ? styles.msgBubbleMatchMe : styles.msgBubbleMatchOther),
                         isActiveMatch && styles.msgBubbleActiveSearchMatch,
                       ]}
-                      onLongPress={() => setReplyToMessage(msg)}
+                      onLongPress={() => setSelectedMessageOptions(msg)}
+                      delayLongPress={250}
                       activeOpacity={0.9}
                     >
                       {/* Quoted Reply Box if replying to another message */}
@@ -1993,6 +2031,101 @@ export default function CommunityScreen() {
                   ) : (
                     <Text style={styles.modalSubmitBtnText}>Create Group Chat</Text>
                   )}
+                </TouchableOpacity>
+              </View>
+            </KeyboardAvoidingView>
+          </Modal>
+
+          {/* MODAL: Message Long-Press Options Action Sheet */}
+          <Modal
+            visible={Boolean(selectedMessageOptions)}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setSelectedMessageOptions(null)}
+          >
+            <Pressable style={styles.modalOverlay} onPress={() => setSelectedMessageOptions(null)}>
+              <View style={styles.actionSheetCard}>
+                <Text style={styles.actionSheetTitle} numberOfLines={1}>
+                  "{selectedMessageOptions?.message || 'Selected Message'}"
+                </Text>
+
+                {/* Reply Option */}
+                <TouchableOpacity
+                  style={styles.actionOptionRow}
+                  onPress={() => {
+                    if (selectedMessageOptions) setReplyToMessage(selectedMessageOptions);
+                    setSelectedMessageOptions(null);
+                  }}
+                >
+                  <Ionicons name="arrow-undo-outline" size={18} color={colors.primary} />
+                  <Text style={styles.actionOptionText}>Reply to Message</Text>
+                </TouchableOpacity>
+
+                {/* Edit Option (My messages only) */}
+                {selectedMessageOptions && (selectedMessageOptions.isMe || selectedMessageOptions.senderId === user?.id) && Boolean(selectedMessageOptions.message) && (
+                  <TouchableOpacity
+                    style={styles.actionOptionRow}
+                    onPress={() => {
+                      setEditingMessage(selectedMessageOptions);
+                      setEditingText(selectedMessageOptions.message || '');
+                      setSelectedMessageOptions(null);
+                    }}
+                  >
+                    <Ionicons name="create-outline" size={18} color="#2563EB" />
+                    <Text style={styles.actionOptionText}>Edit Message</Text>
+                  </TouchableOpacity>
+                )}
+
+                {/* Delete Option (My messages OR Group Admin) */}
+                {selectedMessageOptions &&
+                  (selectedMessageOptions.isMe || selectedMessageOptions.senderId === user?.id || isGroupAdmin) && (
+                    <TouchableOpacity
+                      style={styles.actionOptionRow}
+                      onPress={() => {
+                        if (selectedMessageOptions) void handleDeleteMessage(selectedMessageOptions.id);
+                      }}
+                    >
+                      <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                      <Text style={[styles.actionOptionText, { color: '#EF4444' }]}>Delete Message</Text>
+                    </TouchableOpacity>
+                  )}
+
+                <TouchableOpacity style={styles.actionCancelBtn} onPress={() => setSelectedMessageOptions(null)}>
+                  <Text style={styles.actionCancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          </Modal>
+
+          {/* MODAL: Edit Message Inline Modal */}
+          <Modal
+            visible={Boolean(editingMessage)}
+            transparent
+            animationType="slide"
+            onRequestClose={() => setEditingMessage(null)}
+          >
+            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
+              <Pressable style={{ flex: 1 }} onPress={() => setEditingMessage(null)} />
+              <View style={styles.modalContent}>
+                <View style={styles.modalHeader}>
+                  <Text style={styles.modalTitle}>Edit Message</Text>
+                  <TouchableOpacity onPress={() => setEditingMessage(null)}>
+                    <Ionicons name="close" size={24} color="#64748B" />
+                  </TouchableOpacity>
+                </View>
+
+                <TextInput
+                  value={editingText}
+                  onChangeText={setEditingText}
+                  placeholder="Edit message..."
+                  placeholderTextColor="#94A3B8"
+                  style={[styles.modalInput, { height: 80 }]}
+                  multiline
+                  autoFocus
+                />
+
+                <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleEditMessageSubmit}>
+                  <Text style={styles.modalSubmitBtnText}>Save Changes</Text>
                 </TouchableOpacity>
               </View>
             </KeyboardAvoidingView>
@@ -3044,6 +3177,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: '#0F172A',
+  },
+  actionSheetCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    gap: 12,
+  },
+  actionSheetTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 4,
+  },
+  actionOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+  },
+  actionOptionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  actionCancelBtn: {
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  actionCancelBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748B',
   },
 
   // GILEO Elevate Styles
