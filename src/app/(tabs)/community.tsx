@@ -701,11 +701,29 @@ export default function CommunityScreen() {
       const apiMembers = await apiRequest<any[]>(`/community/conversations/${convId}/members`).catch(() => null);
       if (Array.isArray(apiMembers) && apiMembers.length > 0) {
         setRealMembers(apiMembers);
-      } else {
-        setRealMembers([]);
+      } else if (user) {
+        setRealMembers([
+          {
+            id: user.id,
+            name: user.displayName || user.email?.split('@')[0] || 'Group Admin',
+            role: 'Group Admin',
+            isAdmin: true,
+            avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Admin')}&background=F10505&color=fff`,
+          },
+        ]);
       }
     } catch {
-      setRealMembers([]);
+      if (user) {
+        setRealMembers([
+          {
+            id: user.id,
+            name: user.displayName || user.email?.split('@')[0] || 'Group Admin',
+            role: 'Group Admin',
+            isAdmin: true,
+            avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName || 'Admin')}&background=F10505&color=fff`,
+          },
+        ]);
+      }
     }
   };
 
@@ -1574,6 +1592,61 @@ export default function CommunityScreen() {
             </TouchableOpacity>
           </View>
 
+          {/* IN-CHAT OVERLAY: Message Options (Stays 100% inside Chat Interface!) */}
+          {selectedMessageOptions && (
+            <Pressable style={styles.inChatOverlayBackdrop} onPress={() => setSelectedMessageOptions(null)}>
+              <View style={styles.inChatActionSheetCard}>
+                <View style={styles.inChatSheetHeader}>
+                  <Text style={styles.actionSheetTitle} numberOfLines={2}>
+                    "{selectedMessageOptions.message || 'Selected Message'}"
+                  </Text>
+                  <Pressable onPress={() => setSelectedMessageOptions(null)} hitSlop={8}>
+                    <Ionicons name="close" size={20} color="#64748B" />
+                  </Pressable>
+                </View>
+
+                {/* Reply Option */}
+                <TouchableOpacity
+                  style={styles.actionOptionRow}
+                  onPress={() => {
+                    setReplyToMessage(selectedMessageOptions);
+                    setSelectedMessageOptions(null);
+                  }}
+                >
+                  <Ionicons name="arrow-undo-outline" size={18} color={colors.primary} />
+                  <Text style={styles.actionOptionText}>Reply to Message</Text>
+                </TouchableOpacity>
+
+                {/* Edit Option (My messages) */}
+                {Boolean(selectedMessageOptions.isMe || selectedMessageOptions.senderId === user?.id) &&
+                  Boolean(selectedMessageOptions.message) && (
+                    <TouchableOpacity
+                      style={styles.actionOptionRow}
+                      onPress={() => {
+                        setEditingMessage(selectedMessageOptions);
+                        setEditingText(selectedMessageOptions.message || '');
+                        setSelectedMessageOptions(null);
+                      }}
+                    >
+                      <Ionicons name="create-outline" size={18} color="#2563EB" />
+                      <Text style={styles.actionOptionText}>Edit Message</Text>
+                    </TouchableOpacity>
+                  )}
+
+                {/* Delete Option */}
+                <TouchableOpacity
+                  style={styles.actionOptionRow}
+                  onPress={() => {
+                    void handleDeleteMessage(selectedMessageOptions.id);
+                  }}
+                >
+                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                  <Text style={[styles.actionOptionText, { color: '#EF4444' }]}>Delete Message</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          )}
+
           {/* Attachment Selector Modal Sheet */}
           <Modal
             visible={isAttachMenuVisible}
@@ -2056,67 +2129,6 @@ export default function CommunityScreen() {
                 </TouchableOpacity>
               </View>
             </KeyboardAvoidingView>
-          </Modal>
-
-          {/* MODAL: Message Long-Press Options Action Sheet */}
-          <Modal
-            visible={Boolean(selectedMessageOptions)}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setSelectedMessageOptions(null)}
-          >
-            <Pressable style={styles.modalOverlay} onPress={() => setSelectedMessageOptions(null)}>
-              <View style={styles.actionSheetCard}>
-                <Text style={styles.actionSheetTitle} numberOfLines={1}>
-                  "{selectedMessageOptions?.message || 'Selected Message'}"
-                </Text>
-
-                {/* Reply Option */}
-                <TouchableOpacity
-                  style={styles.actionOptionRow}
-                  onPress={() => {
-                    if (selectedMessageOptions) setReplyToMessage(selectedMessageOptions);
-                    setSelectedMessageOptions(null);
-                  }}
-                >
-                  <Ionicons name="arrow-undo-outline" size={18} color={colors.primary} />
-                  <Text style={styles.actionOptionText}>Reply to Message</Text>
-                </TouchableOpacity>
-
-                {/* Edit Option (My messages only) */}
-                {selectedMessageOptions && (selectedMessageOptions.isMe || selectedMessageOptions.senderId === user?.id) && Boolean(selectedMessageOptions.message) && (
-                  <TouchableOpacity
-                    style={styles.actionOptionRow}
-                    onPress={() => {
-                      setEditingMessage(selectedMessageOptions);
-                      setEditingText(selectedMessageOptions.message || '');
-                      setSelectedMessageOptions(null);
-                    }}
-                  >
-                    <Ionicons name="create-outline" size={18} color="#2563EB" />
-                    <Text style={styles.actionOptionText}>Edit Message</Text>
-                  </TouchableOpacity>
-                )}
-
-                {/* Delete Option (My messages OR Group Admin) */}
-                {selectedMessageOptions &&
-                  (selectedMessageOptions.isMe || selectedMessageOptions.senderId === user?.id || isGroupAdmin) && (
-                    <TouchableOpacity
-                      style={styles.actionOptionRow}
-                      onPress={() => {
-                        if (selectedMessageOptions) void handleDeleteMessage(selectedMessageOptions.id);
-                      }}
-                    >
-                      <Ionicons name="trash-outline" size={18} color="#EF4444" />
-                      <Text style={[styles.actionOptionText, { color: '#EF4444' }]}>Delete Message</Text>
-                    </TouchableOpacity>
-                  )}
-
-                <TouchableOpacity style={styles.actionCancelBtn} onPress={() => setSelectedMessageOptions(null)}>
-                  <Text style={styles.actionCancelBtnText}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
-            </Pressable>
           </Modal>
 
           {/* MODAL: Edit Message Inline Modal */}
@@ -3207,6 +3219,35 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 20,
     gap: 12,
+  },
+  inChatOverlayBackdrop: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'flex-end',
+    padding: 16,
+    zIndex: 9999,
+    elevation: 10,
+  },
+  inChatActionSheetCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 20,
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 12,
+  },
+  inChatSheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
   actionSheetTitle: {
     fontSize: 14,
