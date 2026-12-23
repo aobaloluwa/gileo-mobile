@@ -435,7 +435,7 @@ export default function HomeScreen() {
               <ExecutiveDashboardSection searchQuery={searchQuery} />
             ) : Boolean(user?.isManager) ? (
               <ManagerDashboardSection searchQuery={searchQuery} />
-            ) : Boolean(user?.isStaff || user?.department) ? (
+            ) : Boolean(user?.isStaff && !user?.isHealthcareProvider) ? (
               <StaffDashboardSection searchQuery={searchQuery} />
             ) : Boolean(user?.isHealthcareProvider) ? (
               <ProviderDashboardSection searchQuery={searchQuery} />
