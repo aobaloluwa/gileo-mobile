@@ -1683,32 +1683,37 @@ export default function CommunityScreen() {
             </Pressable>
           )}
 
-          {/* IN-CHAT OVERLAY: Edit Message Popup Card */}
+          {/* IN-CHAT OVERLAY: Edit Message Popup Card (Keyboard Avoiding) */}
           {editingMessage && (
-            <Pressable style={styles.inChatOverlayBackdrop} onPress={() => setEditingMessage(null)}>
-              <View style={styles.inChatActionSheetCard}>
-                <View style={styles.inChatSheetHeader}>
-                  <Text style={styles.actionSheetTitle}>Edit Message</Text>
-                  <Pressable onPress={() => setEditingMessage(null)} hitSlop={8}>
-                    <Ionicons name="close" size={20} color="#64748B" />
-                  </Pressable>
+            <KeyboardAvoidingView
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.inChatOverlayBackdrop}
+            >
+              <Pressable style={{ flex: 1, width: '100%', justifyContent: 'flex-end' }} onPress={() => setEditingMessage(null)}>
+                <View style={styles.inChatActionSheetCard}>
+                  <View style={styles.inChatSheetHeader}>
+                    <Text style={styles.actionSheetTitle}>Edit Message</Text>
+                    <Pressable onPress={() => setEditingMessage(null)} hitSlop={8}>
+                      <Ionicons name="close" size={20} color="#64748B" />
+                    </Pressable>
+                  </View>
+
+                  <TextInput
+                    value={editingText}
+                    onChangeText={setEditingText}
+                    placeholder="Edit your message..."
+                    placeholderTextColor="#94A3B8"
+                    style={[styles.modalInput, { height: 80, textAlignVertical: 'top' }]}
+                    multiline
+                    autoFocus
+                  />
+
+                  <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleEditMessageSubmit}>
+                    <Text style={styles.modalSubmitBtnText}>Save Changes</Text>
+                  </TouchableOpacity>
                 </View>
-
-                <TextInput
-                  value={editingText}
-                  onChangeText={setEditingText}
-                  placeholder="Edit your message..."
-                  placeholderTextColor="#94A3B8"
-                  style={[styles.modalInput, { height: 80, textAlignVertical: 'top' }]}
-                  multiline
-                  autoFocus
-                />
-
-                <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleEditMessageSubmit}>
-                  <Text style={styles.modalSubmitBtnText}>Save Changes</Text>
-                </TouchableOpacity>
-              </View>
-            </Pressable>
+              </Pressable>
+            </KeyboardAvoidingView>
           )}
 
           {/* Attachment Selector Modal Sheet */}
