@@ -528,8 +528,8 @@ export default function HomeScreen() {
               </View>
             ) : (
               <>
-                {/* Quick Action Buttons Row (Hidden for Healthcare Providers) */}
-                {!Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) && (
+                {/* Quick Action Buttons Row (Show for Customers and Verified Professionals) */}
+                {!Boolean(user?.isHealthcareProvider) && (
                   <View style={styles.quickActionsRow}>
                     <Pressable
                       style={styles.quickActionButton}
