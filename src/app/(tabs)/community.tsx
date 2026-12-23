@@ -340,6 +340,26 @@ const DEFAULT_ELEVATE_COURSES: ElevateCourse[] = [
   },
 ];
 
+function getChatMessageDateGroupLabel(timestamp?: number | string | Date): string {
+  if (!timestamp) return 'Today';
+  const d = new Date(timestamp);
+  if (isNaN(d.getTime())) return 'Today';
+
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+
+  return d.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export default function CommunityScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -1380,29 +1400,33 @@ export default function CommunityScreen() {
             keyboardShouldPersistTaps="handled"
             onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
           >
-            {/* Center Date Badge */}
-            <View style={styles.dateBadgeContainer}>
-              <View style={styles.dateBadge}>
-                <Text style={styles.dateBadgeText}>Today</Text>
-              </View>
-            </View>
-
-            {messages.map((msg) => {
-              if (msg.isSystem) {
-                return (
-                  <View key={msg.id} style={styles.systemMsgRow}>
-                    <View style={styles.systemMsgBadge}>
-                      <Ionicons name="person-add" size={12} color="#64748B" style={{ marginRight: 4 }} />
-                      <Text style={styles.systemMsgText}>{msg.message}</Text>
-                    </View>
-                  </View>
-                );
-              }
+            {messages.map((msg, idx) => {
+              const currentDateLabel = getChatMessageDateGroupLabel(msg.createdAt);
+              const prevDateLabel = idx > 0 ? getChatMessageDateGroupLabel(messages[idx - 1]?.createdAt) : null;
+              const showDateHeader = idx === 0 || currentDateLabel !== prevDateLabel;
 
               const isMatch = chatSearchQuery.trim().length > 0 && matchingMessageIds.includes(msg.id);
               const isActiveMatch = msg.id === activeMatchId;
 
               return (
+                <View key={msg.id || idx}>
+                  {/* Dynamic Center Date Header Badge */}
+                  {showDateHeader && (
+                    <View style={styles.dateBadgeContainer}>
+                      <View style={styles.dateBadge}>
+                        <Text style={styles.dateBadgeText}>{currentDateLabel}</Text>
+                      </View>
+                    </View>
+                  )}
+
+                  {msg.isSystem ? (
+                    <View style={styles.systemMsgRow}>
+                      <View style={styles.systemMsgBadge}>
+                        <Ionicons name="person-add" size={12} color="#64748B" style={{ marginRight: 4 }} />
+                        <Text style={styles.systemMsgText}>{msg.message}</Text>
+                      </View>
+                    </View>
+                  ) : (
                 <SwipeableMessageRow key={msg.id} isMe={msg.isMe} onSwipeReply={() => setReplyToMessage(msg)}>
                   <View
                     onLayout={(e) => {
@@ -1520,8 +1544,10 @@ export default function CommunityScreen() {
                     </TouchableOpacity>
                   </View>
                 </SwipeableMessageRow>
-              );
-            })}
+              )}
+            </View>
+          );
+        })}
           </ScrollView>
 
           {/* WhatsApp-style Reply Preview Banner */}
