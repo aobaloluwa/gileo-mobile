@@ -1633,16 +1633,18 @@ export default function CommunityScreen() {
                     </TouchableOpacity>
                   )}
 
-                {/* Delete Option */}
-                <TouchableOpacity
-                  style={styles.actionOptionRow}
-                  onPress={() => {
-                    void handleDeleteMessage(selectedMessageOptions.id);
-                  }}
-                >
-                  <Ionicons name="trash-outline" size={18} color="#EF4444" />
-                  <Text style={[styles.actionOptionText, { color: '#EF4444' }]}>Delete Message</Text>
-                </TouchableOpacity>
+                {/* Delete Option (Strictly restricted to own sent messages) */}
+                {Boolean(selectedMessageOptions.isMe || selectedMessageOptions.senderId === user?.id) && (
+                  <TouchableOpacity
+                    style={styles.actionOptionRow}
+                    onPress={() => {
+                      void handleDeleteMessage(selectedMessageOptions.id);
+                    }}
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#EF4444" />
+                    <Text style={[styles.actionOptionText, { color: '#EF4444' }]}>Delete Message</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </Pressable>
           )}
