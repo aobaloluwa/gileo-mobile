@@ -416,7 +416,7 @@ export default function HomeScreen() {
                 value={searchQuery}
                 onChangeText={setSearchQuery}
                 placeholder={
-                  Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional)
+                  Boolean(user?.isHealthcareProvider)
                     ? 'Search jobs, patients, services, products...'
                     : 'Search services, products, equipment...'
                 }
@@ -437,7 +437,7 @@ export default function HomeScreen() {
               <ManagerDashboardSection searchQuery={searchQuery} />
             ) : Boolean(user?.isStaff || user?.department) ? (
               <StaffDashboardSection searchQuery={searchQuery} />
-            ) : Boolean(user?.isHealthcareProvider || user?.isVerifiedProfessional) ? (
+            ) : Boolean(user?.isHealthcareProvider) ? (
               <ProviderDashboardSection searchQuery={searchQuery} />
             ) : null}
 

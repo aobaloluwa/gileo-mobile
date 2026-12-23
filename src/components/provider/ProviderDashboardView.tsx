@@ -211,6 +211,18 @@ export function ProviderDashboardSection({ searchQuery = '' }: { searchQuery?: s
 
   const pendingCount = assignments.filter((a) => a.providerResponse === 'PENDING').length;
 
+  if (user && !user.isHealthcareProvider && user.role !== 'ADMIN' && !user.isExecutive) {
+    return (
+      <View style={styles.restrictedCardBox}>
+        <Ionicons name="shield-outline" size={32} color={colors.primary} />
+        <Text style={styles.restrictedTitleText}>Healthcare Provider Approval Required</Text>
+        <Text style={styles.restrictedSubText}>
+          Healthcare job assignments are restricted strictly to approved GILEO Healthcare Providers. As a Verified Professional, you have access to the Nurses Community & Elevate CPD Hub.
+        </Text>
+      </View>
+    );
+  }
+
   if (isLoading) {
     return (
       <View style={{ paddingVertical: 20, alignItems: 'center', gap: 6 }}>
@@ -791,6 +803,28 @@ const styles = StyleSheet.create({
     gap: 10,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+  },
+  restrictedCardBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 20,
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginTop: 10,
+  },
+  restrictedTitleText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  restrictedSubText: {
+    fontSize: 12,
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   shortcutIconCircle: {
     width: 36,
