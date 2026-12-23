@@ -684,23 +684,28 @@ export default function CommunityScreen() {
   const loadMessagesForConversation = async (convId: string, silent = false) => {
     try {
       const apiMsgs = await apiRequest<ChatMessage[]>(`/community/conversations/${convId}/messages`).catch(() => null);
-      if (Array.isArray(apiMsgs) && apiMsgs.length > 0) {
-        setMessages((prev) => {
-          if (
-            prev.length === apiMsgs.length &&
-            prev[prev.length - 1]?.id === apiMsgs[apiMsgs.length - 1]?.id
-          ) {
-            return prev;
-          }
-          return apiMsgs;
-        });
+      if (Array.isArray(apiMsgs)) {
+        setMessages(apiMsgs);
       } else if (!silent) {
-        setMessages((prev) => (prev.length > 0 ? prev : DEFAULT_MESSAGES_MAP[convId] || []));
+        setMessages([]);
       }
     } catch {
       if (!silent) {
-        setMessages((prev) => (prev.length > 0 ? prev : DEFAULT_MESSAGES_MAP[convId] || []));
+        setMessages([]);
       }
+    }
+  };
+
+  const loadMembersForConversation = async (convId: string) => {
+    try {
+      const apiMembers = await apiRequest<any[]>(`/community/conversations/${convId}/members`).catch(() => null);
+      if (Array.isArray(apiMembers) && apiMembers.length > 0) {
+        setRealMembers(apiMembers);
+      } else {
+        setRealMembers([]);
+      }
+    } catch {
+      setRealMembers([]);
     }
   };
 
@@ -714,7 +719,10 @@ export default function CommunityScreen() {
     let eventSource: any = null;
 
     if (activeConversation) {
+      setMessages([]);
+      setRealMembers([]);
       void loadMessagesForConversation(activeConversation.id);
+      void loadMembersForConversation(activeConversation.id);
 
       try {
         const streamUrl = `${API_BASE_URL}/community/conversations/${activeConversation.id}/stream`;
@@ -915,31 +923,45 @@ export default function CommunityScreen() {
   };
 
   const handleCreateGroupChat = async () => {
-    if (!newGroupTitle.trim()) return;
+    if (!newGroupTitle.trim()) {
+      Alert.alert('Required Title', 'Please enter a name for your group chat.');
+      return;
+    }
+
     setIsCreatingGroup(true);
 
     try {
-      const created = await apiRequest<Conversation>('/community/conversations', {
+      const created = await apiRequest<any>('/community/conversations', {
         method: 'POST',
-        body: JSON.stringify({ title: newGroupTitle.trim(), description: newGroupDesc.trim(), isGroup: true }),
+        body: JSON.stringify({
+          title: newGroupTitle.trim(),
+          description: newGroupDesc.trim(),
+          isGroup: true,
+        }),
       }).catch(() => null);
 
-      const newConv: Conversation = created || {
-        id: `group-${Date.now()}`,
-        title: newGroupTitle.trim(),
+      const newConv: Conversation = {
+        id: created?.id || `group-${Date.now()}`,
+        title: created?.title || newGroupTitle.trim(),
         isGroup: true,
         updatedAt: Date.now(),
         unreadCount: 0,
-        membersCount: 1,
+        membersCount: created?.membersCount || 1,
         lastMessage: { text: 'Group chat created. Welcome everyone!', senderName: user?.displayName || 'Host', createdAt: Date.now() },
         isFavorite: false,
       };
 
-      setConversations((prev) => [newConv, ...prev]);
+      setMessages([]);
+      setRealMembers([]);
+      setConversations((prev) => [newConv, ...prev.filter((c) => c.id !== newConv.id)]);
       setActiveConversation(newConv);
       setIsModalVisible(false);
       setNewGroupTitle('');
       setNewGroupDesc('');
+      Alert.alert('Group Chat Created', `Group chat "${newGroupTitle.trim()}" created successfully. You are the Group Admin.`);
+      await checkAndJoinVerifiedGeneralGroup();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to create group chat.');
     } finally {
       setIsCreatingGroup(false);
     }
