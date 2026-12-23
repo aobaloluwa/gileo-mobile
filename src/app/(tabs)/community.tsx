@@ -1683,6 +1683,34 @@ export default function CommunityScreen() {
             </Pressable>
           )}
 
+          {/* IN-CHAT OVERLAY: Edit Message Popup Card */}
+          {editingMessage && (
+            <Pressable style={styles.inChatOverlayBackdrop} onPress={() => setEditingMessage(null)}>
+              <View style={styles.inChatActionSheetCard}>
+                <View style={styles.inChatSheetHeader}>
+                  <Text style={styles.actionSheetTitle}>Edit Message</Text>
+                  <Pressable onPress={() => setEditingMessage(null)} hitSlop={8}>
+                    <Ionicons name="close" size={20} color="#64748B" />
+                  </Pressable>
+                </View>
+
+                <TextInput
+                  value={editingText}
+                  onChangeText={setEditingText}
+                  placeholder="Edit your message..."
+                  placeholderTextColor="#94A3B8"
+                  style={[styles.modalInput, { height: 80, textAlignVertical: 'top' }]}
+                  multiline
+                  autoFocus
+                />
+
+                <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleEditMessageSubmit}>
+                  <Text style={styles.modalSubmitBtnText}>Save Changes</Text>
+                </TouchableOpacity>
+              </View>
+            </Pressable>
+          )}
+
           {/* Attachment Selector Modal Sheet */}
           <Modal
             visible={isAttachMenuVisible}
@@ -2162,40 +2190,6 @@ export default function CommunityScreen() {
                   ) : (
                     <Text style={styles.modalSubmitBtnText}>Create Group Chat</Text>
                   )}
-                </TouchableOpacity>
-              </View>
-            </KeyboardAvoidingView>
-          </Modal>
-
-          {/* MODAL: Edit Message Inline Modal */}
-          <Modal
-            visible={Boolean(editingMessage)}
-            transparent
-            animationType="slide"
-            onRequestClose={() => setEditingMessage(null)}
-          >
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.modalOverlay}>
-              <Pressable style={{ flex: 1 }} onPress={() => setEditingMessage(null)} />
-              <View style={styles.modalContent}>
-                <View style={styles.modalHeader}>
-                  <Text style={styles.modalTitle}>Edit Message</Text>
-                  <TouchableOpacity onPress={() => setEditingMessage(null)}>
-                    <Ionicons name="close" size={24} color="#64748B" />
-                  </TouchableOpacity>
-                </View>
-
-                <TextInput
-                  value={editingText}
-                  onChangeText={setEditingText}
-                  placeholder="Edit message..."
-                  placeholderTextColor="#94A3B8"
-                  style={[styles.modalInput, { height: 80 }]}
-                  multiline
-                  autoFocus
-                />
-
-                <TouchableOpacity style={styles.modalSubmitBtn} onPress={handleEditMessageSubmit}>
-                  <Text style={styles.modalSubmitBtnText}>Save Changes</Text>
                 </TouchableOpacity>
               </View>
             </KeyboardAvoidingView>
