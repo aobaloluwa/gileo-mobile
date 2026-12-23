@@ -5,6 +5,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Image,
   KeyboardAvoidingView,
@@ -414,6 +415,40 @@ export default function CommunityScreen() {
   const [isSearchingInChat, setIsSearchingInChat] = useState(false);
   const [chatSearchQuery, setChatSearchQuery] = useState('');
   const [currentMatchIndex, setCurrentMatchIndex] = useState(0);
+
+  const isGroupAdmin = Boolean(
+    (activeConversation as any)?.isGroupAdmin ||
+    (activeConversation as any)?.creatorUserId === user?.id ||
+    user?.role === 'ADMIN' ||
+    user?.isExecutive
+  );
+
+  const handleRemoveMember = async (memberUserId: string, memberName: string) => {
+    if (!activeConversation) return;
+
+    Alert.alert(
+      'Remove Member',
+      `Are you sure you want to remove ${memberName} from "${activeConversation.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove Member',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await apiRequest(`/community/conversations/${activeConversation.id}/members/${memberUserId}`, {
+                method: 'DELETE',
+              });
+              Alert.alert('Member Removed', `${memberName} has been removed from group chat.`);
+              setRealMembers((prev) => prev.filter((m) => m.id !== memberUserId));
+            } catch (err: any) {
+              Alert.alert('Error', err?.message || 'Could not remove member from group chat.');
+            }
+          },
+        },
+      ],
+    );
+  };
 
   const messageYPositions = useRef<Record<string, number>>({});
   const scrollViewRef = useRef<any>(null);
@@ -1040,11 +1075,20 @@ export default function CommunityScreen() {
                           </View>
                           <Text style={styles.memberRoleText}>{member.role}</Text>
                         </View>
-                        {member.isAdmin && (
+                        {member.isAdmin ? (
                           <View style={styles.adminBadgePill}>
                             <Text style={styles.adminBadgePillText}>Group Admin</Text>
                           </View>
-                        )}
+                        ) : isGroupAdmin && member.id !== user?.id ? (
+                          <TouchableOpacity
+                            style={styles.removeMemberBtn}
+                            onPress={() => handleRemoveMember(member.id, member.name)}
+                            hitSlop={8}
+                          >
+                            <Ionicons name="person-remove-outline" size={14} color="#EF4444" />
+                            <Text style={styles.removeMemberBtnText}>Remove</Text>
+                          </TouchableOpacity>
+                        ) : null}
                       </View>
                     ))}
                   </View>
@@ -2956,6 +3000,22 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: colors.primary,
+  },
+  removeMemberBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  removeMemberBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#EF4444',
   },
   showMoreMembersBtn: {
     flexDirection: 'row',
