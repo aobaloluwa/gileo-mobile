@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, BackHandler, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { apiRequest } from '../../services/api';
 import {
@@ -67,6 +67,17 @@ export default function TabsLayout() {
     };
   }, []);
 
+  // Lock hardware back navigation on Android bottom tabs to prevent exiting to login
+  useEffect(() => {
+    const onHardwareBackPress = () => {
+      // Prevent returning to login or auth screens from tab pages
+      return true;
+    };
+
+    const sub = BackHandler.addEventListener('hardwareBackPress', onHardwareBackPress);
+    return () => sub.remove();
+  }, []);
+
   if (!isRoleChecked) {
     return (
       <View style={{ flex: 1, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' }}>
@@ -82,6 +93,7 @@ export default function TabsLayout() {
       id="tabs"
       screenOptions={{
         headerShown: false,
+        headerLeft: () => null,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarHideOnKeyboard: true,
