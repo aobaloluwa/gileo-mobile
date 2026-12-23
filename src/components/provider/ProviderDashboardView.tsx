@@ -31,6 +31,8 @@ type ProviderAssignment = {
   amountKobo?: number | null;
   patientName: string;
   createdAt: string;
+  stepName?: string;
+  careReport?: any;
 };
 
 type AssignmentDetail = {
@@ -359,6 +361,57 @@ export function ProviderDashboardSection({ searchQuery = '' }: { searchQuery?: s
                   {Boolean(job.amountKobo) && (
                     <Text style={styles.jobPayoutText}>Payout: {formatKobo(job.amountKobo!)}</Text>
                   )}
+
+                  {/* 6-STEP VISUAL CARE PROGRESS STEPPER */}
+                  <View style={styles.stepperContainer}>
+                    <Text style={styles.stepperTitle}>Care Assignment Progress ({job.stepName || job.status})</Text>
+                    <View style={styles.stepperTrack}>
+                      {[
+                        { step: 1, label: 'Submitted' },
+                        { step: 2, label: 'Assigned' },
+                        { step: 3, label: 'Accepted' },
+                        { step: 4, label: 'In Progress' },
+                        { step: 5, label: 'Report In' },
+                        { step: 6, label: 'Completed' },
+                      ].map((st) => {
+                        const currentStep =
+                          job.status === 'COMPLETED'
+                            ? 6
+                            : job.careReport || job.status === 'UNDER_REVIEW'
+                            ? 5
+                            : job.status === 'IN_PROGRESS'
+                            ? 4
+                            : isAccepted
+                            ? 3
+                            : 2;
+
+                        const isCompletedStep = st.step <= currentStep;
+                        const isCurrentStep = st.step === currentStep;
+
+                        return (
+                          <View key={st.step} style={styles.stepItemCol}>
+                            <View
+                              style={[
+                                styles.stepDot,
+                                isCompletedStep && styles.stepDotPassed,
+                                isCurrentStep && styles.stepDotCurrent,
+                              ]}
+                            >
+                              <Text style={[styles.stepDotText, (isCompletedStep || isCurrentStep) && styles.stepDotTextActive]}>
+                                {st.step}
+                              </Text>
+                            </View>
+                            <Text
+                              style={[styles.stepLabelText, (isCompletedStep || isCurrentStep) && styles.stepLabelTextActive]}
+                              numberOfLines={1}
+                            >
+                              {st.label}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
 
                   {/* Actions Bar */}
                   <View style={styles.jobActionsRow}>
@@ -865,6 +918,60 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: colors.primary,
+  },
+  stepperContainer: {
+    gap: 6,
+    marginVertical: 4,
+  },
+  stepperTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primary,
+    textTransform: 'uppercase',
+  },
+  stepperTrack: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 14,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+  },
+  stepItemCol: {
+    alignItems: 'center',
+    gap: 4,
+    flex: 1,
+  },
+  stepDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDotPassed: {
+    backgroundColor: colors.primary,
+  },
+  stepDotCurrent: {
+    backgroundColor: '#2563EB',
+  },
+  stepDotText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+  },
+  stepDotTextActive: {
+    color: '#FFFFFF',
+  },
+  stepLabelText: {
+    fontSize: 9,
+    fontWeight: '700',
+    color: '#94A3B8',
+  },
+  stepLabelTextActive: {
+    color: '#0F172A',
   },
   jobActionsRow: {
     flexDirection: 'row',
